@@ -107,6 +107,28 @@ class LimitChecker
     }
 
     /**
+     * Everything worth telling the user after money lands in a category.
+     *
+     * The category itself and every parent above it, because a parent's
+     * limit counts the whole branch — a child's expense is what usually
+     * pushes a parent past its ceiling.
+     *
+     * @return Collection<int, LimitReport>
+     */
+    public function warningsFor(ExpenseCategory $category, DateTimeInterface|string|null $on = null): Collection
+    {
+        $ids = [$category->getKey(), ...$category->ancestorIds()];
+
+        return ExpenseCategory::query()
+            ->whereIn('id', $ids)
+            ->orderByDesc('depth')
+            ->get()
+            ->map(fn (ExpenseCategory $each) => $this->check($each, $on))
+            ->filter(fn (LimitReport $report) => $report->needsAttention())
+            ->values();
+    }
+
+    /**
      * The window a limit is measured over.
      *
      * The week runs Saturday to Friday, and the year follows the configured
