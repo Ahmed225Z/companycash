@@ -162,7 +162,9 @@ class ExpenseCategory extends Model
 
     public function scopeOrdered(Builder $query): Builder
     {
-        return $query->orderBy('sort_order')->orderBy('name_ar');
+        return $query
+            ->orderBy('sort_order')
+            ->orderBy(app()->getLocale() === 'ar' ? 'name_ar' : 'name_en');
     }
 
     /**
