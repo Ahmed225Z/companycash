@@ -39,6 +39,17 @@ final readonly class Series
     }
 
     /**
+     * The last point — where a cumulative line ends up.
+     *
+     * A helper rather than end($series->points), which cannot be used on
+     * a readonly property.
+     */
+    public function lastPoint(): ?SeriesPoint
+    {
+        return $this->points === [] ? null : $this->points[count($this->points) - 1];
+    }
+
+    /**
      * @return list<string>
      */
     public function labels(): array

@@ -48,6 +48,14 @@ class AnalyticsService
     }
 
     /**
+     * The figures about the shape of the spending rather than its size.
+     */
+    public function patterns(): PatternAnalytics
+    {
+        return new PatternAnalytics($this->calculator, $this);
+    }
+
+    /**
      * Everything the top of the dashboard shows, in one pass.
      */
     public function timeTotals(?ExpenseCategory $category = null): TimeTotals
