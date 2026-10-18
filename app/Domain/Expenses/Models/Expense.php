@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Domain\Expenses\Models;
+
+use App\Domain\Expenses\Enums\PaymentMethod;
+use App\Domain\Expenses\Observers\ExpenseObserver;
+use App\Models\User;
+use Database\Factories\ExpenseFactory;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+
+/**
+ * One payment, filed under one category.
+ *
+ * Every statistic in the system groups by spent_at — the day the money
+ * actually left — never by created_at.
+ */
+#[ObservedBy(ExpenseObserver::class)]
+class Expense extends Model
+{
+    /** @use HasFactory<ExpenseFactory> */
+    use HasFactory, SoftDeletes;
+
+    protected $fillable = [
+        'expense_category_id',
+        'title',
+        'amount',
+        'currency',
+        'spent_at',
+        'payment_method',
+        'reference',
+        'beneficiary',
+        'notes',
+        'attachment_path',
+        'created_by',
+        'updated_by',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'amount' => 'decimal:2',
+            'payment_method' => PaymentMethod::class,
+        ];
+    }
+
+    protected static function newFactory(): ExpenseFactory
+    {
+        return ExpenseFactory::new();
+    }
+
+    /**
+     * Stored as a plain Y-m-d string and read back as a date.
+     *
+     * The default date cast writes "2026-10-31 00:00:00", which MySQL
+     * truncates to a DATE but SQLite keeps verbatim — and a stored
+     * timestamp falls outside a BETWEEN that ends on its own day. Writing
+     * the date ourselves keeps every period query honest on both drivers.
+     */
+    protected function spentAt(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => $value === null ? null : Carbon::parse($value)->startOfDay(),
+            set: fn (DateTimeInterface|string|null $value) => $value === null
+                ? null
+                : Carbon::parse($value)->toDateString(),
+        );
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(ExpenseCategory::class, 'expense_category_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function scopeBetween(Builder $query, DateTimeInterface|string $from, DateTimeInterface|string $to): Builder
+    {
+        return $query->whereBetween('spent_at', [
+            $from instanceof DateTimeInterface ? $from->format('Y-m-d') : $from,
+            $to instanceof DateTimeInterface ? $to->format('Y-m-d') : $to,
+        ]);
+    }
+
+    /**
+     * Spending filed directly under one category.
+     */
+    public function scopeForCategory(Builder $query, ExpenseCategory|int $category): Builder
+    {
+        return $query->where(
+            'expense_category_id',
+            $category instanceof ExpenseCategory ? $category->getKey() : $category
+        );
+    }
+
+    /**
+     * Spending under a category and everything beneath it — what the
+     * dashboard shows by default.
+     */
+    public function scopeForCategoryTree(Builder $query, ExpenseCategory|int $category): Builder
+    {
+        return $query->whereIn(
+            'expense_category_id',
+            ExpenseCategory::query()->select('id')->inBranchOf($category)
+        );
+    }
+
+    public function scopeToday(Builder $query): Builder
+    {
+        return $query->whereDate('spent_at', today());
+    }
+
+    public function scopeThisMonth(Builder $query): Builder
+    {
+        return $query->between(today()->startOfMonth(), today()->endOfMonth());
+    }
+
+    public function scopeForBeneficiary(Builder $query, string $beneficiary): Builder
+    {
+        return $query->where('beneficiary', $beneficiary);
+    }
+}
