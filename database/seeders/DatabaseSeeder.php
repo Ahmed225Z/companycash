@@ -14,6 +14,13 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdminUserSeeder::class,
             SettingsSeeder::class,
+            ExpenseCategorySeeder::class,
         ]);
+
+        // Eighteen months of invented spending belongs in development only;
+        // a real installation starts with an empty ledger.
+        if (! app()->isProduction()) {
+            $this->call(DemoExpenseSeeder::class);
+        }
     }
 }
