@@ -6,6 +6,8 @@ use App\Domain\Expenses\DTOs\DateRange;
 use App\Domain\Expenses\DTOs\Metric;
 use App\Domain\Expenses\DTOs\Series;
 use App\Domain\Expenses\DTOs\SeriesPoint;
+use App\Domain\Expenses\DTOs\TimeTotals;
+use App\Domain\Expenses\Enums\DatePreset;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Support\AnalyticsCache;
@@ -35,6 +37,104 @@ class AnalyticsService
     public const TTL_MINUTES = 60;
 
     public function __construct(private readonly ExpenseCalculator $calculator) {}
+
+    /**
+     * Everything the top of the dashboard shows, in one pass.
+     */
+    public function timeTotals(?ExpenseCategory $category = null): TimeTotals
+    {
+        return new TimeTotals(
+            today: $this->today($category),
+            yesterday: $this->yesterday($category),
+            thisWeek: $this->thisWeek($category),
+            thisMonth: $this->thisMonth($category),
+            thisYear: $this->thisYear($category),
+            allTime: $this->allTime($category),
+            lastThirtyDays: $this->lastThirtyDays($category),
+            lastSixMonths: $this->lastSixMonths($category),
+            lastTwelveMonths: $this->lastTwelveMonths($category),
+        );
+    }
+
+    /**
+     * Spending today, against yesterday.
+     */
+    public function today(?ExpenseCategory $category = null): Metric
+    {
+        return $this->spending(DatePreset::Today->range(), $category);
+    }
+
+    /**
+     * Spending yesterday, against the day before.
+     */
+    public function yesterday(?ExpenseCategory $category = null): Metric
+    {
+        return $this->spending(DatePreset::Yesterday->range(), $category);
+    }
+
+    /**
+     * This week — Saturday to Friday — against last week.
+     */
+    public function thisWeek(?ExpenseCategory $category = null): Metric
+    {
+        return $this->spending(DatePreset::ThisWeek->range(), $category);
+    }
+
+    /**
+     * This month, against last month: the month-on-month figure.
+     */
+    public function thisMonth(?ExpenseCategory $category = null): Metric
+    {
+        return $this->spending(DatePreset::ThisMonth->range(), $category);
+    }
+
+    /**
+     * This fiscal year, against the one before: the year-on-year figure.
+     */
+    public function thisYear(?ExpenseCategory $category = null): Metric
+    {
+        return $this->spending(DatePreset::ThisYear->range(), $category);
+    }
+
+    /**
+     * Everything ever recorded. Nothing to compare it against.
+     */
+    public function allTime(?ExpenseCategory $category = null): Metric
+    {
+        return $this->spending(DatePreset::AllTime->range(), $category);
+    }
+
+    /**
+     * A day per point across the last thirty days.
+     */
+    public function lastThirtyDays(?ExpenseCategory $category = null): Series
+    {
+        return $this->dailySeries(DatePreset::Last30Days->range(), $category);
+    }
+
+    /**
+     * A month per point across the last six months, this one included.
+     */
+    public function lastSixMonths(?ExpenseCategory $category = null): Series
+    {
+        return $this->monthlySeries(DatePreset::Last6Months->range(), $category);
+    }
+
+    /**
+     * A month per point across the last twelve months.
+     */
+    public function lastTwelveMonths(?ExpenseCategory $category = null): Series
+    {
+        return $this->monthlySeries(DatePreset::Last12Months->range(), $category);
+    }
+
+    /**
+     * Any two dates the user picks, against the same length before them.
+     */
+    public function custom(mixed $from, mixed $to, ?ExpenseCategory $category = null): Metric
+    {
+        return $this->spending(DateRange::custom($from, $to), $category);
+    }
 
     /**
      * Total spending in a period, with the period before it for contrast.
