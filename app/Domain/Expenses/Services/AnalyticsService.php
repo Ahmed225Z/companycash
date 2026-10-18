@@ -6,6 +6,7 @@ use App\Domain\Expenses\DTOs\DateRange;
 use App\Domain\Expenses\DTOs\Metric;
 use App\Domain\Expenses\DTOs\Series;
 use App\Domain\Expenses\DTOs\SeriesPoint;
+use App\Domain\Expenses\DTOs\SpendingPace;
 use App\Domain\Expenses\DTOs\TimeTotals;
 use App\Domain\Expenses\Enums\DatePreset;
 use App\Domain\Expenses\Models\Expense;
@@ -134,6 +135,106 @@ class AnalyticsService
     public function custom(mixed $from, mixed $to, ?ExpenseCategory $category = null): Metric
     {
         return $this->spending(DateRange::custom($from, $to), $category);
+    }
+
+    /**
+     * How fast the money is going out this month, and where that lands.
+     */
+    public function pace(?ExpenseCategory $category = null): SpendingPace
+    {
+        $month = DatePreset::ThisMonth->range();
+
+        return $this->remember('pace.'.$this->scope($month, $category), function () use ($month, $category) {
+            $spent = $this->sum($month, $category);
+            $daysInMonth = today()->daysInMonth;
+            $daysElapsed = $this->elapsedDays($month);
+
+            $dailyAverage = Money::divide($spent, max(1, $daysElapsed));
+            $projection = Money::multiply($dailyAverage, $daysInMonth);
+
+            // The company-wide ceiling applies to the company, not to one
+            // branch of the tree.
+            $ceiling = $category === null ? $this->monthlyCeiling() : null;
+
+            $remaining = $ceiling === null
+                ? null
+                : Money::max(Money::ZERO, Money::subtract($ceiling, $spent));
+
+            $overspend = match (true) {
+                $ceiling === null => null,
+                Money::greaterThan($projection, $ceiling) => Money::subtract($projection, $ceiling),
+                default => Money::ZERO,
+            };
+
+            return new SpendingPace(
+                spentThisMonth: $spent,
+                operationsThisMonth: $this->count($month, $category),
+                dailyAverage: $dailyAverage,
+                monthlyAverage: $this->monthlyAverage(DatePreset::ThisYear->range(), $category),
+                averageTransaction: $this->averageTransaction($month, $category),
+                projectedMonthTotal: $projection,
+                daysElapsed: $daysElapsed,
+                daysInMonth: $daysInMonth,
+                daysRemaining: max(0, $daysInMonth - $daysElapsed),
+                monthlyCeiling: $ceiling,
+                remainingAllowance: $remaining,
+                projectedOverspend: $overspend,
+            );
+        });
+    }
+
+    /**
+     * Spending per day over the days of the period that have passed.
+     */
+    public function dailyAverage(DateRange $range, ?ExpenseCategory $category = null): string
+    {
+        return $this->remember('average.daily.'.$this->scope($range, $category), function () use ($range, $category) {
+            return Money::divide($this->sum($range, $category), max(1, $this->elapsedDays($range)));
+        });
+    }
+
+    /**
+     * Spending per month over the months of the period that have started.
+     */
+    public function monthlyAverage(DateRange $range, ?ExpenseCategory $category = null): string
+    {
+        return $this->remember('average.monthly.'.$this->scope($range, $category), function () use ($range, $category) {
+            return Money::divide($this->sum($range, $category), max(1, $this->elapsedMonths($range)));
+        });
+    }
+
+    /**
+     * What one payment costs on average.
+     */
+    public function averageTransaction(DateRange $range, ?ExpenseCategory $category = null): string
+    {
+        return $this->remember('average.transaction.'.$this->scope($range, $category), function () use ($range, $category) {
+            return Money::divide($this->sum($range, $category), max(1, $this->count($range, $category)));
+        });
+    }
+
+    /**
+     * Spending per day this month — the burn rate.
+     */
+    public function burnRate(?ExpenseCategory $category = null): string
+    {
+        return $this->dailyAverage(DatePreset::ThisMonth->range(), $category);
+    }
+
+    /**
+     * Where this month lands if it carries on at the current rate.
+     */
+    public function projectedMonthTotal(?ExpenseCategory $category = null): string
+    {
+        return Money::multiply($this->burnRate($category), today()->daysInMonth);
+    }
+
+    /**
+     * How many payments were recorded in the period.
+     */
+    public function operations(DateRange $range, ?ExpenseCategory $category = null): int
+    {
+        return $this->count($range, $category);
     }
 
     /**
@@ -272,6 +373,47 @@ class AnalyticsService
         return $query->pluck('total', 'month')
             ->map(fn ($total) => Money::of($total))
             ->all();
+    }
+
+    /**
+     * Days of the period that have actually passed.
+     *
+     * A period still running is measured against the days gone, not the
+     * days it will eventually have — otherwise every average looks low
+     * until the month is over.
+     */
+    private function elapsedDays(DateRange $range): int
+    {
+        if ($range->isUnbounded()) {
+            return max(1, (int) $this->firstSpendingDay()->diffInDays(today()) + 1);
+        }
+
+        $until = $range->end->gt(today()) ? today() : $range->end;
+
+        return $until->lt($range->start) ? 0 : (int) $range->start->diffInDays($until) + 1;
+    }
+
+    /**
+     * Months of the period that have started.
+     */
+    private function elapsedMonths(DateRange $range): int
+    {
+        if ($range->isUnbounded()) {
+            return max(1, (int) $this->firstSpendingDay()->startOfMonth()->diffInMonths(today()) + 1);
+        }
+
+        $until = $range->end->gt(today()) ? today() : $range->end;
+
+        return $until->lt($range->start)
+            ? 0
+            : (int) $range->start->copy()->startOfMonth()->diffInMonths($until->copy()->startOfMonth()) + 1;
+    }
+
+    private function monthlyCeiling(): ?string
+    {
+        $ceiling = setting('global_monthly_max');
+
+        return $ceiling === null ? null : Money::of($ceiling);
     }
 
     private function firstSpendingDay(): Carbon
