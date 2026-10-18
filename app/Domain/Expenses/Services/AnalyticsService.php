@@ -40,6 +40,14 @@ class AnalyticsService
     public function __construct(private readonly ExpenseCalculator $calculator) {}
 
     /**
+     * The figures that are about categories rather than about time.
+     */
+    public function categories(): CategoryAnalytics
+    {
+        return new CategoryAnalytics($this->calculator, app(LimitChecker::class), $this);
+    }
+
+    /**
      * Everything the top of the dashboard shows, in one pass.
      */
     public function timeTotals(?ExpenseCategory $category = null): TimeTotals
@@ -288,14 +296,16 @@ class AnalyticsService
      * A point per day across the period, including the days nothing was
      * spent — a chart with holes in it reads as missing data.
      */
-    public function dailySeries(DateRange $range, ?ExpenseCategory $category = null): Series
+    public function dailySeries(DateRange $range, ?ExpenseCategory $category = null, bool $rollup = true): Series
     {
-        return $this->remember('series.daily.'.$this->scope($range, $category), function () use ($range, $category) {
+        $key = 'series.daily.'.$this->scope($range, $category).($rollup ? '' : '.own');
+
+        return $this->remember($key, function () use ($range, $category, $rollup) {
             if ($range->isUnbounded()) {
                 $range = DateRange::custom($this->firstSpendingDay(), today());
             }
 
-            $totals = $this->calculator->dailyTotals($range->start, $range->end, $category);
+            $totals = $this->calculator->dailyTotals($range->start, $range->end, $category, $rollup);
             $points = [];
 
             for ($day = $range->start->copy(); $day->lte($range->end); $day->addDay()) {
@@ -315,14 +325,16 @@ class AnalyticsService
     /**
      * A point per month across the period.
      */
-    public function monthlySeries(DateRange $range, ?ExpenseCategory $category = null): Series
+    public function monthlySeries(DateRange $range, ?ExpenseCategory $category = null, bool $rollup = true): Series
     {
-        return $this->remember('series.monthly.'.$this->scope($range, $category), function () use ($range, $category) {
+        $key = 'series.monthly.'.$this->scope($range, $category).($rollup ? '' : '.own');
+
+        return $this->remember($key, function () use ($range, $category, $rollup) {
             if ($range->isUnbounded()) {
                 $range = DateRange::custom($this->firstSpendingDay(), today());
             }
 
-            $totals = $this->monthlyTotals($range, $category);
+            $totals = $this->monthlyTotals($range, $category, $rollup);
             $points = [];
 
             for ($month = $range->start->copy()->startOfMonth(); $month->lte($range->end); $month->addMonthNoOverflow()) {
@@ -359,7 +371,7 @@ class AnalyticsService
      *
      * @return array<string, string>
      */
-    private function monthlyTotals(DateRange $range, ?ExpenseCategory $category): array
+    private function monthlyTotals(DateRange $range, ?ExpenseCategory $category, bool $rollup = true): array
     {
         $query = Expense::query()
             ->between($range->start, $range->end)
@@ -367,7 +379,7 @@ class AnalyticsService
             ->groupByRaw('substr(spent_at, 1, 7)');
 
         if ($category !== null) {
-            $query->forCategoryTree($category);
+            $rollup ? $query->forCategoryTree($category) : $query->forCategory($category);
         }
 
         return $query->pluck('total', 'month')

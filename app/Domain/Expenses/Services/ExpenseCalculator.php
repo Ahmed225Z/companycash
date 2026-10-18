@@ -126,6 +126,7 @@ class ExpenseCalculator
         DateTimeInterface|string $from,
         DateTimeInterface|string $to,
         ExpenseCategory|int|null $category = null,
+        bool $rollup = true,
     ): array {
         $query = $this->query($from, $to)
             ->selectRaw('spent_at, SUM(amount) as total')
@@ -133,7 +134,7 @@ class ExpenseCalculator
             ->orderBy('spent_at');
 
         if ($category !== null) {
-            $query->forCategoryTree($category);
+            $rollup ? $query->forCategoryTree($category) : $query->forCategory($category);
         }
 
         return $query->pluck('total', 'spent_at')
