@@ -5,7 +5,241 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
-@theme {
+/*
+|--------------------------------------------------------------------------
+| Xtreme CompanyCash — design tokens
+|--------------------------------------------------------------------------
+| Every colour, radius, shadow and gradient the interface is allowed to use
+| is named here. No Blade file ever carries a hex value — it names a token.
+|
+| Tokens that look the same in both modes (the brand ramp, the semantic
+| hues, radii, spacing) are plain theme values. Tokens that change with the
+| mode are declared twice: the light value as the theme default, the dark
+| value in the `.dark` block further down. Utilities compile to `var(...)`,
+| so flipping the class on <html> re-paints everything with no extra rules.
+*/
+
+/* The mode is a class on <html>, not an OS media query — the user picks it. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme static {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /*
+    | Brand — electric violet. 500 is the Xtreme primary (#6D5BFF); the ramp
+    | exists so a single hue can carry fills, borders, tints and text.
+    */
+    --color-brand-50: #f2f0ff;
+    --color-brand-100: #e5e0ff;
+    --color-brand-200: #cbc4ff;
+    --color-brand-300: #aea3ff;
+    --color-brand-400: #8c7cff;
+    --color-brand-500: #6d5bff;
+    --color-brand-600: #5844e6;
+    --color-brand-700: #4634bf;
+    --color-brand-800: #362896;
+    --color-brand-900: #291e73;
+    --color-brand-950: #171140;
+
+    /* The blue the brand gradient runs into. */
+    --color-brand-blue: #3b82f6;
+
+    /* Accent — the signal teal (#00D1B2), used sparingly for emphasis. */
+    --color-accent-50: #e6fbf7;
+    --color-accent-100: #c6f6ec;
+    --color-accent-200: #8deddb;
+    --color-accent-300: #4fe0c6;
+    --color-accent-400: #15d6b8;
+    --color-accent-500: #00d1b2;
+    --color-accent-600: #00a892;
+    --color-accent-700: #008374;
+    --color-accent-800: #00665c;
+    --color-accent-900: #004d46;
+    --color-accent-950: #00302c;
+
+    /* Semantics — one hue per meaning, identical in both modes. */
+    --color-success: #10b981;
+    --color-warning: #f59e0b;
+    --color-danger: #ef4444;
+    --color-info: #3b82f6;
+
+    /*
+    | Surfaces (light mode defaults).
+    | canvas = page · surface = card · raised = popover/dropdown ·
+    | sunken = wells, table stripes, inputs.
+    */
+    --color-canvas: #f7f8fb;
+    --color-surface: #ffffff;
+    --color-surface-raised: #ffffff;
+    --color-surface-sunken: #eff1f7;
+
+    /* Lines. */
+    --color-line: #e6e8ef;
+    --color-line-strong: #d4d8e5;
+
+    /* Text, from loudest to quietest. */
+    --color-ink: #0e1017;
+    --color-ink-muted: #565d75;
+    --color-ink-subtle: #868da2;
+    --color-ink-inverted: #ffffff;
+
+    /* Semantic tints: a soft fill plus a readable text colour on top. */
+    --color-success-soft: #e8f8f1;
+    --color-success-ink: #047857;
+    --color-warning-soft: #fef5e7;
+    --color-warning-ink: #b45309;
+    --color-danger-soft: #fdeded;
+    --color-danger-ink: #b91c1c;
+    --color-info-soft: #eaf2fe;
+    --color-info-ink: #1d4ed8;
+    --color-brand-soft: #efecff;
+    --color-brand-ink: #4634bf;
+
+    /* Focus ring and the dotted grid behind headers. */
+    --color-ring: #6d5bff;
+    --color-grid-dot: rgb(14 16 23 / 0.08);
+
+    /* Glass, for the topbar and drawers only. */
+    --color-glass: rgb(255 255 255 / 0.72);
+    --color-glass-line: rgb(14 16 23 / 0.06);
+
+    /* Radii: 12 for controls, 20 for cards, 28 for modals. */
+    --radius-control: 12px;
+    --radius-card: 20px;
+    --radius-modal: 28px;
+    --radius-pill: 999px;
+
+    /* Spacing: the 0.25rem step plus the few named rhythms of the shell. */
+    --spacing: 0.25rem;
+    --spacing-gutter: 1.5rem;
+    --spacing-section: 2rem;
+    --spacing-card: 1.25rem;
+    --spacing-sidebar: 17rem;
+    --spacing-sidebar-collapsed: 4.5rem;
+    --spacing-topbar: 4rem;
+
+    /* The content column caps at 1600px. */
+    --container-app: 1600px;
+
+    /* Shadows: soft and layered in light mode. */
+    --shadow-xs: 0 1px 2px rgb(14 16 23 / 0.05);
+    --shadow-sm: 0 1px 2px rgb(14 16 23 / 0.05), 0 2px 6px -1px rgb(14 16 23 / 0.06);
+    --shadow-md: 0 2px 4px rgb(14 16 23 / 0.04), 0 8px 20px -4px rgb(14 16 23 / 0.1);
+    --shadow-lg: 0 4px 8px rgb(14 16 23 / 0.04), 0 18px 40px -8px rgb(14 16 23 / 0.14);
+    --shadow-xl: 0 8px 16px rgb(14 16 23 / 0.05), 0 32px 64px -12px rgb(14 16 23 / 0.18);
+    --shadow-glow: 0 0 0 1px rgb(109 91 255 / 0.2), 0 12px 32px -8px rgb(109 91 255 / 0.3);
+
+    /* Gradients. */
+    --gradient-brand: linear-gradient(135deg, var(--color-brand-500), var(--color-brand-blue));
+    --gradient-accent: linear-gradient(135deg, var(--color-accent-500), var(--color-brand-blue));
+    --gradient-kpi: linear-gradient(160deg, rgb(109 91 255 / 0.07), rgb(59 130 246 / 0) 65%);
+}
+
+/*
+| Dark mode — the product is dark-first. Depth comes from the lighter
+| surfaces and translucent lines rather than from black shadows, with a
+| faint brand glow where a light-mode card would have cast one.
+*/
+.dark {
+    color-scheme: dark;
+
+    --color-canvas: #0b0c10;
+    --color-surface: #13151c;
+    --color-surface-raised: #1c1f2a;
+    --color-surface-sunken: #0f1117;
+
+    --color-line: rgb(255 255 255 / 0.08);
+    --color-line-strong: rgb(255 255 255 / 0.16);
+
+    --color-ink: #f4f6fb;
+    --color-ink-muted: #a6adc2;
+    --color-ink-subtle: #737a91;
+    --color-ink-inverted: #0b0c10;
+
+    --color-success-soft: rgb(16 185 129 / 0.14);
+    --color-success-ink: #6ee7b7;
+    --color-warning-soft: rgb(245 158 11 / 0.14);
+    --color-warning-ink: #fcd34d;
+    --color-danger-soft: rgb(239 68 68 / 0.14);
+    --color-danger-ink: #fca5a5;
+    --color-info-soft: rgb(59 130 246 / 0.14);
+    --color-info-ink: #93c5fd;
+    --color-brand-soft: rgb(109 91 255 / 0.16);
+    --color-brand-ink: #aea3ff;
+
+    --color-ring: #8c7cff;
+    --color-grid-dot: rgb(255 255 255 / 0.07);
+
+    --color-glass: rgb(19 21 28 / 0.72);
+    --color-glass-line: rgb(255 255 255 / 0.08);
+
+    --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.5);
+    --shadow-md: 0 8px 24px -6px rgb(0 0 0 / 0.6);
+    --shadow-lg: 0 18px 48px -12px rgb(0 0 0 / 0.7);
+    --shadow-xl: 0 32px 72px -16px rgb(0 0 0 / 0.8);
+    --shadow-glow: 0 0 0 1px rgb(140 124 255 / 0.28), 0 16px 40px -12px rgb(109 91 255 / 0.45);
+
+    --gradient-kpi: linear-gradient(160deg, rgb(109 91 255 / 0.16), rgb(59 130 246 / 0) 65%);
+}
+
+@layer base {
+    html {
+        color-scheme: light;
+    }
+
+    body {
+        background-color: var(--color-canvas);
+        color: var(--color-ink);
+    }
+
+    /* Money and figures must never shift width as they change. */
+    :where(table, [data-numeric]) {
+        font-variant-numeric: tabular-nums;
+    }
+
+    ::selection {
+        background-color: var(--color-brand-soft);
+        color: var(--color-brand-ink);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-ring);
+        outline-offset: 2px;
+    }
+
+    * {
+        scrollbar-color: var(--color-line-strong) transparent;
+    }
+}
+
+/* The identity touches from the brand sheet, each reading its own tokens. */
+
+@utility bg-brand-gradient {
+    background-image: var(--gradient-brand);
+}
+
+@utility text-brand-gradient {
+    background-image: var(--gradient-brand);
+    background-clip: text;
+    color: transparent;
+}
+
+/* The faint inner wash on KPI cards. */
+@utility bg-kpi-sheen {
+    background-image: var(--gradient-kpi);
+}
+
+/* Dotted grid for header backgrounds. */
+@utility bg-grid-dots {
+    background-image: radial-gradient(var(--color-grid-dot) 1px, transparent 1px);
+    background-size: 22px 22px;
+}
+
+/* Light glass — topbar and drawers only. */
+@utility surface-glass {
+    background-color: var(--color-glass);
+    border-color: var(--color-glass-line);
+    backdrop-filter: blur(16px) saturate(160%);
 }
