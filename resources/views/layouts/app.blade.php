@@ -5,6 +5,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-endpoint" content="{{ route('theme.update') }}">
     <title>@yield('title', __('common.app_name')) — {{ __('common.app_name') }}</title>
 
     @include('partials.fonts')
@@ -21,7 +23,9 @@
             </a>
 
             <div class="flex items-center gap-4">
-                <span class="text-sm text-ink-subtle">{{ auth()->user()->name }}</span>
+                <x-theme-switcher />
+
+                <span class="text-caption text-ink-subtle">{{ auth()->user()->name }}</span>
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

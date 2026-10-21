@@ -13,6 +13,11 @@ return [
     'dashboard' => 'Dashboard',
     'dashboard_placeholder' => 'The full dashboard with statistics and charts is built in phase P7.',
 
+    'theme' => 'Appearance',
+    'theme_light' => 'Light',
+    'theme_dark' => 'Dark',
+    'theme_system' => 'System',
+
     'login_title' => 'Sign in',
     'login_subtitle' => 'Enter your credentials to reach the company expense system.',
 ];
