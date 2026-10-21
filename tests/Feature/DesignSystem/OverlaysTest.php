@@ -231,7 +231,7 @@ test('the gallery still renders every component in one request', function () {
     $this->get(route('ui-kit'))
         ->assertOk()
         ->assertSee('<dialog id="dialog-kit-modal"', false)
-        ->assertSee('<dialog id="dialog-kit-drawer"', false)
+        ->assertSee('<dialog id="dialog-kit-drawer-end"', false)
         ->assertSee('<dialog id="dialog-command-palette"', false)
         ->assertSee('data-chart=', false)
         ->assertSee('role="tablist"', false)

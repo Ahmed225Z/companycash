@@ -219,7 +219,7 @@ test('whether a rise is good news is the page\'s call, not the card\'s', functio
 test('the gallery renders every component in one request', function () {
     $this->get(route('ui-kit'))
         ->assertOk()
-        ->assertSee('UI Kit')
+        ->assertSee(__('ui_kit.title'), false)
         ->assertSee('data-flip-direction', false)
         ->assertSee('data-theme-choice', false);
 });

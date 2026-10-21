@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\ThemeController;
+use App\Http\Controllers\UiKitController;
+use App\Http\Middleware\DevelopmentOnly;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -25,11 +27,9 @@ Route::middleware('auth')->group(function () {
 });
 
 /*
- * The component gallery. Development only: it exists to be looked at while
- * the design system is being built, and has no place on a real server.
- * The test environment keeps it so one request can prove every component
- * still renders together.
+ * The component gallery. Registered everywhere so that the guard itself can
+ * be tested, and hidden behind that guard: on a real server the page 404s.
  */
-if (app()->environment('local', 'testing')) {
-    Route::view('ui-kit', 'ui-kit')->name('ui-kit');
-}
+Route::get('ui-kit', UiKitController::class)
+    ->middleware(DevelopmentOnly::class)
+    ->name('ui-kit');

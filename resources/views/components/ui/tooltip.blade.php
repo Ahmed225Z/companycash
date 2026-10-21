@@ -1,8 +1,17 @@
 {{--
     A hint on hover — and on focus, so it is reachable from the keyboard
     too. No JavaScript: the bubble is a sibling shown by :hover and
-    :focus-within on the wrapper, and aria-describedby is what actually
-    carries the text to a screen reader.
+    :focus-within on the wrapper.
+
+    The text appears twice on purpose. A screen reader reads the sr-only
+    copy, which aria-describedby points at and which takes no space; the
+    bubble is the drawn one and is hidden from assistive technology so the
+    hint is not announced twice.
+
+    That split is what lets the bubble be display:none until it is wanted.
+    Laid out permanently — even at opacity 0 — a bubble placed on the
+    inline edge of a card sits outside the page and gives the whole
+    document a horizontal scrollbar.
 --}}
 @props([
     'text',
@@ -23,9 +32,10 @@
 <span {{ $attributes->class('group relative inline-flex') }}>
     <span aria-describedby="{{ $id }}" class="inline-flex">{{ $slot }}</span>
 
-    <span id="{{ $id }}"
-          role="tooltip"
-          class="pointer-events-none absolute z-40 w-max max-w-xs rounded-control bg-surface-raised px-2.5 py-1.5 text-caption text-ink opacity-0 shadow-lg ring-1 ring-line transition group-focus-within:opacity-100 group-hover:opacity-100 {{ $placements[$placement] ?? $placements['top'] }}">
+    <span id="{{ $id }}" role="tooltip" class="sr-only">{{ $text }}</span>
+
+    <span aria-hidden="true"
+          class="pointer-events-none absolute z-40 hidden w-max max-w-xs rounded-control bg-surface-raised px-2.5 py-1.5 text-caption text-ink shadow-lg ring-1 ring-line group-focus-within:block group-hover:block {{ $placements[$placement] ?? $placements['top'] }}">
         {{ $text }}
     </span>
 </span>
