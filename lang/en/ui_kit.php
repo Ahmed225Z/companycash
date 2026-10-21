@@ -12,7 +12,6 @@
 return [
     'title' => 'UI Kit',
     'subtitle' => 'Visual reference — development only',
-    'language' => 'Language',
     'direction' => 'Direction',
     'contents' => 'Contents',
 

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
-      dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}"
+<html lang="{{ \App\Support\Locale::tag() }}"
+      dir="{{ \App\Support\Locale::direction() }}"
       class="lang-{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">

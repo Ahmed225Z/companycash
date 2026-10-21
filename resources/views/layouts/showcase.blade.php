@@ -4,21 +4,21 @@
     the product does not have — the theme, the language and a direction
     flip — because a component has to be checked all four ways.
 
-    Language and direction are separate on purpose. The language link sets
-    the real locale, which brings the direction and the typeface with it;
-    the flip then forces the other direction on top, so a layout can be
-    stress-tested with English in RTL and Arabic in LTR, which is where
-    mirroring bugs actually show up.
+    Language and direction are separate on purpose. The language switch is
+    the product's own (P5.2), so the kit is reviewed through the same path
+    users take: it sets the real locale, which brings the direction and the
+    typeface with it. The flip then forces the other direction on top, so a
+    layout can be stress-tested with English in RTL and Arabic in LTR,
+    which is where mirroring bugs actually show up.
 --}}
 @php
-    $locale = app()->getLocale();
-    $rtl = $locale === 'ar';
+    $rtl = \App\Support\Locale::isRtl();
 @endphp
 
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', $locale) }}"
-      dir="{{ $rtl ? 'rtl' : 'ltr' }}"
-      class="lang-{{ $locale }}">
+<html lang="{{ \App\Support\Locale::tag() }}"
+      dir="{{ \App\Support\Locale::direction() }}"
+      class="lang-{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -39,21 +39,7 @@
             </div>
 
             <div class="flex shrink-0 items-center gap-2">
-                <div class="inline-flex items-center gap-0.5 rounded-pill border border-line bg-surface-sunken p-0.5"
-                     role="group"
-                     aria-label="{{ __('ui_kit.language') }}">
-                    @foreach (['ar' => __('common.language_ar'), 'en' => __('common.language_en')] as $code => $label)
-                        <a href="{{ request()->fullUrlWithQuery(['lang' => $code]) }}"
-                           @class([
-                               'rounded-pill px-2.5 py-1 text-caption font-medium transition',
-                               'bg-surface-raised text-brand-ink shadow-xs' => $locale === $code,
-                               'text-ink-subtle hover:text-ink' => $locale !== $code,
-                           ])
-                           @if ($locale === $code) aria-current="true" @endif>
-                            {{ $label }}
-                        </a>
-                    @endforeach
-                </div>
+                <x-language-switcher />
 
                 <button type="button"
                         data-flip-direction

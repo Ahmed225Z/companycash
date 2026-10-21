@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
-      dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}"
+<html lang="{{ \App\Support\Locale::tag() }}"
+      dir="{{ \App\Support\Locale::direction() }}"
       class="lang-{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
@@ -22,7 +22,9 @@
                 {{ __('common.app_name') }}
             </a>
 
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-3">
+                <x-language-switcher />
+
                 <x-theme-switcher />
 
                 <span class="text-caption text-ink-subtle">{{ auth()->user()->name }}</span>

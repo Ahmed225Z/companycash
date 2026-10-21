@@ -4,6 +4,11 @@
 
 @section('content')
     <div class="w-full max-w-md">
+        {{-- Before anyone is signed in, and before they can read the form. --}}
+        <div class="mb-4 flex justify-center">
+            <x-language-switcher />
+        </div>
+
         <div class="rounded-card border border-line bg-surface bg-kpi-sheen p-8 shadow-md">
             <h1 class="text-h1">{{ __('common.login_title') }}</h1>
             <p class="mt-2 text-caption text-ink-subtle">{{ __('common.login_subtitle') }}</p>

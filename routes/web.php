@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ThemeController;
-use App\Http\Controllers\UiKitController;
 use App\Http\Middleware\DevelopmentOnly;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +17,12 @@ Route::middleware('guest')->group(function () {
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
 });
 
+/*
+ * The language this browser reads in. Outside the auth group on purpose:
+ * someone who cannot read the sign-in screen has to be able to switch it.
+ */
+Route::post('settings/language', [LocaleController::class, 'update'])->name('locale.update');
+
 Route::middleware('auth')->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
 
@@ -30,6 +36,6 @@ Route::middleware('auth')->group(function () {
  * The component gallery. Registered everywhere so that the guard itself can
  * be tested, and hidden behind that guard: on a real server the page 404s.
  */
-Route::get('ui-kit', UiKitController::class)
+Route::view('ui-kit', 'ui-kit')
     ->middleware(DevelopmentOnly::class)
     ->name('ui-kit');

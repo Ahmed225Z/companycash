@@ -82,20 +82,20 @@ test('figures are tabular so columns of money stay aligned', function () use ($t
         ->toContain('font-variant-numeric: tabular-nums;');
 });
 
-test('the page carries its locale, its direction and the matching preload', function () {
-    app()->setLocale('ar');
-
-    $this->get(route('login'))
+test('the page carries its locale, its direction and the matching preload', function (
+    string $locale,
+    string $direction,
+    string $font,
+) {
+    // Driven through the session, which is where the language actually
+    // comes from once SetLocale is in the stack (P5.2).
+    $this->withSession(['locale' => $locale])
+        ->get(route('login'))
         ->assertOk()
-        ->assertSee('class="lang-ar"', false)
-        ->assertSee('dir="rtl"', false)
-        ->assertSee('fonts/ibm-plex-sans-arabic-arabic-400.woff2', false);
-
-    app()->setLocale('en');
-
-    $this->get(route('login'))
-        ->assertOk()
-        ->assertSee('class="lang-en"', false)
-        ->assertSee('dir="ltr"', false)
-        ->assertSee('fonts/plus-jakarta-sans-latin-variable.woff2', false);
-});
+        ->assertSee('class="lang-'.$locale.'"', false)
+        ->assertSee('dir="'.$direction.'"', false)
+        ->assertSee('fonts/'.$font.'.woff2', false);
+})->with([
+    ['ar', 'rtl', 'ibm-plex-sans-arabic-arabic-400'],
+    ['en', 'ltr', 'plus-jakarta-sans-latin-variable'],
+]);

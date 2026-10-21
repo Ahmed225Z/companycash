@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetLocale;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,10 +28,18 @@ class AuthenticatedSessionController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        // The chosen language is not part of the session being thrown away:
+        // signing out should not hand someone back a page they cannot read.
+        $locale = $request->session()->get(SetLocale::SESSION_KEY);
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        if ($locale !== null) {
+            $request->session()->put(SetLocale::SESSION_KEY, $locale);
+        }
 
         return redirect()->route('login');
     }

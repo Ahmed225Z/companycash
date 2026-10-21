@@ -24,38 +24,35 @@ test('a developer can still reach it', function (string $environment) {
     $this->get('/ui-kit')->assertOk();
 })->with(DevelopmentOnly::ENVIRONMENTS)->after(fn () => app()['env'] = 'testing');
 
-test('the language link changes the locale, and everything follows it', function () {
-    $this->get('/ui-kit?lang=en')
+test('the gallery is read in whichever language the switch has chosen', function (
+    string $locale,
+    string $direction,
+    string $font,
+) {
+    // The kit goes through the product's own language switch (P5.2) rather
+    // than a mechanism of its own, so what is reviewed here is the real one.
+    $this->withSession(['locale' => $locale])
+        ->get('/ui-kit')
         ->assertOk()
-        ->assertSee('lang="en"', false)
-        ->assertSee('dir="ltr"', false)
-        ->assertSee('class="lang-en"', false)
-        // The typeface and its preload follow the locale, not a separate switch.
-        ->assertSee('plus-jakarta-sans-latin-variable.woff2', false)
-        ->assertSee(__('ui_kit.sections.buttons', [], 'en'));
-
-    $this->get('/ui-kit?lang=ar')
-        ->assertOk()
-        ->assertSee('lang="ar"', false)
-        ->assertSee('dir="rtl"', false)
-        ->assertSee('class="lang-ar"', false)
-        ->assertSee('ibm-plex-sans-arabic-arabic-400.woff2', false)
-        ->assertSee(__('ui_kit.sections.buttons', [], 'ar'), false);
-});
-
-test('a language nobody has is ignored rather than obeyed', function () {
-    $this->get('/ui-kit?lang=klingon')
-        ->assertOk()
-        ->assertSee('lang="'.config('app.locale').'"', false);
-});
+        ->assertSee('lang="'.$locale.'"', false)
+        ->assertSee('dir="'.$direction.'"', false)
+        ->assertSee('class="lang-'.$locale.'"', false)
+        // The typeface and its preload follow the locale, not a second switch.
+        ->assertSee($font.'.woff2', false)
+        ->assertSee(__('ui_kit.sections.buttons', [], $locale), false);
+})->with([
+    ['en', 'ltr', 'plus-jakarta-sans-latin-variable'],
+    ['ar', 'rtl', 'ibm-plex-sans-arabic-arabic-400'],
+]);
 
 test('all three switches are on the page', function () {
     $html = $this->get('/ui-kit')->assertOk()->getContent();
 
     expect($html)
-        // Language, as links so each one is a real, shareable state.
-        ->toContain('lang=en')
-        ->toContain('lang=ar')
+        // Language: the product's switch, posting to the product's route.
+        ->toContain(route('locale.update'))
+        ->toContain('value="ar"')
+        ->toContain('value="en"')
         // Direction, forced on top of the language to catch mirroring bugs.
         ->toContain('data-flip-direction')
         // Theme, the same control the product uses.
