@@ -304,6 +304,19 @@
     background-size: 22px 22px;
 }
 
+/*
+| The chrome every form control shares. Defined once here rather than copied
+| across seven Blade components, so a field, a select and a money box can
+| never drift apart. Size and anything specific stay with the component.
+*/
+@utility field-control {
+    @apply w-full rounded-control border border-line-strong bg-surface-sunken text-ink transition outline-none;
+    @apply placeholder:text-ink-subtle;
+    @apply focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25;
+    @apply disabled:cursor-not-allowed disabled:opacity-60;
+    @apply aria-invalid:border-danger aria-invalid:focus:border-danger aria-invalid:focus:ring-danger/25;
+}
+
 /* Light glass — topbar and drawers only. */
 @utility surface-glass {
     background-color: var(--color-glass);

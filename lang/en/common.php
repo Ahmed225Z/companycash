@@ -13,6 +13,15 @@ return [
     'dashboard' => 'Dashboard',
     'dashboard_placeholder' => 'The full dashboard with statistics and charts is built in phase P7.',
 
+    'breadcrumbs' => 'Breadcrumbs',
+    'pagination' => 'Pagination',
+    'pagination_summary' => 'Showing :first–:last of :total',
+    'previous' => 'Previous',
+    'next' => 'Next',
+
+    'date_from' => 'From',
+    'date_to' => 'To',
+
     'theme' => 'Appearance',
     'theme_light' => 'Light',
     'theme_dark' => 'Dark',

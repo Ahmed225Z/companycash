@@ -23,3 +23,13 @@ Route::middleware('auth')->group(function () {
     // Remembers the appearance choice beyond this browser.
     Route::post('settings/theme', [ThemeController::class, 'update'])->name('theme.update');
 });
+
+/*
+ * The component gallery. Development only: it exists to be looked at while
+ * the design system is being built, and has no place on a real server.
+ * The test environment keeps it so one request can prove every component
+ * still renders together.
+ */
+if (app()->environment('local', 'testing')) {
+    Route::view('ui-kit', 'ui-kit')->name('ui-kit');
+}
