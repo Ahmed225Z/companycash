@@ -13,6 +13,12 @@ return [
     'dashboard' => 'لوحة التحكم',
     'dashboard_placeholder' => 'لوحة التحكم الكاملة بالإحصائيات والرسوم البيانية سيتم بناؤها في المرحلة P7.',
 
+    'close' => 'إغلاق',
+    'dismiss' => 'إخفاء',
+    'no_results' => 'مفيش نتائج مطابقة.',
+    'command_palette' => 'لوحة الأوامر',
+    'command_placeholder' => 'ابحث أو نفّذ أمراً…',
+
     'breadcrumbs' => 'مسار التنقّل',
     'pagination' => 'تصفّح الصفحات',
     'pagination_summary' => 'عرض :first–:last من :total',

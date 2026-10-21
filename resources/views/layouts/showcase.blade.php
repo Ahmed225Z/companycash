@@ -43,6 +43,18 @@
         @yield('content')
     </main>
 
+    <x-ui.toast />
+
+    <x-ui.command-palette :commands="[
+        ['label' => 'لوحة التحكم', 'icon' => 'layout-dashboard', 'url' => '/dashboard', 'group' => 'تنقّل', 'keywords' => 'dashboard home'],
+        ['label' => 'المصروفات', 'icon' => 'receipt', 'url' => '#', 'group' => 'تنقّل', 'keywords' => 'expenses spending'],
+        ['label' => 'البنود', 'icon' => 'folder-tree', 'url' => '#', 'group' => 'تنقّل', 'keywords' => 'categories tree'],
+        ['label' => 'التقارير', 'icon' => 'chart-column', 'url' => '#', 'group' => 'تنقّل', 'keywords' => 'reports analytics'],
+        ['label' => 'تصدير إلى Excel', 'icon' => 'file-spreadsheet', 'url' => '#', 'group' => 'إجراء', 'keywords' => 'export excel csv'],
+        ['label' => 'مصروف جديد', 'icon' => 'plus', 'url' => '#', 'group' => 'إجراء', 'keywords' => 'new expense add'],
+        ['label' => 'الإعدادات', 'icon' => 'settings', 'url' => '#', 'group' => 'تنقّل', 'keywords' => 'settings preferences'],
+    ]" />
+
     <script>
         // Review affordance only: flips the page so every component can be
         // seen both ways without changing the application's locale.
@@ -54,6 +66,11 @@
             root.classList.toggle('lang-ar', !rtl);
             root.classList.toggle('lang-en', rtl);
             document.querySelector('[data-direction-label]').textContent = rtl ? 'LTR' : 'RTL';
+
+            // Charts cannot pick this up from CSS; they move their value axis.
+            document.dispatchEvent(new CustomEvent('direction:changed', {
+                detail: { direction: root.getAttribute('dir') },
+            }));
         });
     </script>
 </body>

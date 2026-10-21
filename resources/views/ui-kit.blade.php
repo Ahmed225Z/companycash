@@ -234,4 +234,226 @@
             </div>
         </x-ui.card>
     </section>
+
+    {{-- Progress ------------------------------------------------------- --}}
+    <section class="space-y-4">
+        <h2 class="text-h2">Progress</h2>
+
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <x-ui.card>
+                <x-ui.progress label="إيجارات" :value="42000" :max="100000" caption="42,000 من 100,000" />
+            </x-ui.card>
+
+            <x-ui.card>
+                <x-ui.progress label="مرافق" :value="8600" :max="10000" caption="8,600 من 10,000" />
+            </x-ui.card>
+
+            <x-ui.card>
+                <x-ui.progress label="صيانة" :value="10000" :max="10000" caption="10,000 من 10,000" />
+            </x-ui.card>
+
+            <x-ui.card>
+                <x-ui.progress label="سفر" :value="17500" :max="10000" caption="17,500 من 10,000" />
+            </x-ui.card>
+
+            <x-ui.card>
+                {{-- The domain's own verdict, obeyed rather than recomputed. --}}
+                <x-ui.progress label="ضيافة (تحت الحد الأدنى)"
+                               :value="1200"
+                               :max="20000"
+                               status="under_min"
+                               caption="1,200 من 20,000 — الحد الأدنى 5,000" />
+            </x-ui.card>
+        </div>
+    </section>
+
+    {{-- Alert banners -------------------------------------------------- --}}
+    <section class="space-y-4">
+        <h2 class="text-h2">Alert banners</h2>
+
+        <div class="space-y-3">
+            <x-ui.alert-banner variant="danger" title="بندان تجاوزا الحد الشهري">
+                «سفر» تجاوز بـ 75%، و«ضيافة» تجاوز بـ 12%. الحفظ ما اتمنعش — التحذير للعلم فقط.
+
+                <x-slot:actions>
+                    <x-ui.button size="sm" variant="secondary" icon="chart-column">راجع البنود</x-ui.button>
+                </x-slot:actions>
+            </x-ui.alert-banner>
+
+            <x-ui.alert-banner variant="warning" title="بند قارب على حدّه" :dismissible="true">
+                «مرافق» وصل 86% من الحد الشهري.
+            </x-ui.alert-banner>
+
+            <x-ui.alert-banner variant="info">آخر استيراد تم اليوم الساعة 09:14 — 312 صف.</x-ui.alert-banner>
+
+            <x-ui.alert-banner variant="success">اتحفظ المصروف بنجاح.</x-ui.alert-banner>
+        </div>
+    </section>
+
+    {{-- Overlays ------------------------------------------------------- --}}
+    <section class="space-y-4">
+        <h2 class="text-h2">Modal, drawer, dropdown &amp; toast</h2>
+
+        <x-ui.card>
+            <div class="flex flex-wrap items-center gap-3">
+                <x-ui.button data-dialog-open="kit-modal" icon="pencil">افتح مودال</x-ui.button>
+                <x-ui.button variant="secondary" data-dialog-open="kit-drawer" icon="panel-left-open">افتح درج</x-ui.button>
+                <x-ui.button variant="secondary" data-dialog-open="command-palette" icon="search">⌘K</x-ui.button>
+
+                <x-ui.dropdown label="إجراءات" icon="ellipsis">
+                    <x-ui.dropdown-item icon="pencil">تعديل</x-ui.dropdown-item>
+                    <x-ui.dropdown-item icon="download">تصدير</x-ui.dropdown-item>
+                    <x-ui.dropdown-item icon="trash-2" variant="danger">حذف</x-ui.dropdown-item>
+                </x-ui.dropdown>
+
+                <x-ui.button variant="ghost" icon="bell"
+                             onclick="window.toast('اتحفظ المصروف بنجاح.', { variant: 'success' })">
+                    toast ناجح
+                </x-ui.button>
+
+                <x-ui.button variant="ghost" icon="alert-triangle"
+                             onclick="window.toast('البند تجاوز حدّه الشهري.', { variant: 'danger' })">
+                    toast خطر
+                </x-ui.button>
+            </div>
+        </x-ui.card>
+
+        <x-ui.modal name="kit-modal" title="مصروف جديد" description="كل الحقول مطلوبة إلا الملاحظات.">
+            <div class="space-y-4">
+                <x-ui.input label="اسم المصروف" name="modal_name" placeholder="مثال: إيجار المقر" />
+                <x-ui.money-input label="المبلغ" name="modal_amount" value="2500" />
+            </div>
+
+            <x-slot:footer>
+                <x-ui.button variant="ghost" data-dialog-close>إلغاء</x-ui.button>
+                <x-ui.button icon="check">حفظ</x-ui.button>
+            </x-slot:footer>
+        </x-ui.modal>
+
+        <x-ui.drawer name="kit-drawer" title="تفاصيل البند" description="إيجارات — بند ثابت">
+            <div class="space-y-4">
+                <x-ui.progress label="استهلاك الحد" :value="42000" :max="100000" caption="42,000 من 100,000" />
+
+                <x-ui.tabs name="kit-drawer-tabs" :tabs="['overview' => 'نظرة عامة', 'history' => 'السجل']">
+                    <x-ui.tabs.panel panel="overview">
+                        <p class="text-body text-ink-muted">بند ثابت بحد شهري، بيشمل البنود اللي تحته.</p>
+                    </x-ui.tabs.panel>
+
+                    <x-ui.tabs.panel panel="history">
+                        <p class="text-body text-ink-muted">آخر تعديل اليوم الساعة 11:02.</p>
+                    </x-ui.tabs.panel>
+                </x-ui.tabs>
+            </div>
+
+            <x-slot:footer>
+                <x-ui.button variant="ghost" data-dialog-close>إغلاق</x-ui.button>
+            </x-slot:footer>
+        </x-ui.drawer>
+    </section>
+
+    {{-- Tabs ----------------------------------------------------------- --}}
+    <section class="space-y-4">
+        <h2 class="text-h2">Tabs</h2>
+
+        <x-ui.card>
+            <x-ui.tabs name="kit-tabs" :tabs="['month' => 'الشهر', 'quarter' => 'الربع', 'year' => 'السنة']" active="month">
+                <x-ui.tabs.panel panel="month">
+                    <p class="text-body text-ink-muted">بيانات الشهر الحالي. جرّب الأسهم بالكيبورد.</p>
+                </x-ui.tabs.panel>
+
+                <x-ui.tabs.panel panel="quarter">
+                    <p class="text-body text-ink-muted">بيانات الربع الحالي.</p>
+                </x-ui.tabs.panel>
+
+                <x-ui.tabs.panel panel="year">
+                    <p class="text-body text-ink-muted">بيانات السنة المالية.</p>
+                </x-ui.tabs.panel>
+            </x-ui.tabs>
+        </x-ui.card>
+    </section>
+
+    {{-- Charts --------------------------------------------------------- --}}
+    <section class="space-y-4">
+        <h2 class="text-h2">Charts</h2>
+
+        <div class="grid gap-4 lg:grid-cols-2">
+            <x-ui.card title="المصروفات الشهرية" subtitle="بيبدّل ثيمه مع الوضع، وبيقلب المحور مع الاتجاه">
+                <x-ui.chart type="area"
+                            :height="260"
+                            :currency="true"
+                            :series="[['name' => 'المصروفات', 'data' => [310, 420, 380, 510, 470, 620, 580, 640, 700]]]"
+                            :categories="['فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر']" />
+            </x-ui.card>
+
+            <x-ui.card title="أعلى البنود" subtitle="عمودي، بنفس التوكنز">
+                <x-ui.chart type="bar"
+                            :height="260"
+                            :series="[['name' => 'الإجمالي', 'data' => [700, 520, 410, 260, 180]]]"
+                            :categories="['رواتب', 'إيجارات', 'تشغيل', 'صيانة', 'ضيافة']" />
+            </x-ui.card>
+        </div>
+    </section>
+
+    {{-- Tree, empty state, skeleton, tooltip ---------------------------- --}}
+    <section class="space-y-4">
+        <h2 class="text-h2">Tree, empty state, skeleton &amp; tooltip</h2>
+
+        <div class="grid gap-4 lg:grid-cols-2">
+            <x-ui.card title="شجرة البنود">
+                <x-ui.tree-item label="مصروفات ثابتة" :depth="0" :branch="true" :open="true" icon="folder-tree">
+                    <x-slot:meta>128,400</x-slot:meta>
+
+                    <x-ui.tree-item label="إيجارات" :depth="1" :branch="true" :open="true" icon="tag">
+                        <x-slot:meta>100,000</x-slot:meta>
+
+                        <x-ui.tree-item label="إيجار المقر" :depth="2" href="#">
+                            <x-slot:meta>45,000</x-slot:meta>
+                        </x-ui.tree-item>
+
+                        <x-ui.tree-item label="إيجار المخزن" :depth="2" href="#">
+                            <x-slot:meta>55,000</x-slot:meta>
+                        </x-ui.tree-item>
+                    </x-ui.tree-item>
+
+                    <x-ui.tree-item label="اشتراكات" :depth="1" href="#" icon="tag">
+                        <x-slot:meta>28,400</x-slot:meta>
+                    </x-ui.tree-item>
+                </x-ui.tree-item>
+            </x-ui.card>
+
+            <div class="space-y-4">
+                <x-ui.empty-state title="مفيش مصروفات في الفترة دي"
+                                  description="غيّر الفترة الزمنية أو ضيف أول مصروف."
+                                  icon="receipt">
+                    <x-slot:actions>
+                        <x-ui.button size="sm" icon="plus">مصروف جديد</x-ui.button>
+                        <x-ui.button size="sm" variant="ghost" icon="filter">امسح الفلاتر</x-ui.button>
+                    </x-slot:actions>
+                </x-ui.empty-state>
+
+                <x-ui.card title="Skeleton">
+                    <div class="space-y-4">
+                        <x-ui.skeleton variant="text" :lines="3" />
+
+                        <div class="flex items-center gap-3">
+                            <x-ui.skeleton variant="circle" />
+                            <x-ui.skeleton variant="line" width="40%" />
+                        </div>
+                    </div>
+                </x-ui.card>
+
+                <x-ui.card title="Tooltip">
+                    <div class="flex items-center gap-6">
+                        <x-ui.tooltip text="الحد بيتحسب على البند وكل ما تحته">
+                            <x-ui.button size="sm" variant="secondary" icon="info">فوق</x-ui.button>
+                        </x-ui.tooltip>
+
+                        <x-ui.tooltip text="التحذير لا يمنع الحفظ أبداً" placement="bottom">
+                            <x-ui.button size="sm" variant="ghost" icon="alert-triangle">تحت</x-ui.button>
+                        </x-ui.tooltip>
+                    </div>
+                </x-ui.card>
+            </div>
+        </div>
+    </section>
 @endsection
