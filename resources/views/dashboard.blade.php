@@ -3,9 +3,9 @@
 @section('title', __('common.dashboard'))
 
 @section('content')
-    <h1 class="text-2xl font-semibold tracking-tight">{{ __('common.dashboard') }}</h1>
+    <h1 class="text-h1">{{ __('common.dashboard') }}</h1>
 
-    <p class="mt-2 text-sm text-ink-subtle">
+    <p class="mt-2 text-caption text-ink-subtle">
         {{ __('common.dashboard_placeholder') }}
     </p>
 @endsection

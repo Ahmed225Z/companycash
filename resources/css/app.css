@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './fonts.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -23,8 +24,52 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme static {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    /*
+    | Typefaces. --font-sans is whichever of the two the page is currently
+    | written in; the `.lang-*` class on <html> further down points it at
+    | the right one, and everything that inherits follows.
+    */
+    --font-latin: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-arabic: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: var(--font-latin);
+
+    /*
+    | The type scale. Seven steps, nothing in between: display for the hero
+    | figure on the dashboard, h1–h4 for structure, body for prose, caption
+    | for labels and table meta. Sizes carry their own leading and tracking
+    | so a heading cannot be set loosely by accident.
+    */
+    --text-display: 2.75rem;
+    --text-display--line-height: 1.1;
+    --text-display--letter-spacing: -0.025em;
+    --text-display--font-weight: 700;
+
+    --text-h1: 2rem;
+    --text-h1--line-height: 1.2;
+    --text-h1--letter-spacing: -0.02em;
+    --text-h1--font-weight: 700;
+
+    --text-h2: 1.5rem;
+    --text-h2--line-height: 1.3;
+    --text-h2--letter-spacing: -0.015em;
+    --text-h2--font-weight: 600;
+
+    --text-h3: 1.25rem;
+    --text-h3--line-height: 1.4;
+    --text-h3--letter-spacing: -0.01em;
+    --text-h3--font-weight: 600;
+
+    --text-h4: 1.0625rem;
+    --text-h4--line-height: 1.45;
+    --text-h4--font-weight: 600;
+
+    --text-body: 0.9375rem;
+    --text-body--line-height: 1.6;
+
+    --text-caption: 0.8125rem;
+    --text-caption--line-height: 1.5;
 
     /*
     | Brand — electric violet. 500 is the Xtreme primary (#6D5BFF); the ramp
@@ -189,12 +234,34 @@
         color-scheme: light;
     }
 
+    /*
+    | The script the text is written in picks the typeface. The class rides
+    | on <html>, set from the locale, so one switch re-sets every family and
+    | the direction flips beside it. It is not anchored to the root, though:
+    | a block of the other language inside a page — an English column in an
+    | Arabic table, the specimens on the UI kit — claims the right face by
+    | carrying the class itself.
+    */
+    .lang-ar {
+        --font-sans: var(--font-arabic);
+    }
+
+    .lang-en {
+        --font-sans: var(--font-latin);
+    }
+
     body {
         background-color: var(--color-canvas);
         color: var(--color-ink);
+        font-size: var(--text-body);
+        line-height: var(--text-body--line-height);
     }
 
-    /* Money and figures must never shift width as they change. */
+    /*
+    | Money and figures must never shift width as they change — tables, and
+    | anything else carrying figures (KPI cards mark themselves with
+    | data-numeric).
+    */
     :where(table, [data-numeric]) {
         font-variant-numeric: tabular-nums;
     }

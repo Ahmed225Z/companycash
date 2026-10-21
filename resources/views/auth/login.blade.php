@@ -5,8 +5,8 @@
 @section('content')
     <div class="w-full max-w-md">
         <div class="rounded-card border border-line bg-surface bg-kpi-sheen p-8 shadow-md">
-            <h1 class="text-2xl font-semibold tracking-tight">{{ __('common.login_title') }}</h1>
-            <p class="mt-2 text-sm text-ink-subtle">{{ __('common.login_subtitle') }}</p>
+            <h1 class="text-h1">{{ __('common.login_title') }}</h1>
+            <p class="mt-2 text-caption text-ink-subtle">{{ __('common.login_subtitle') }}</p>
 
             <form method="POST" action="{{ route('login') }}" class="mt-8 space-y-5">
                 @csrf
