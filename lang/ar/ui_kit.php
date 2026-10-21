@@ -72,6 +72,7 @@ return [
         'small' => 'صغير',
         'large' => 'كبير',
 
+        'open_palette' => '⌘K',
         'open_modal' => 'افتح مودال',
         'open_drawer_end' => 'درج من النهاية',
         'open_drawer_start' => 'درج من البداية',
@@ -81,6 +82,15 @@ return [
         'delete' => 'حذف',
         'cancel' => 'إلغاء',
         'save' => 'حفظ',
+        'button' => [
+            'loading' => 'جاري التحميل',
+            'disabled' => 'موقوف',
+            'link' => 'رابط',
+            'inert_link' => 'رابط موقوف',
+            'trailing' => 'أيقونة في النهاية',
+            'block' => 'بعرض كامل',
+        ],
+
         'toast_success' => 'toast ناجح',
         'toast_danger' => 'toast خطر',
 
@@ -142,6 +152,13 @@ return [
         'empty_description' => 'غيّر الفترة الزمنية أو ضيف أول مصروف.',
         'empty_add' => 'مصروف جديد',
         'empty_clear' => 'امسح الفلاتر',
+
+        // The type specimen is deliberately bilingual in both files: it is
+        // showing the Arabic and Latin faces side by side, not being read.
+        'specimen' => 'المصروفات الشهرية — Monthly spending',
+        'name_placeholder' => 'مثال: إيجار المقر',
+        'invalid_value' => 'قيمة غير صالحة',
+        'field_required' => 'هذا الحقل مطلوب.',
 
         'tooltip_limit' => 'الحد بيتحسب على البند وكل ما تحته',
         'tooltip_warning' => 'التحذير لا يمنع الحفظ أبداً',

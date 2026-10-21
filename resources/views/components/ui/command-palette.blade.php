@@ -33,7 +33,7 @@
                class="h-14 w-full border-0 bg-transparent text-body text-ink outline-none placeholder:text-ink-subtle">
 
         <kbd class="hidden shrink-0 rounded-control border border-line px-1.5 py-0.5 text-caption text-ink-subtle sm:block">
-            Esc
+            {{ __('common.key_escape') }}
         </kbd>
     </div>
 

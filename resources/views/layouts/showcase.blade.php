@@ -42,7 +42,7 @@
                 <div class="inline-flex items-center gap-0.5 rounded-pill border border-line bg-surface-sunken p-0.5"
                      role="group"
                      aria-label="{{ __('ui_kit.language') }}">
-                    @foreach (['ar' => 'عربي', 'en' => 'EN'] as $code => $label)
+                    @foreach (['ar' => __('common.language_ar'), 'en' => __('common.language_en')] as $code => $label)
                         <a href="{{ request()->fullUrlWithQuery(['lang' => $code]) }}"
                            @class([
                                'rounded-pill px-2.5 py-1 text-caption font-medium transition',
@@ -94,12 +94,12 @@
 
     <x-ui.command-palette :commands="[
         ['label' => __('common.dashboard'), 'icon' => 'layout-dashboard', 'url' => '/dashboard', 'keywords' => 'dashboard home لوحة'],
-        ['label' => 'المصروفات', 'icon' => 'receipt', 'url' => '#', 'keywords' => 'expenses spending'],
-        ['label' => 'البنود', 'icon' => 'folder-tree', 'url' => '#', 'keywords' => 'categories tree'],
-        ['label' => 'التقارير', 'icon' => 'chart-column', 'url' => '#', 'keywords' => 'reports analytics'],
-        ['label' => 'تصدير إلى Excel', 'icon' => 'file-spreadsheet', 'url' => '#', 'keywords' => 'export excel csv'],
+        ['label' => __('common.expenses'), 'icon' => 'receipt', 'url' => '#', 'keywords' => 'expenses spending'],
+        ['label' => __('common.categories'), 'icon' => 'folder-tree', 'url' => '#', 'keywords' => 'categories tree'],
+        ['label' => __('common.reports'), 'icon' => 'chart-column', 'url' => '#', 'keywords' => 'reports analytics'],
+        ['label' => __('common.actions.export'), 'icon' => 'file-spreadsheet', 'url' => '#', 'keywords' => 'export excel csv'],
         ['label' => __('ui_kit.demo.empty_add'), 'icon' => 'plus', 'url' => '#', 'keywords' => 'new expense add'],
-        ['label' => 'الإعدادات', 'icon' => 'settings', 'url' => '#', 'keywords' => 'settings preferences'],
+        ['label' => __('common.settings'), 'icon' => 'settings', 'url' => '#', 'keywords' => 'settings preferences'],
     ]" />
 
     <script>

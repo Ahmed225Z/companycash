@@ -1,5 +1,11 @@
 <?php
 
+/*
+| Chrome shared by every screen: the shell, the sections, the verbs on the
+| buttons and the short confirmations. Anything that belongs to one screen
+| lives in that screen's own group instead.
+*/
+
 return [
     'app_name' => 'Xtreme CompanyCash',
     'company' => 'Xtreme',
@@ -10,10 +16,18 @@ return [
 
     'login' => 'تسجيل الدخول',
     'logout' => 'تسجيل الخروج',
+
+    // Section names: each one is both the page title and its nav label.
     'dashboard' => 'لوحة التحكم',
     'dashboard_placeholder' => 'لوحة التحكم الكاملة بالإحصائيات والرسوم البيانية سيتم بناؤها في المرحلة P7.',
+    'categories' => 'البنود',
+    'expenses' => 'المصروفات',
+    'reports' => 'التقارير',
+    'settings' => 'الإعدادات',
+    'trash' => 'سلة المهملات',
 
     'close' => 'إغلاق',
+    'key_escape' => 'Esc',
     'dismiss' => 'إخفاء',
     'no_results' => 'مفيش نتائج مطابقة.',
     'command_palette' => 'لوحة الأوامر',
@@ -33,6 +47,69 @@ return [
     'theme_dark' => 'ليلي',
     'theme_system' => 'حسب النظام',
 
+    'language' => 'اللغة',
+    'language_ar' => 'العربية',
+    'language_en' => 'English',
+
     'login_title' => 'تسجيل الدخول',
     'login_subtitle' => 'أدخل بياناتك للوصول إلى نظام مصروفات الشركة.',
+
+    'actions' => [
+        'add' => 'إضافة',
+        'save' => 'حفظ',
+        'save_and_new' => 'حفظ وإضافة آخر',
+        'cancel' => 'إلغاء',
+        'edit' => 'تعديل',
+        'delete' => 'حذف',
+        'restore' => 'استعادة',
+        'confirm' => 'تأكيد',
+        'apply' => 'تطبيق',
+        'reset' => 'إعادة الضبط',
+        'search' => 'بحث',
+        'clear_filters' => 'إلغاء الفلاتر',
+        'export' => 'تصدير',
+        'import' => 'استيراد',
+        'download' => 'تنزيل',
+        'upload' => 'رفع ملف',
+        'print' => 'طباعة',
+        'copy' => 'نسخ',
+        'back' => 'رجوع',
+        'retry' => 'إعادة المحاولة',
+        'details' => 'عرض التفاصيل',
+        'more' => 'المزيد',
+    ],
+
+    'labels' => [
+        'actions' => 'إجراءات',
+        'status' => 'الحالة',
+        'total' => 'الإجمالي',
+        'count' => 'العدد',
+        'percent' => 'النسبة',
+        'created_at' => 'تاريخ الإنشاء',
+        'updated_at' => 'تاريخ التعديل',
+        'created_by' => 'أنشأه',
+        'updated_by' => 'عدّله',
+        'deleted_at' => 'تاريخ الحذف',
+        'active' => 'مفعّل',
+        'inactive' => 'موقوف',
+        'all' => 'الكل',
+        'none' => 'بدون',
+        'optional' => 'اختياري',
+        'required' => 'مطلوب',
+        'yes' => 'نعم',
+        'no' => 'لا',
+    ],
+
+    'messages' => [
+        'created' => 'تمت الإضافة.',
+        'updated' => 'تم حفظ التعديلات.',
+        'deleted' => 'تم الحذف.',
+        'restored' => 'تمت الاستعادة.',
+        'confirm_delete' => 'تأكيد الحذف',
+        'irreversible' => 'لا يمكن التراجع عن هذه الخطوة.',
+        'loading' => 'جارٍ التحميل…',
+        'saving' => 'جارٍ الحفظ…',
+        'empty' => 'لا توجد بيانات بعد.',
+        'error' => 'حدث خطأ غير متوقع. حاول مرة أخرى.',
+    ],
 ];

@@ -71,6 +71,7 @@ return [
         'small' => 'Small',
         'large' => 'Large',
 
+        'open_palette' => '⌘K',
         'open_modal' => 'Open modal',
         'open_drawer_end' => 'Drawer from the end',
         'open_drawer_start' => 'Drawer from the start',
@@ -80,6 +81,15 @@ return [
         'delete' => 'Delete',
         'cancel' => 'Cancel',
         'save' => 'Save',
+        'button' => [
+            'loading' => 'Loading',
+            'disabled' => 'Disabled',
+            'link' => 'Link',
+            'inert_link' => 'Inert link',
+            'trailing' => 'Trailing icon',
+            'block' => 'Full width',
+        ],
+
         'toast_success' => 'Success toast',
         'toast_danger' => 'Danger toast',
 
@@ -141,6 +151,13 @@ return [
         'empty_description' => 'Change the period, or add the first expense.',
         'empty_add' => 'New expense',
         'empty_clear' => 'Clear filters',
+
+        // The type specimen is deliberately bilingual in both files: it is
+        // showing the Arabic and Latin faces side by side, not being read.
+        'specimen' => 'المصروفات الشهرية — Monthly spending',
+        'name_placeholder' => 'e.g. Head office rent',
+        'invalid_value' => 'Not a valid value',
+        'field_required' => 'This field is required.',
 
         'tooltip_limit' => 'The limit counts the category and everything under it',
         'tooltip_warning' => 'A warning never blocks saving',

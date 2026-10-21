@@ -101,12 +101,16 @@
                     </div>
 
                     <div class="grid grid-cols-3 gap-2">
-                        <div class="flex h-10 items-center justify-center rounded-control border-2 border-line text-caption text-ink-subtle">line</div>
-                        <div class="flex h-10 items-center justify-center rounded-control border-2 border-line-strong text-caption text-ink-subtle">line-strong</div>
-                        <div class="flex h-10 items-center justify-center rounded-control bg-surface-sunken text-caption">
-                            <span class="text-ink">ink</span>
-                            <span class="px-2 text-ink-muted">muted</span>
-                            <span class="text-ink-subtle">subtle</span>
+                        @foreach (['line' => 'border-line', 'line-strong' => 'border-line-strong'] as $token => $class)
+                            <div class="flex h-10 items-center justify-center rounded-control border-2 {{ $class }} text-caption text-ink-subtle">
+                                {{ $token }}
+                            </div>
+                        @endforeach
+
+                        <div class="flex h-10 items-center justify-center gap-2 rounded-control bg-surface-sunken text-caption">
+                            @foreach (['ink' => 'text-ink', 'muted' => 'text-ink-muted', 'subtle' => 'text-ink-subtle'] as $token => $class)
+                                <span class="{{ $class }}">{{ $token }}</span>
+                            @endforeach
                         </div>
                     </div>
                 </div>
@@ -150,12 +154,12 @@
         <x-ui.card>
             <div class="space-y-3">
                 <p class="text-display">{{ __('common.app_name') }}</p>
-                <p class="text-h1">المصروفات الشهرية — Monthly spending</p>
-                <p class="text-h2">المصروفات الشهرية — Monthly spending</p>
-                <p class="text-h3">المصروفات الشهرية — Monthly spending</p>
-                <p class="text-h4">المصروفات الشهرية — Monthly spending</p>
-                <p class="text-body text-ink-muted">المصروفات الشهرية — Monthly spending</p>
-                <p class="text-caption text-ink-subtle">المصروفات الشهرية — Monthly spending</p>
+                <p class="text-h1">{{ $demo('specimen') }}</p>
+                <p class="text-h2">{{ $demo('specimen') }}</p>
+                <p class="text-h3">{{ $demo('specimen') }}</p>
+                <p class="text-h4">{{ $demo('specimen') }}</p>
+                <p class="text-body text-ink-muted">{{ $demo('specimen') }}</p>
+                <p class="text-caption text-ink-subtle">{{ $demo('specimen') }}</p>
 
                 <table class="mt-4 text-body">
                     <tbody>
@@ -188,17 +192,17 @@
                 @endforeach
 
                 <div class="flex flex-wrap items-center gap-3 border-t border-line pt-5">
-                    <x-ui.button :loading="true">Loading</x-ui.button>
-                    <x-ui.button variant="secondary" :loading="true">Loading</x-ui.button>
-                    <x-ui.button :disabled="true">Disabled</x-ui.button>
-                    <x-ui.button variant="secondary" :disabled="true">Disabled</x-ui.button>
-                    <x-ui.button variant="ghost" href="#" icon="download">Link</x-ui.button>
-                    <x-ui.button variant="secondary" href="#" :disabled="true">Inert link</x-ui.button>
-                    <x-ui.button variant="secondary" trailing-icon="arrow-right">Trailing</x-ui.button>
+                    <x-ui.button :loading="true">{{ $label('button.loading') }}</x-ui.button>
+                    <x-ui.button variant="secondary" :loading="true">{{ $label('button.loading') }}</x-ui.button>
+                    <x-ui.button :disabled="true">{{ $label('button.disabled') }}</x-ui.button>
+                    <x-ui.button variant="secondary" :disabled="true">{{ $label('button.disabled') }}</x-ui.button>
+                    <x-ui.button variant="ghost" href="#" icon="download">{{ $label('button.link') }}</x-ui.button>
+                    <x-ui.button variant="secondary" href="#" :disabled="true">{{ $label('button.inert_link') }}</x-ui.button>
+                    <x-ui.button variant="secondary" trailing-icon="arrow-right">{{ $label('button.trailing') }}</x-ui.button>
                     <x-ui.button variant="ghost" icon="settings" aria-label="{{ $label('actions') }}" />
                 </div>
 
-                <x-ui.button :block="true" variant="secondary" icon="upload">Block</x-ui.button>
+                <x-ui.button :block="true" variant="secondary" icon="upload">{{ $label('button.block') }}</x-ui.button>
             </div>
         </x-ui.card>
     </section>
@@ -305,13 +309,13 @@
 
         <x-ui.card>
             <div class="grid gap-5 lg:grid-cols-2">
-                <x-ui.input :label="$label('expense_name')" name="kit_name" placeholder="مثال: إيجار المقر"
+                <x-ui.input :label="$label('expense_name')" name="kit_name" :placeholder="$demo('name_placeholder')"
                             :hint="$demo('card_subtitle')" />
 
                 <x-ui.input :label="$label('search')" name="kit_search" icon="search" placeholder="…" />
 
-                <x-ui.input :label="$label('with_error')" name="kit_error" value="قيمة غير صالحة"
-                            error="هذا الحقل مطلوب." :required="true" />
+                <x-ui.input :label="$label('with_error')" name="kit_error" :value="$demo('invalid_value')"
+                            :error="$demo('field_required')" :required="true" />
 
                 <x-ui.money-input :label="$label('amount')" name="kit_amount" value="1250.50" />
 
@@ -426,22 +430,20 @@
             </x-ui.card>
 
             <x-ui.card>
+                {{-- The caption on each button is the placement itself. --}}
                 <div class="flex flex-wrap items-center gap-6">
-                    <x-ui.tooltip :text="$demo('tooltip_limit')">
-                        <x-ui.button size="sm" variant="secondary" icon="info">top</x-ui.button>
-                    </x-ui.tooltip>
-
-                    <x-ui.tooltip :text="$demo('tooltip_warning')" placement="bottom">
-                        <x-ui.button size="sm" variant="ghost" icon="alert-triangle">bottom</x-ui.button>
-                    </x-ui.tooltip>
-
-                    <x-ui.tooltip :text="$demo('tooltip_limit')" placement="start">
-                        <x-ui.button size="sm" variant="ghost" icon="info">start</x-ui.button>
-                    </x-ui.tooltip>
-
-                    <x-ui.tooltip :text="$demo('tooltip_warning')" placement="end">
-                        <x-ui.button size="sm" variant="ghost" icon="info">end</x-ui.button>
-                    </x-ui.tooltip>
+                    @foreach ([
+                        'top' => ['info', 'tooltip_limit', 'secondary'],
+                        'bottom' => ['alert-triangle', 'tooltip_warning', 'ghost'],
+                        'start' => ['info', 'tooltip_limit', 'ghost'],
+                        'end' => ['info', 'tooltip_warning', 'ghost'],
+                    ] as $placement => [$icon, $text, $variant])
+                        <x-ui.tooltip :text="$demo($text)" :placement="$placement">
+                            <x-ui.button size="sm" :variant="$variant" :icon="$icon">
+                                {{ $placement }}
+                            </x-ui.button>
+                        </x-ui.tooltip>
+                    @endforeach
                 </div>
             </x-ui.card>
         </div>
@@ -531,7 +533,7 @@
                     {{ $label('open_drawer_start') }}
                 </x-ui.button>
 
-                <x-ui.button variant="secondary" data-dialog-open="command-palette" icon="search">⌘K</x-ui.button>
+                <x-ui.button variant="secondary" data-dialog-open="command-palette" icon="search">{{ $label('open_palette') }}</x-ui.button>
 
                 <x-ui.dropdown :label="$label('actions')" icon="ellipsis">
                     <x-ui.dropdown-item icon="pencil">{{ $label('edit') }}</x-ui.dropdown-item>
@@ -558,7 +560,7 @@
 
         <x-ui.modal name="kit-modal" :title="$demo('modal_title')" :description="$demo('modal_description')">
             <div class="space-y-4">
-                <x-ui.input :label="$label('expense_name')" name="modal_name" placeholder="مثال: إيجار المقر" />
+                <x-ui.input :label="$label('expense_name')" name="modal_name" :placeholder="$demo('name_placeholder')" />
                 <x-ui.money-input :label="$label('amount')" name="modal_amount" value="2500" />
             </div>
 
