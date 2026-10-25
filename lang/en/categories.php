@@ -37,6 +37,26 @@ return [
         'is_active' => 'An inactive category is hidden when filing new expenses; its existing ones are kept.',
     ],
 
+    'columns' => [
+        'name' => 'Category',
+        'type' => 'Type',
+        'total' => 'Total',
+        'limit' => 'Limit used',
+        'status' => 'Status',
+        'count' => 'Expenses',
+    ],
+
+    'filters' => [
+        'search' => 'Search by name or code…',
+        'period' => 'Period',
+        'type' => 'All types',
+        'status' => 'All statuses',
+        'status_label' => 'Limit status',
+        'activity' => 'All',
+        'activity_label' => 'Activity',
+        'view' => 'How the total is worked out',
+    ],
+
     'actions' => [
         'add' => 'Add category',
         'add_child' => 'Add sub-category',
@@ -52,6 +72,14 @@ return [
         'root' => 'Top-level category',
         'level' => 'Level :depth',
         'children_count' => '{0} No sub-categories|{1} One sub-category|[2,*] :count sub-categories',
+        'rollup' => 'Cumulative',
+        'own' => 'Direct',
+        'no_limit' => 'No limit',
+        'limit_usage' => ':spent of :max — :period limit',
+        'expand' => 'Expand “:name”',
+        'collapse' => 'Collapse “:name”',
+        'reading_rollup' => ':period — every figure here includes the category and everything beneath it.',
+        'reading_own' => ':period — every figure here is the category’s own spending, without its children.',
         'own_total' => 'Own spending',
         'rollup_total' => 'Total with sub-categories',
         'reordered' => 'The new order has been saved.',
@@ -75,6 +103,7 @@ return [
     'empty' => [
         'title' => 'No categories yet',
         'body' => 'Start with your first expense category — electricity, rent, advances.',
+        'no_matches' => 'No category matches the search or the filters in force.',
     ],
 
     'messages' => [

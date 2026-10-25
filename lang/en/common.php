@@ -33,6 +33,7 @@ return [
     'command_palette' => 'Command palette',
     'command_placeholder' => 'Search or run a command…',
 
+    'navigation' => 'Main navigation',
     'breadcrumbs' => 'Breadcrumbs',
     'pagination' => 'Pagination',
     'pagination_summary' => 'Showing :first–:last of :total',

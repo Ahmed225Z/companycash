@@ -33,6 +33,7 @@ return [
     'command_palette' => 'لوحة الأوامر',
     'command_placeholder' => 'ابحث أو نفّذ أمراً…',
 
+    'navigation' => 'التنقّل الرئيسي',
     'breadcrumbs' => 'مسار التنقّل',
     'pagination' => 'تصفّح الصفحات',
     'pagination_summary' => 'عرض :first–:last من :total',

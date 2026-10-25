@@ -14,10 +14,21 @@
     'icon' => null,
     'align' => 'end',
     'width' => 'w-56',
+    'size' => 'md',
+    'variant' => 'default',
 ])
 
 @php
     $id = 'dropdown-'.\Illuminate\Support\Str::random(8);
+
+    // A menu that lives in a table row cannot wear the same chrome as one
+    // that stands on its own: the ghost has no border to line up with.
+    $sizes = ['sm' => 'h-8 gap-1.5 px-2 text-caption', 'md' => 'h-10 gap-2 px-3 text-body'];
+
+    $variants = [
+        'default' => 'border border-line-strong bg-surface text-ink hover:bg-surface-sunken',
+        'ghost' => 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
+    ];
 @endphp
 
 <div {{ $attributes->class('inline-flex') }}>
@@ -26,7 +37,11 @@
             data-dropdown-trigger="{{ $id }}"
             aria-haspopup="true"
             aria-expanded="false"
-            class="inline-flex h-10 items-center gap-2 rounded-control border border-line-strong bg-surface px-3 text-body text-ink transition hover:bg-surface-sunken">
+            @class([
+                'inline-flex items-center rounded-control transition',
+                $sizes[$size] ?? $sizes['md'],
+                $variants[$variant] ?? $variants['default'],
+            ])>
         @isset($trigger)
             {{ $trigger }}
         @else

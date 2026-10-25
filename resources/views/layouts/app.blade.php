@@ -18,9 +18,36 @@
 <body class="min-h-screen bg-canvas text-ink antialiased">
     <header class="border-b border-line bg-surface">
         <div class="mx-auto flex h-topbar max-w-app items-center justify-between px-gutter">
-            <a href="{{ route('dashboard') }}" class="font-semibold tracking-tight">
-                {{ __('common.app_name') }}
-            </a>
+            <div class="flex min-w-0 items-center gap-6">
+                <a href="{{ route('dashboard') }}" class="font-semibold tracking-tight">
+                    {{ __('common.app_name') }}
+                </a>
+
+                {{--
+                    Enough navigation to reach the screens that exist. The
+                    collapsible sidebar the design system calls for is its
+                    own piece of work; this is not it.
+                --}}
+                <nav class="flex items-center gap-1" aria-label="{{ __('common.navigation') }}">
+                    @foreach ([
+                        'dashboard' => ['common.dashboard', 'layout-dashboard'],
+                        'categories.index' => ['common.categories', 'folder-tree'],
+                    ] as $name => [$label, $icon])
+                        @php $current = request()->routeIs($name) @endphp
+
+                        <a href="{{ route($name) }}"
+                           @if ($current) aria-current="page" @endif
+                           @class([
+                               'inline-flex items-center gap-2 rounded-control px-3 py-1.5 text-caption font-medium transition',
+                               'bg-surface-sunken text-ink' => $current,
+                               'text-ink-muted hover:bg-surface-sunken hover:text-ink' => ! $current,
+                           ])>
+                            <x-ui.icon :name="$icon" :size="16" />
+                            {{ __($label) }}
+                        </a>
+                    @endforeach
+                </nav>
+            </div>
 
             <div class="flex items-center gap-3">
                 <x-language-switcher />
