@@ -42,6 +42,25 @@ return [
     'date_from' => 'من تاريخ',
     'date_to' => 'إلى تاريخ',
 
+    /*
+    | How a figure is written out. The unit that sits next to an amount,
+    | and the short forms a card uses for a big number. Which side of the
+    | amount the unit sits on is grammar, so it lives in App\Support\Format.
+    */
+    'currency' => [
+        'EGP' => 'ج.م',
+        'USD' => 'دولار',
+        'EUR' => 'يورو',
+        'SAR' => 'ر.س',
+        'AED' => 'د.إ',
+    ],
+
+    'units' => [
+        'thousand' => ':value ألف',
+        'million' => ':value مليون',
+        'billion' => ':value مليار',
+    ],
+
     'theme' => 'المظهر',
     'theme_light' => 'نهاري',
     'theme_dark' => 'ليلي',

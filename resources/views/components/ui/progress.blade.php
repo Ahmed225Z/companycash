@@ -28,6 +28,8 @@
 
 @php
     use App\Domain\Expenses\Enums\LimitStatus;
+    use App\Support\Format;
+    use App\Support\Settings;
 
     $max = (float) $max;
     $value = (float) $value;
@@ -39,7 +41,7 @@
         ? $status->tone()
         : match (true) {
             $percent > 100 => 'danger',
-            $percent >= (float) \App\Support\Settings::get('warn_threshold_percent', 80) => 'warning',
+            $percent >= (float) Settings::get('warn_threshold_percent', 80) => 'warning',
             default => 'success',
         };
 
@@ -69,7 +71,7 @@
 
             @if ($showPercent)
                 <span class="text-caption font-medium {{ $inks[$tone] }}" data-numeric>
-                    {{ number_format($percent, $percent >= 100 ? 0 : 1) }}%
+                    {{ Format::percent($percent, $percent >= 100 ? 0 : 1) }}
                 </span>
             @endif
         </div>

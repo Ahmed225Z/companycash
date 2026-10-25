@@ -2,6 +2,7 @@
 
 @php
     use App\Domain\Expenses\Enums\LimitStatus;
+    use App\Support\Format;
     use App\Support\Icon;
     use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -21,12 +22,17 @@
     ]);
 
     // Sample values stay Arabic in both languages: they stand in for data.
+    // Amounts and dates are raw, the way a record hands them over — the
+    // kit is showing that the formatter writes them, not the page.
     $rows = [
-        ['name' => 'إيجار المقر', 'category' => 'ثابتة', 'date' => '2026-10-02', 'amount' => '45,000.00', 'state' => 'danger'],
-        ['name' => 'اشتراك الإنترنت', 'category' => 'تشغيلية', 'date' => '2026-10-05', 'amount' => '1,850.50', 'state' => 'success'],
-        ['name' => 'صيانة السيارات', 'category' => 'متغيرة', 'date' => '2026-10-11', 'amount' => '12,300.75', 'state' => 'warning'],
-        ['name' => 'رواتب الفريق', 'category' => 'ثابتة', 'date' => '2026-10-28', 'amount' => '310,000.00', 'state' => 'info'],
+        ['name' => 'إيجار المقر', 'category' => 'ثابتة', 'date' => '2026-10-02', 'amount' => '45000.00', 'state' => 'danger'],
+        ['name' => 'اشتراك الإنترنت', 'category' => 'تشغيلية', 'date' => '2026-10-05', 'amount' => '1850.50', 'state' => 'success'],
+        ['name' => 'صيانة السيارات', 'category' => 'متغيرة', 'date' => '2026-10-11', 'amount' => '12300.75', 'state' => 'warning'],
+        ['name' => 'رواتب الفريق', 'category' => 'ثابتة', 'date' => '2026-10-28', 'amount' => '310000.00', 'state' => 'info'],
     ];
+
+    $sampleDate = '2026-10-21';
+    $sampleMoment = '2026-10-21 11:02';
 
     $brandRamp = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 
@@ -163,13 +169,72 @@
 
                 <table class="mt-4 text-body">
                     <tbody>
-                        <tr><td class="py-0.5">111,111.00</td></tr>
-                        <tr><td class="py-0.5">909,909.99</td></tr>
-                        <tr><td class="py-0.5">1,234.56</td></tr>
+                        @foreach ([111111, 909909.99, 1234.56] as $specimen)
+                            <tr><td class="py-0.5">{{ Format::number($specimen, 2) }}</td></tr>
+                        @endforeach
                     </tbody>
                 </table>
             </div>
         </x-ui.card>
+    </section>
+
+    {{-- Numbers & dates -------------------------------------------------- --}}
+    <section id="formatting" class="scroll-mt-28 space-y-4">
+        <div>
+            <h2 class="text-h2">{{ $section('formatting') }}</h2>
+            <p class="mt-1 text-caption text-ink-subtle">{{ $note('formatting') }}</p>
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-2">
+            <x-ui.card>
+                <dl class="grid grid-cols-[1fr_auto] gap-x-6 gap-y-2.5 text-body">
+                    @foreach ([
+                        'money' => money(12500),
+                        'money_zero' => money(0),
+                        'money_negative' => money(-250.5),
+                        'money_large' => Format::moneyCompact(482310.25),
+                        'count_large' => Format::compact(1200000),
+                    ] as $key => $sample)
+                        <dt class="text-ink-muted">{{ $label($key) }}</dt>
+                        <dd class="text-end text-ink" data-numeric>{{ $sample }}</dd>
+                    @endforeach
+                </dl>
+            </x-ui.card>
+
+            <x-ui.card>
+                <dl class="grid grid-cols-[1fr_auto] gap-x-6 gap-y-2.5 text-body">
+                    @foreach ([
+                        'date_short' => Format::date($sampleDate, 'short'),
+                        'date_medium' => Format::date($sampleDate),
+                        'date_long' => Format::date($sampleDate, 'long'),
+                        'date_month' => Format::monthYear($sampleDate),
+                        'date_time' => Format::dateTime($sampleMoment),
+                    ] as $key => $sample)
+                        <dt class="text-ink-muted">{{ $label($key) }}</dt>
+                        <dd class="text-end text-ink" data-numeric>{{ $sample }}</dd>
+                    @endforeach
+                </dl>
+            </x-ui.card>
+
+            {{-- The two settings the shapes above answer to. --}}
+            <x-ui.card class="lg:col-span-2">
+                <dl class="grid gap-x-6 gap-y-2.5 text-body sm:grid-cols-2">
+                    <div class="flex items-baseline justify-between gap-6">
+                        <dt class="text-ink-muted">{{ __('settings.fields.numerals') }}</dt>
+                        <dd class="text-ink">
+                            {{ __('settings.options.numerals_'.(Format::usesArabicNumerals() ? 'arabic' : 'latin')) }}
+                        </dd>
+                    </div>
+
+                    <div class="flex items-baseline justify-between gap-6">
+                        <dt class="text-ink-muted">{{ __('settings.fields.show_hijri') }}</dt>
+                        <dd class="text-ink">
+                            {{ __('common.labels.'.(Format::showsHijri() ? 'yes' : 'no')) }}
+                        </dd>
+                    </div>
+                </dl>
+            </x-ui.card>
+        </div>
     </section>
 
     {{-- Buttons --------------------------------------------------------- --}}
@@ -245,7 +310,8 @@
 
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <x-ui.stat-card :label="$demo('kpi_month')"
-                            value="482,310.25"
+                            value="482310.25"
+                            :money="true"
                             :change="12.4"
                             :change-label="$demo('vs_last_month')"
                             icon="wallet"
@@ -253,7 +319,8 @@
                             :series="[12, 18, 14, 22, 19, 28, 31, 27, 35]" />
 
             <x-ui.stat-card :label="$demo('kpi_daily')"
-                            value="15,558.39"
+                            value="15558.39"
+                            :money="true"
                             :change="-4.2"
                             :change-label="$demo('vs_last_month')"
                             icon="banknote"
@@ -376,8 +443,8 @@
                 <x-ui.table.row>
                     <x-ui.table.cell>{{ $row['name'] }}</x-ui.table.cell>
                     <x-ui.table.cell :muted="true">{{ $row['category'] }}</x-ui.table.cell>
-                    <x-ui.table.cell :muted="true" :numeric="true">{{ $row['date'] }}</x-ui.table.cell>
-                    <x-ui.table.cell :numeric="true">{{ $row['amount'] }}</x-ui.table.cell>
+                    <x-ui.table.cell :muted="true" :numeric="true">{{ Format::date($row['date']) }}</x-ui.table.cell>
+                    <x-ui.table.cell :numeric="true">{{ money($row['amount']) }}</x-ui.table.cell>
                     <x-ui.table.cell align="end">
                         <x-ui.badge :variant="$row['state']" :dot="true">{{ $row['state'] }}</x-ui.badge>
                     </x-ui.table.cell>

@@ -9,6 +9,10 @@
     The sparkline is drawn here from the series rather than handed to a
     charting library — it is a polyline, it carries no axes or tooltips, and
     it should cost nothing.
+
+    Hand it a raw figure, not a formatted one: the card abbreviates it so
+    the headline can be read at a glance and keeps the full figure a hover
+    away. `money` says which formatter the figure wants.
 --}}
 @props([
     'label',
@@ -18,9 +22,31 @@
     'icon' => null,
     'series' => [],
     'invert' => false,
+    'money' => false,
+    'compact' => true,
 ])
 
 @php
+    use App\Support\Format;
+
+    // A value that is not a number — a word, a figure already written out
+    // somewhere else — is printed as it arrives.
+    $numeric = is_numeric($value);
+    $full = null;
+    $headline = $value;
+
+    if ($numeric) {
+        $decimals = $money || (float) $value != floor((float) $value) ? 2 : 0;
+
+        $full = $money ? Format::money($value) : Format::number($value, $decimals);
+
+        $headline = $compact
+            ? ($money ? Format::moneyCompact($value) : Format::compact($value, $decimals))
+            : $full;
+    }
+
+    $abbreviated = $numeric && $headline !== $full;
+
     $rising = ! is_null($change) && $change > 0;
     $flat = ! is_null($change) && abs($change) < 0.005;
 
@@ -58,7 +84,7 @@
         @endif
     </div>
 
-    <p class="mt-2 text-h1 text-ink" data-numeric>{{ $value }}</p>
+    <p class="mt-2 text-h1 text-ink" data-numeric @if ($abbreviated) title="{{ $full }}" @endif>{{ $headline }}</p>
 
     @if (! is_null($change) || $points)
         <div class="mt-3 flex items-end justify-between gap-3">
@@ -70,7 +96,7 @@
                             <x-ui.icon :name="$arrow" :size="14" class="rtl:-scale-x-100" />
                         @endif
 
-                        {{ number_format(abs($change), 1) }}%
+                        {{ Format::percent(abs($change)) }}
                     </span>
 
                     @if (filled($changeLabel))

@@ -18,6 +18,7 @@ return [
     'sections' => [
         'palette' => 'Colour & surfaces',
         'typography' => 'Typography',
+        'formatting' => 'Numbers & dates',
         'buttons' => 'Buttons',
         'badges' => 'Badges',
         'stat_cards' => 'Stat cards',
@@ -37,6 +38,7 @@ return [
     'notes' => [
         'palette' => 'Every colour here is a token — no Blade file carries a hex.',
         'typography' => 'The typeface follows the language; figures stay tabular in both.',
+        'formatting' => 'Every amount and date in the system is written in one place; the settings below decide its shape.',
         'buttons' => 'Four intents in three sizes, with icons and the loading and disabled states.',
         'stat_cards' => 'The arrow follows the number; the colour follows what the number means.',
         'forms' => 'Every field wears the same chrome, and finds its own error by name.',
@@ -57,6 +59,17 @@ return [
         'brand' => 'Brand',
         'radii' => 'Radii',
         'shadows' => 'Shadows',
+
+        'money' => 'Amount',
+        'money_zero' => 'Zero',
+        'money_negative' => 'Negative amount',
+        'money_large' => 'Large amount (shortened)',
+        'count_large' => 'Large count (shortened)',
+        'date_short' => 'Short date',
+        'date_medium' => 'Date',
+        'date_long' => 'Long date',
+        'date_month' => 'Month and year',
+        'date_time' => 'Date and time',
 
         'expense_name' => 'Expense name',
         'search' => 'Search',

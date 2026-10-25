@@ -27,7 +27,9 @@
     $id ??= $name;
     $error ??= $name ? view()->shared('errors')?->first($name) : null;
     $invalid = filled($error);
-    $currency ??= \App\Support\Settings::get('default_currency');
+    // The unit as the reader of this page knows it, rather than the ISO
+    // code, while the field's own value stays a plain number.
+    $currency = \App\Support\Format::currencySymbol($currency);
     $describedBy = $invalid ? "{$id}-error" : (filled($hint) ? "{$id}-hint" : null);
 @endphp
 

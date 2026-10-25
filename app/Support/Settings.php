@@ -24,6 +24,10 @@ class Settings
         'default_currency' => 'EGP',
         'default_locale' => 'ar',
         'default_theme' => 'system',
+        // How digits are drawn, and whether a date carries its Hijri twin.
+        // Both are display only: nothing stored changes shape with them.
+        'numerals' => Format::LATIN,
+        'show_hijri' => false,
 
         'fiscal_year_start_month' => 1,
         // No global ceiling until someone sets one.
@@ -42,6 +46,8 @@ class Settings
         'default_currency' => 'localisation',
         'default_locale' => 'localisation',
         'default_theme' => 'localisation',
+        'numerals' => 'localisation',
+        'show_hijri' => 'localisation',
 
         'fiscal_year_start_month' => 'finance',
         'global_monthly_max' => 'finance',

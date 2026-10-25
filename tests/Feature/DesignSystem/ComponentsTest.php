@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Format;
 use App\Support\Icon;
 use App\Support\Settings;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -91,11 +92,13 @@ test('a toggle keeps a real checkbox behind it', function () {
 });
 
 test('money is an LTR island carrying its currency', function () {
+    // The chip names the currency the way the page's language names it
+    // (P5.3), not by its ISO code.
     $this->blade('<x-ui.money-input name="amount" />')
         ->assertSee('dir="ltr"', false)
         ->assertSee('inputmode="decimal"', false)
         ->assertSee('data-numeric', false)
-        ->assertSee(Settings::get('default_currency'));
+        ->assertSee(Format::currencySymbol(Settings::get('default_currency')));
 });
 
 test('a date range shares one label and labels each end for a screen reader', function () {
@@ -214,6 +217,21 @@ test('whether a rise is good news is the page\'s call, not the card\'s', functio
     $this->blade('<x-ui.stat-card label="x" value="1" :change="0" />')
         ->assertSee('text-ink-subtle', false)
         ->assertDontSee('arrow-up-right');
+});
+
+test('a card shortens its headline and keeps the full figure in reach', function () {
+    // P5.3: the page hands over the raw figure and the card writes it, so
+    // a headline stays readable without the amount becoming unknowable.
+    app()->setLocale('en');
+
+    $this->blade('<x-ui.stat-card label="x" value="482310.25" :money="true" />')
+        ->assertSee('EGP 482.3K')
+        ->assertSee('title="EGP 482,310.25"', false);
+
+    // Short enough to read whole: nothing is shortened, nothing to hover.
+    $this->blade('<x-ui.stat-card label="x" value="312" />')
+        ->assertSee('>312<', false)
+        ->assertDontSee('title="', false);
 });
 
 test('the gallery renders every component in one request', function () {

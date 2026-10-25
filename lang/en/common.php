@@ -42,6 +42,25 @@ return [
     'date_from' => 'From',
     'date_to' => 'To',
 
+    /*
+    | How a figure is written out. The unit that sits next to an amount,
+    | and the short forms a card uses for a big number. Which side of the
+    | amount the unit sits on is grammar, so it lives in App\Support\Format.
+    */
+    'currency' => [
+        'EGP' => 'EGP',
+        'USD' => 'USD',
+        'EUR' => 'EUR',
+        'SAR' => 'SAR',
+        'AED' => 'AED',
+    ],
+
+    'units' => [
+        'thousand' => ':valueK',
+        'million' => ':valueM',
+        'billion' => ':valueB',
+    ],
+
     'theme' => 'Appearance',
     'theme_light' => 'Light',
     'theme_dark' => 'Dark',
