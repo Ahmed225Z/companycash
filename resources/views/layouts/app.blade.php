@@ -32,6 +32,7 @@
                     @foreach ([
                         'dashboard' => ['common.dashboard', 'layout-dashboard'],
                         'categories.index' => ['common.categories', 'folder-tree'],
+                        'expenses.index' => ['common.expenses', 'receipt'],
                     ] as $name => [$label, $icon])
                         @php $current = request()->routeIs($name) @endphp
 

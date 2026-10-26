@@ -28,6 +28,8 @@ Route::middleware('auth')->group(function () {
 
     Route::view('categories', 'categories.index')->name('categories.index');
 
+    Route::view('expenses', 'expenses.index')->name('expenses.index');
+
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
     // Remembers the appearance choice beyond this browser.

@@ -1,0 +1,299 @@
+{{--
+    The expenses table.
+
+    Seven columns, six of them sortable, and a row of totals under them
+    that belongs to the whole filtered result rather than to the page on
+    screen — which is why the footnote under the table says so.
+
+    Nothing here loops over anything but the page: the paths next to the
+    category names were worked out against the tree the component read
+    once, and the total came from the database. A row is a row, however
+    many of them there are.
+
+    Every figure and date is written by App\Support\Format through
+    `money()` and the components, so the Arabic numerals setting reaches
+    this screen like it reaches the others.
+--}}
+@php
+    use App\Support\Format;
+
+    // Column widths and the breakpoints each one survives to, in one place
+    // so the head, the body and the totals row cannot drift apart.
+    $columns = [
+        'date' => 'w-32',
+        'description' => '',
+        'beneficiary' => 'hidden w-40 lg:table-cell',
+        'method' => 'hidden w-36 md:table-cell',
+        'amount' => 'w-36',
+        'actions' => 'w-12',
+    ];
+@endphp
+
+<div class="space-y-4">
+    {{-- What is on screen ---------------------------------------------- --}}
+    <x-ui.card>
+        <div class="flex flex-wrap items-end gap-3">
+            <div class="min-w-56 flex-1">
+                <x-ui.input type="search"
+                            id="expense-search"
+                            icon="search"
+                            :label="__('common.actions.search')"
+                            :placeholder="__('expenses.filters.search')"
+                            wire:model.live.debounce.300ms="search" />
+            </div>
+
+            <x-ui.select id="expense-period"
+                         class="w-44"
+                         :label="__('expenses.filters.period')"
+                         :options="$periods"
+                         :selected="$period"
+                         wire:model.live="period" />
+
+            @if ($custom)
+                {{-- Only when the reader asked for a period of their own.
+                     Either end stands alone: a start with no end means
+                     "everything since". --}}
+                <x-ui.input type="date"
+                            id="expense-from"
+                            class="w-40"
+                            :label="__('common.date_from')"
+                            wire:model.live="from" />
+
+                <x-ui.input type="date"
+                            id="expense-to"
+                            class="w-40"
+                            :label="__('common.date_to')"
+                            wire:model.live="to" />
+            @endif
+
+            <x-ui.select id="expense-category"
+                         class="w-56"
+                         :label="__('expenses.filters.category')"
+                         :options="$categories"
+                         :selected="$category"
+                         :placeholder="__('common.labels.all')"
+                         wire:model.live="category" />
+
+            <x-ui.select id="expense-method"
+                         class="w-40"
+                         :label="__('expenses.filters.payment_method')"
+                         :options="$methods"
+                         :selected="$method"
+                         :placeholder="__('common.labels.all')"
+                         wire:model.live="method" />
+
+            @if (filled($beneficiaries))
+                <x-ui.select id="expense-beneficiary"
+                             class="w-48"
+                             :label="__('expenses.filters.beneficiary')"
+                             :options="$beneficiaries"
+                             :selected="$beneficiary"
+                             :placeholder="__('common.labels.all')"
+                             wire:model.live="beneficiary" />
+            @endif
+
+            <x-ui.input type="number"
+                        id="expense-amount-from"
+                        class="w-32"
+                        :label="__('expenses.filters.amount_from')"
+                        wire:model.live.debounce.500ms="amountFrom" />
+
+            <x-ui.input type="number"
+                        id="expense-amount-to"
+                        class="w-32"
+                        :label="__('expenses.filters.amount_to')"
+                        wire:model.live.debounce.500ms="amountTo" />
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            {{-- Only means anything while a category is picked, so it is
+                 only offered then. --}}
+            @if ($category !== '')
+                <x-ui.toggle id="expense-with-children"
+                             :label="__('expenses.filters.include_children')"
+                             :checked="$withChildren"
+                             wire:model.live="withChildren" />
+            @else
+                <span></span>
+            @endif
+
+            <div class="flex flex-wrap items-center gap-2">
+                <x-ui.button size="sm" icon="plus" wire:click="$dispatch('expense-create')">
+                    {{ __('expenses.actions.add') }}
+                </x-ui.button>
+
+                @if ($filtering)
+                    <x-ui.button size="sm" variant="ghost" icon="x" wire:click="clearFilters">
+                        {{ __('common.actions.clear_filters') }}
+                    </x-ui.button>
+                @endif
+            </div>
+        </div>
+    </x-ui.card>
+
+    {{-- The table ------------------------------------------------------- --}}
+    <x-ui.table :sort="$sort" :direction="$direction" :wire="true">
+        <x-slot:head>
+            <x-ui.table.column field="spent_at" :class="$columns['date']">
+                {{ __('expenses.columns.date') }}
+            </x-ui.table.column>
+
+            <x-ui.table.column field="category">
+                {{ __('expenses.columns.category') }}
+            </x-ui.table.column>
+
+            <x-ui.table.column field="title" :class="$columns['description']">
+                {{ __('expenses.columns.description') }}
+            </x-ui.table.column>
+
+            <x-ui.table.column field="beneficiary" :class="$columns['beneficiary']">
+                {{ __('expenses.columns.beneficiary') }}
+            </x-ui.table.column>
+
+            <x-ui.table.column field="payment_method" :class="$columns['method']">
+                {{ __('expenses.columns.payment_method') }}
+            </x-ui.table.column>
+
+            <x-ui.table.column field="amount" :class="$columns['amount']" align="end" :numeric="true">
+                {{ __('expenses.columns.amount') }}
+            </x-ui.table.column>
+
+            <x-ui.table.column :class="$columns['actions']" align="end">
+                <span class="sr-only">{{ __('common.labels.actions') }}</span>
+            </x-ui.table.column>
+        </x-slot:head>
+
+        @forelse ($rows as $expense)
+            @php $label = $labels[$expense->expense_category_id] ?? ['name' => '', 'path' => ''] @endphp
+
+            <x-ui.table.row wire:key="expense-{{ $expense->id }}">
+                <x-ui.table.cell :class="$columns['date']" :numeric="true" align="start">
+                    {{ Format::date($expense->spent_at, 'short') }}
+                </x-ui.table.cell>
+
+                <x-ui.table.cell>
+                    {{-- The branch above the category, so a row reads the
+                         same whether or not the reader knows the tree. --}}
+                    <span class="block truncate text-body">{{ $label['name'] }}</span>
+
+                    @if ($label['path'] !== '')
+                        <span class="block truncate text-caption text-ink-subtle">{{ $label['path'] }}</span>
+                    @endif
+                </x-ui.table.cell>
+
+                <x-ui.table.cell :class="$columns['description']">
+                    <span class="block truncate">{{ $expense->title }}</span>
+
+                    @if (filled($expense->reference))
+                        <span class="block truncate text-caption text-ink-subtle" data-numeric>
+                            {{ $expense->reference }}
+                        </span>
+                    @endif
+                </x-ui.table.cell>
+
+                <x-ui.table.cell :class="$columns['beneficiary']" :muted="true">
+                    {{ $expense->beneficiary }}
+                </x-ui.table.cell>
+
+                <x-ui.table.cell :class="$columns['method']">
+                    @if ($expense->payment_method !== null)
+                        <x-ui.badge size="sm" variant="neutral">
+                            {{ $expense->payment_method->label() }}
+                        </x-ui.badge>
+                    @endif
+                </x-ui.table.cell>
+
+                <x-ui.table.cell :class="$columns['amount']" align="end" :numeric="true">
+                    {{ money($expense->amount, $expense->currency) }}
+                </x-ui.table.cell>
+
+                <x-ui.table.cell :class="$columns['actions']" align="end">
+                    {{-- The verbs this screen offers. Each one raises a
+                         Livewire event from the browser, so the form opens
+                         without a trip to the server first — P6.5 is what
+                         listens for them. --}}
+                    <x-ui.dropdown align="end" width="w-56" size="sm" variant="ghost">
+                        <x-slot:trigger>
+                            <x-ui.icon name="ellipsis" :size="16" />
+                            <span class="sr-only">{{ __('common.labels.actions') }}</span>
+                        </x-slot:trigger>
+
+                        <x-ui.dropdown-item icon="pencil"
+                                            wire:click="$dispatch('expense-edit', { expense: {{ $expense->id }} })">
+                            {{ __('expenses.actions.edit') }}
+                        </x-ui.dropdown-item>
+
+                        <x-ui.dropdown-item icon="trash-2"
+                                            variant="danger"
+                                            wire:click="$dispatch('expense-delete', { expense: {{ $expense->id }} })">
+                            {{ __('common.actions.delete') }}
+                        </x-ui.dropdown-item>
+                    </x-ui.dropdown>
+                </x-ui.table.cell>
+            </x-ui.table.row>
+        @empty
+            <x-ui.table.row>
+                <x-ui.table.cell colspan="7" class="py-0">
+                    @if ($anyExpenses)
+                        <x-ui.empty-state icon="search"
+                                          :title="__('common.no_results')"
+                                          :description="__('expenses.empty.no_matches')"
+                                          class="border-0">
+                            <x-slot:actions>
+                                <x-ui.button variant="secondary" icon="x" wire:click="clearFilters">
+                                    {{ __('common.actions.clear_filters') }}
+                                </x-ui.button>
+                            </x-slot:actions>
+                        </x-ui.empty-state>
+                    @else
+                        <x-ui.empty-state icon="receipt"
+                                          :title="__('expenses.empty.title')"
+                                          :description="__('expenses.empty.body')"
+                                          class="border-0">
+                            <x-slot:actions>
+                                <x-ui.button icon="plus" wire:click="$dispatch('expense-create')">
+                                    {{ __('expenses.actions.add') }}
+                                </x-ui.button>
+                            </x-slot:actions>
+                        </x-ui.empty-state>
+                    @endif
+                </x-ui.table.cell>
+            </x-ui.table.row>
+        @endforelse
+
+        @if ($rows->total() > 0)
+            <x-slot:foot>
+                <tr>
+                    <x-ui.table.cell colspan="5" class="font-medium">
+                        {{ __('expenses.table.matching', ['count' => Format::number($rows->total())]) }}
+                    </x-ui.table.cell>
+
+                    <x-ui.table.cell :class="$columns['amount'].' text-h4'"
+                                     align="end"
+                                     :numeric="true">
+                        {{ money($total) }}
+                    </x-ui.table.cell>
+
+                    <x-ui.table.cell :class="$columns['actions']" />
+                </tr>
+            </x-slot:foot>
+        @endif
+    </x-ui.table>
+
+    {{-- How much of it to read at a time ------------------------------- --}}
+    @if ($rows->total() > 0)
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <x-ui.select id="expense-per-page"
+                         class="w-24"
+                         size="sm"
+                         :label="__('expenses.table.per_page')"
+                         :options="$perPages"
+                         :selected="$perPage"
+                         wire:model.live="perPage" />
+
+            <x-ui.pagination :paginator="$rows" :wire="true" />
+        </div>
+
+        <p class="text-caption text-ink-subtle">{{ __('expenses.table.footnote') }}</p>
+    @endif
+</div>
