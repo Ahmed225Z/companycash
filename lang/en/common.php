@@ -22,6 +22,7 @@ return [
     'dashboard_placeholder' => 'The full dashboard with statistics and charts is built in phase P7.',
     'categories' => 'Categories',
     'expenses' => 'Expenses',
+    'limits' => 'Limits',
     'reports' => 'Reports',
     'settings' => 'Settings',
     'trash' => 'Trash',

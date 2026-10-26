@@ -192,7 +192,10 @@
         <livewire:expenses.quick-add :row="true" wire:key="expense-quick-add" />
 
         @forelse ($rows as $expense)
-            @php $label = $labels[$expense->expense_category_id] ?? ['name' => '', 'path' => ''] @endphp
+            @php
+                $label = $labels[$expense->expense_category_id]
+                    ?? ['name' => '', 'path' => '', 'report' => null];
+            @endphp
 
             <x-ui.table.row wire:key="expense-{{ $expense->id }}">
                 <x-ui.table.cell :class="$columns['date']" :numeric="true" align="start">
@@ -202,7 +205,18 @@
                 <x-ui.table.cell>
                     {{-- The branch above the category, so a row reads the
                          same whether or not the reader knows the tree. --}}
-                    <span class="block truncate text-body">{{ $label['name'] }}</span>
+                    <span class="flex min-w-0 items-center gap-1.5">
+                        <span class="truncate text-body">{{ $label['name'] }}</span>
+
+                        {{-- A category over its limit, or close to it, is
+                             marked wherever it appears — here as a dot,
+                             with the sentence itself on the limits page. --}}
+                        @if ($label['report'] !== null)
+                            <x-ui.badge :variant="$label['report']->tone()" :dot="true" size="sm">
+                                {{ $label['report']->status->label() }}
+                            </x-ui.badge>
+                        @endif
+                    </span>
 
                     @if ($label['path'] !== '')
                         <span class="block truncate text-caption text-ink-subtle">{{ $label['path'] }}</span>

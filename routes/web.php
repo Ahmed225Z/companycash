@@ -32,6 +32,12 @@ Route::middleware('auth')->group(function () {
     Route::view('expenses', 'expenses.index')->name('expenses.index');
 
     /*
+     * Every category that is over its limit, close to it, or short of its
+     * minimum. The long form of the banner the other screens carry.
+     */
+    Route::view('limits', 'limits.index')->name('limits.index');
+
+    /*
      * A receipt or an invoice, served from the private disk rather than
      * from a public URL — see ExpenseAttachmentController.
      */

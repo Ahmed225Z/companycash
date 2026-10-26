@@ -13,6 +13,17 @@ return [
     'banner' => [
         'exceeded' => '{1} One category is over its maximum — :total over in total|[2,*] :count categories are over their maximum — :total over in total',
         'near_max' => '{1} One category is approaching its maximum|[2,*] :count categories are approaching their maximum',
+        'under_min' => '{1} One category is below its minimum — :total short|[2,*] :count categories are below their minimum — :total short in total',
+        'more' => '{1} And one more.|[2,*] And :count more.',
+    ],
+
+    'actions' => [
+        'details' => 'View details',
+    ],
+
+    'bell' => [
+        'exceeded' => '{1} One category is over its maximum — :total over|[2,*] :count categories are over their maximum — :total over in total',
+        'clear' => 'No category is over its limit.',
     ],
 
     'fields' => [
@@ -21,6 +32,7 @@ return [
         'spent' => 'Spent',
         'remaining' => 'Remaining',
         'over_amount' => 'Over by',
+        'shortfall' => 'Short by',
         'percent_used' => 'Used',
         'period' => 'Limit period',
     ],

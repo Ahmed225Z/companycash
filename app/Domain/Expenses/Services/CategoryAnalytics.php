@@ -179,6 +179,34 @@ class CategoryAnalytics
     }
 
     /**
+     * All three limit states from one reading.
+     *
+     * The three digests above each ask the checker where every category
+     * stands, and the screens that show the warnings — the banner above a
+     * table, the limits page — want all three at once. Asking separately
+     * would read the same spending three times, so this asks once and
+     * splits the answer.
+     *
+     * @return array{exceeded: LimitDigest, near_max: LimitDigest, under_min: LimitDigest}
+     */
+    public function limitStates(DateTimeInterface|string|null $on = null): array
+    {
+        $reports = $this->limits->checkAll($on);
+
+        return [
+            'exceeded' => $this->digest(
+                LimitStatus::Exceeded, $on, fn ($report) => $report->overAmount, $reports,
+            ),
+            'near_max' => $this->digest(
+                LimitStatus::NearMax, $on, fn ($report) => $report->remaining ?? Money::ZERO, $reports,
+            ),
+            'under_min' => $this->digest(
+                LimitStatus::UnderMin, $on, fn ($report) => $report->shortfall, $reports,
+            ),
+        ];
+    }
+
+    /**
      * The same monthly series for several categories, sharing one x-axis.
      *
      * @param  iterable<ExpenseCategory>  $categories
@@ -249,12 +277,17 @@ class CategoryAnalytics
 
     /**
      * @param  Closure(LimitReport): string  $amount
+     * @param  Collection<int, LimitReport>|null  $reports  a reading already in hand
      */
-    private function digest(LimitStatus $status, DateTimeInterface|string|null $on, callable $amount): LimitDigest
-    {
+    private function digest(
+        LimitStatus $status,
+        DateTimeInterface|string|null $on,
+        callable $amount,
+        ?Collection $reports = null,
+    ): LimitDigest {
         $categories = $this->categories()->keyBy(fn (ExpenseCategory $category) => $category->getKey());
 
-        $rows = $this->limits->checkAll($on)
+        $rows = ($reports ?? $this->limits->checkAll($on))
             ->filter(fn ($report) => $report->status === $status)
             ->map(function ($report) use ($categories) {
                 $category = $categories->get($report->categoryId);

@@ -9,6 +9,13 @@
             <p class="mt-2 text-caption text-ink-subtle">{{ __('expenses.subtitle') }}</p>
         </div>
 
+        {{-- Above the table, because this is the screen where the expense
+             that passed a limit was recorded: the save goes through and
+             the warning appears here, where the next one is about to be
+             typed. The red one only — the dashboard is where the three
+             states are read together. --}}
+        <livewire:limits.warnings :exceeded-only="true" />
+
         <livewire:expenses.table />
 
         {{-- The drawer and the confirmation live beside the table rather

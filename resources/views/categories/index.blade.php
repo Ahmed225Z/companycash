@@ -9,6 +9,11 @@
             <p class="mt-2 text-caption text-ink-subtle">{{ __('categories.subtitle') }}</p>
         </div>
 
+        {{-- Here too: this is where a limit is set, and setting one below
+             what a category has already spent is the other way to end up
+             over it. --}}
+        <livewire:limits.warnings :exceeded-only="true" />
+
         <livewire:categories.tree />
 
         {{-- The drawer and the confirmation live beside the tree rather

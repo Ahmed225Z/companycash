@@ -33,6 +33,7 @@
                         'dashboard' => ['common.dashboard', 'layout-dashboard'],
                         'categories.index' => ['common.categories', 'folder-tree'],
                         'expenses.index' => ['common.expenses', 'receipt'],
+                        'limits.index' => ['common.limits', 'alert-triangle'],
                     ] as $name => [$label, $icon])
                         @php $current = request()->routeIs($name) @endphp
 
@@ -51,6 +52,10 @@
             </div>
 
             <div class="flex items-center gap-3">
+                {{-- How many categories are over their limit, on every
+                     screen rather than only the ones with a banner. --}}
+                <livewire:limits.bell />
+
                 <x-language-switcher />
 
                 <x-theme-switcher />

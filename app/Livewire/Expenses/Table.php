@@ -3,11 +3,13 @@
 namespace App\Livewire\Expenses;
 
 use App\Domain\Expenses\Actions\RestoreExpense;
+use App\Domain\Expenses\DTOs\LimitReport;
 use App\Domain\Expenses\Enums\DatePreset;
 use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\CategoryTreeService;
+use App\Domain\Expenses\Services\LimitChecker;
 use App\Support\Format;
 use App\Support\Money;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -264,7 +266,7 @@ class Table extends Component
             || ($this->period === DatePreset::Custom->value && ($this->from !== '' || $this->to !== ''));
     }
 
-    public function render(CategoryTreeService $tree): View
+    public function render(CategoryTreeService $tree, LimitChecker $limits): View
     {
         // Read once, used three times: the path on each row, the names in
         // the filter list, and the branch a category filter expands to.
@@ -274,7 +276,7 @@ class Table extends Component
 
         return view('livewire.expenses.table', [
             'rows' => $rows,
-            'labels' => $this->labels($categories, $rows),
+            'labels' => $this->labels($categories, $rows, $limits->checkAll()),
             // The total under the table is the whole filtered result, not
             // the page on screen — that is the figure somebody filtering
             // by a beneficiary and a month is actually after.
@@ -513,18 +515,21 @@ class Table extends Component
 
     /**
      * What to print in the category column of each row: the category's own
-     * name, and the branch above it.
+     * name, the branch above it, and where it stands against its limit.
      *
-     * Both are read out of the tree already in hand, which is the whole
-     * point — `$expense->category->name` would be a query per row, and the
-     * path above it a query per ancestor on top of that. The rows carry a
-     * category id and this carries the rest.
+     * All three are read out of what is already in hand, which is the
+     * whole point — `$expense->category->name` would be a query per row,
+     * the path above it a query per ancestor on top of that, and the limit
+     * one more. The rows carry a category id and this carries the rest; the
+     * tree and the limit reading are each asked for once per render,
+     * however many rows there are.
      *
      * @param  Collection<int, ExpenseCategory>  $categories
      * @param  LengthAwarePaginator<int, Expense>  $rows
-     * @return array<int, array{name: string, path: string}>
+     * @param  Collection<int, LimitReport>  $reports
+     * @return array<int, array{name: string, path: string, report: LimitReport|null}>
      */
-    private function labels(Collection $categories, LengthAwarePaginator $rows): array
+    private function labels(Collection $categories, LengthAwarePaginator $rows, Collection $reports): array
     {
         $labels = [];
 
@@ -543,6 +548,12 @@ class Table extends Component
                     ->map(fn (int $ancestor) => $categories->get($ancestor)?->name)
                     ->filter()
                     ->implode(' / '),
+                // The badge the warning rule asks for wherever a category
+                // is shown — only when there is something to warn about, so
+                // a table of ordinary spending stays quiet.
+                'report' => $reports->get($id)?->needsAttention() === true
+                    ? $reports->get($id)
+                    : null,
             ];
         }
 

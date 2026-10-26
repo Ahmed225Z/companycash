@@ -4,6 +4,7 @@ namespace App\Domain\Expenses\DTOs;
 
 use App\Domain\Expenses\Enums\LimitPeriod;
 use App\Domain\Expenses\Enums\LimitStatus;
+use DateTimeInterface;
 use Illuminate\Support\Carbon;
 
 /**
@@ -66,6 +67,40 @@ final readonly class LimitReport
     public function needsAttention(): bool
     {
         return $this->isExceeded() || $this->isNearMax() || $this->isUnderMin();
+    }
+
+    /**
+     * How much of the period has gone by: 0 on its first day, 1 on its
+     * last.
+     */
+    public function elapsedShare(DateTimeInterface|string|null $on = null): float
+    {
+        $on = $on === null ? today() : Carbon::parse($on)->startOfDay();
+
+        $days = (int) $this->periodStart->diffInDays($this->periodEnd) + 1;
+
+        if ($days <= 1) {
+            return 1.0;
+        }
+
+        $gone = (int) $this->periodStart->diffInDays($on) + 1;
+
+        return max(0.0, min(1.0, $gone / $days));
+    }
+
+    /**
+     * Whether the period is far enough along for a shortfall to mean
+     * anything.
+     *
+     * A monthly minimum is unmet on the first of the month by definition,
+     * and saying so then is noise rather than information — the spec puts
+     * the minimum indicator "at the end of the period". The status itself
+     * is unaffected: this only decides when the blue line is worth
+     * showing.
+     */
+    public function periodEnding(float $threshold = 0.8, DateTimeInterface|string|null $on = null): bool
+    {
+        return $this->elapsedShare($on) >= $threshold;
     }
 
     /**
