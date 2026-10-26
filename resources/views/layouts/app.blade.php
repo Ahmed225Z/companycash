@@ -70,5 +70,8 @@
     <main class="mx-auto max-w-app px-gutter py-section">
         @yield('content')
     </main>
+
+    {{-- Where a screen's confirmations land. Without it a save is silent. --}}
+    <x-ui.toast />
 </body>
 </html>

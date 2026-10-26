@@ -29,6 +29,7 @@ return [
     ],
 
     'hints' => [
+        'name_en' => 'Optional — left empty it takes the Arabic name.',
         'code' => 'Optional — for matching the chart of accounts.',
         'color' => 'Used to tell this category apart in the charts.',
         'limits' => 'Passing the maximum is a warning only; it never blocks an expense from being saved.',
@@ -68,6 +69,16 @@ return [
         'collapse_all' => 'Collapse all',
     ],
 
+    'form' => [
+        'create' => 'New category',
+        'create_child' => 'Sub-category under ":parent"',
+        'edit' => 'Editing ":name"',
+        'subtitle' => 'Its name and type, where it sits in the tree, and what it may spend.',
+        'basics' => 'The basics',
+        'presentation' => 'Presentation',
+        'limits' => 'Limits',
+    ],
+
     'tree' => [
         'root' => 'Top-level category',
         'level' => 'Level :depth',
@@ -76,8 +87,8 @@ return [
         'own' => 'Direct',
         'no_limit' => 'No limit',
         'limit_usage' => ':spent of :max — :period limit',
-        'expand' => 'Expand “:name”',
-        'collapse' => 'Collapse “:name”',
+        'expand' => 'Expand ":name"',
+        'collapse' => 'Collapse ":name"',
         'reading_rollup' => ':period — every figure here includes the category and everything beneath it.',
         'reading_own' => ':period — every figure here is the category’s own spending, without its children.',
         'own_total' => 'Own spending',
@@ -88,6 +99,7 @@ return [
     'deletion' => [
         'promote_children' => 'Move sub-categories up to the parent above',
         'delete_branch' => 'Delete the category and everything beneath it',
+        'plain' => '":name" will be deleted.',
         'question' => '":name" has sub-categories. Choose how to delete it:',
         'strategy' => 'How to delete',
         'with_expenses' => '{1} One expense is filed under this category and will be deleted with it, recoverably.|[2,*] :count expenses are filed under this category and will be deleted with it, recoverably.',

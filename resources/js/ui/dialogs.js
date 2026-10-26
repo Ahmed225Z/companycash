@@ -43,4 +43,14 @@ document.addEventListener('click', (event) => {
     }
 });
 
+/*
+| Livewire opens and closes these too. A component that has just loaded a
+| category into its drawer has no other way to show it — the markup is
+| already on the page, and showModal() is a call, not an attribute.
+|
+| Livewire raises its events on window, so that is where they are heard.
+*/
+window.addEventListener('dialog-open', (event) => open(event.detail?.name));
+window.addEventListener('dialog-close', (event) => close(event.detail?.name));
+
 window.dialog = { open, close };

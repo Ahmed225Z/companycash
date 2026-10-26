@@ -42,4 +42,12 @@ document.addEventListener('click', (event) => {
     }
 });
 
+// The server says what happened; the browser is what has a corner to put
+// it in. Livewire raises its events on window.
+window.addEventListener('toast', (event) => {
+    if (event.detail?.message) {
+        toast(event.detail.message, { variant: event.detail.variant ?? 'info' });
+    }
+});
+
 window.toast = toast;

@@ -20,7 +20,9 @@
     $id ??= $name;
 @endphp
 
-<label for="{{ $id }}" {{ $attributes->class([
+{{-- Bindings belong to the checkbox, not to the label wrapped around it:
+     a toggle is its input, and wire:model on the label binds nothing. --}}
+<label for="{{ $id }}" {{ $attributes->whereDoesntStartWith('wire:')->class([
     'flex items-start gap-3',
     'cursor-pointer' => ! $disabled,
     'cursor-not-allowed opacity-60' => $disabled,
@@ -31,6 +33,7 @@
            value="{{ $value }}"
            @checked($checked)
            @disabled($disabled)
+           {{ $attributes->whereStartsWith('wire:') }}
            class="peer sr-only">
 
     <span class="relative mt-0.5 h-5 w-9 shrink-0 rounded-pill bg-line-strong transition

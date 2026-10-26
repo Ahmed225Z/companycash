@@ -16,6 +16,7 @@ use App\Support\Money;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -96,6 +97,27 @@ class Tree extends Component
     public function collapseAll(): void
     {
         $this->open = [];
+    }
+
+    /**
+     * Something was added, edited or deleted.
+     *
+     * Re-rendering is most of the answer; the rest is making sure the row
+     * that changed can be seen. A category saved three levels down behind
+     * two closed parents would otherwise look like nothing happened.
+     */
+    #[On('categories-changed')]
+    public function categoriesChanged(?int $category = null): void
+    {
+        if ($category === null) {
+            return;
+        }
+
+        $saved = ExpenseCategory::find($category);
+
+        if ($saved !== null) {
+            $this->open = array_values(array_unique([...$this->open, ...$saved->ancestorIds()]));
+        }
     }
 
     public function clearFilters(): void

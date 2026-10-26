@@ -94,6 +94,10 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                <x-ui.button size="sm" icon="plus" wire:click="$dispatch('category-create')">
+                    {{ __('categories.actions.add') }}
+                </x-ui.button>
+
                 @if ($filtering)
                     <x-ui.button size="sm" variant="ghost" icon="x" wire:click="clearFilters">
                         {{ __('common.actions.clear_filters') }}
@@ -231,34 +235,42 @@
                 </x-ui.table.cell>
 
                 <x-ui.table.cell :class="$columns['actions']" align="end">
-                    {{-- The three verbs this screen offers. They are raised
-                         as events; the form that answers them arrives with
-                         P6.2, and nothing else on this screen depends on
-                         one being there. --}}
-                    <x-ui.dropdown align="end" width="w-48" size="sm" variant="ghost">
-                        <x-slot:trigger>
-                            <x-ui.icon name="ellipsis" :size="16" />
-                            <span class="sr-only">{{ __('common.labels.actions') }}</span>
-                        </x-slot:trigger>
+                    {{-- The verbs this screen offers. $dispatch raises a
+                         Livewire event in the browser, so the drawer opens
+                         without a trip to the server and back first.
 
+                         Adding a sub-category is the one that earns a
+                         button of its own: it is how a tree grows, and the
+                         parent is already decided by the row it sits on. --}}
+                    <div class="flex items-center justify-end gap-0.5">
                         @if ($category->depth < ExpenseCategory::MAX_DEPTH)
-                            <x-ui.dropdown-item icon="plus"
-                                                x-on:click="$dispatch('category-create', { parent: {{ $category->id }} })">
-                                {{ __('categories.actions.add_child') }}
-                            </x-ui.dropdown-item>
+                            <button type="button"
+                                    wire:click="$dispatch('category-create', { parent: {{ $category->id }} })"
+                                    class="flex size-8 items-center justify-center rounded-control text-ink-subtle transition hover:bg-surface-sunken hover:text-ink"
+                                    aria-label="{{ __('categories.actions.add_child') }}"
+                                    title="{{ __('categories.actions.add_child') }}">
+                                <x-ui.icon name="plus" :size="16" />
+                            </button>
                         @endif
 
-                        <x-ui.dropdown-item icon="pencil"
-                                            x-on:click="$dispatch('category-edit', { category: {{ $category->id }} })">
-                            {{ __('categories.actions.edit') }}
-                        </x-ui.dropdown-item>
+                        <x-ui.dropdown align="end" width="w-56" size="sm" variant="ghost">
+                            <x-slot:trigger>
+                                <x-ui.icon name="ellipsis" :size="16" />
+                                <span class="sr-only">{{ __('common.labels.actions') }}</span>
+                            </x-slot:trigger>
 
-                        <x-ui.dropdown-item icon="trash-2"
-                                            variant="danger"
-                                            x-on:click="$dispatch('category-delete', { category: {{ $category->id }} })">
-                            {{ __('common.actions.delete') }}
-                        </x-ui.dropdown-item>
-                    </x-ui.dropdown>
+                            <x-ui.dropdown-item icon="pencil"
+                                                wire:click="$dispatch('category-edit', { category: {{ $category->id }} })">
+                                {{ __('categories.actions.edit') }}
+                            </x-ui.dropdown-item>
+
+                            <x-ui.dropdown-item icon="trash-2"
+                                                variant="danger"
+                                                wire:click="$dispatch('category-delete', { category: {{ $category->id }} })">
+                                {{ __('common.actions.delete') }}
+                            </x-ui.dropdown-item>
+                        </x-ui.dropdown>
+                    </div>
                 </x-ui.table.cell>
             </x-ui.table.row>
         @empty
@@ -281,7 +293,7 @@
                                           :description="__('categories.empty.body')"
                                           class="border-0">
                             <x-slot:actions>
-                                <x-ui.button icon="plus" x-on:click="$dispatch('category-create')">
+                                <x-ui.button icon="plus" wire:click="$dispatch('category-create')">
                                     {{ __('categories.actions.add') }}
                                 </x-ui.button>
                             </x-slot:actions>

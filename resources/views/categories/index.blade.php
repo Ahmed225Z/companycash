@@ -10,5 +10,12 @@
         </div>
 
         <livewire:categories.tree />
+
+        {{-- The drawer and the confirmation live beside the tree rather
+             than inside it: both are opened from a row, and neither wants
+             to be re-rendered every time a filter changes. --}}
+        <livewire:categories.form />
+
+        <livewire:categories.delete-dialog />
     </div>
 @endsection
