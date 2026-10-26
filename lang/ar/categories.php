@@ -64,6 +64,8 @@ return [
         'edit' => 'تعديل البند',
         'move' => 'نقل البند',
         'reorder' => 'إعادة الترتيب',
+        'move_up' => 'تحريك لأعلى',
+        'move_down' => 'تحريك لأسفل',
         'show_inactive' => 'إظهار البنود الموقوفة',
         'expand_all' => 'فتح الشجرة',
         'collapse_all' => 'طي الشجرة',
@@ -94,6 +96,9 @@ return [
         'own_total' => 'إنفاق البند نفسه',
         'rollup_total' => 'الإجمالي مع البنود الفرعية',
         'reordered' => 'تم حفظ الترتيب الجديد.',
+        'moved_within' => 'اتغيّر ترتيب «:name» في مستواه.',
+        'moved_under' => 'اتنقل «:name» تحت «:parent».',
+        'moved_to_root' => 'بقى «:name» بندًا رئيسيًا.',
     ],
 
     'deletion' => [
@@ -122,6 +127,7 @@ return [
         'created' => 'تمت إضافة البند «:name».',
         'updated' => 'تم حفظ تعديلات البند «:name».',
         'moved' => 'تم نقل البند «:name».',
+        'move_undone' => 'تم التراجع عن النقل.',
         'deleted' => 'تم حذف البند «:name».',
         'restored' => 'تمت استعادة البند «:name».',
     ],

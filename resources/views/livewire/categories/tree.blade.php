@@ -10,6 +10,11 @@
     Every figure here — the totals, the percentages, the dates — is written
     by App\Support\Format through `money()` and the components, so the
     Arabic numerals setting reaches this screen like any other.
+
+    Rows are dragged by the grip in the first cell. The markup only says
+    which row is which (`data-category`) and where the draggable region
+    begins; sortable.js reads the drop out of the pointer and the component
+    decides what it meant.
 --}}
 @php
     use App\Domain\Expenses\Models\ExpenseCategory;
@@ -115,8 +120,35 @@
         </div>
     </x-ui.card>
 
+    {{-- The last move, and the way back ------------------------------- --}}
+    @if ($undo !== null)
+        {{-- A move is its own confirmation — the row is visibly somewhere
+             else — so what this says is not "saved" but "here is the way
+             back". That is also why it stays instead of fading: an undo
+             nobody can reach five seconds later is not an undo. --}}
+        <x-ui.alert-banner variant="info" icon="move">
+            @if ($undo['reordered'])
+                {{ __('categories.tree.moved_within', ['name' => $undo['name']]) }}
+            @elseif ($undo['parent'] === null)
+                {{ __('categories.tree.moved_to_root', ['name' => $undo['name']]) }}
+            @else
+                {{ __('categories.tree.moved_under', ['name' => $undo['name'], 'parent' => $undo['parent']]) }}
+            @endif
+
+            <x-slot:actions>
+                <x-ui.button size="sm" variant="secondary" icon="rotate-ccw" wire:click="undoMove">
+                    {{ __('common.actions.undo') }}
+                </x-ui.button>
+
+                <x-ui.button size="sm" variant="ghost" wire:click="dismissUndo">
+                    {{ __('common.dismiss') }}
+                </x-ui.button>
+            </x-slot:actions>
+        </x-ui.alert-banner>
+    @endif
+
     {{-- The tree -------------------------------------------------------- --}}
-    <x-ui.table :zebra="false">
+    <x-ui.table :zebra="false" data-sortable-tree>
         <x-slot:head>
             <x-ui.table.column>{{ __('categories.columns.name') }}</x-ui.table.column>
             <x-ui.table.column :class="$columns['type']">{{ __('categories.columns.type') }}</x-ui.table.column>
@@ -154,10 +186,25 @@
             {{-- aria-level carries the hierarchy a table cannot; the open
                  state belongs to the button that controls it, below. --}}
             <x-ui.table.row wire:key="category-{{ $category->id }}"
+                            data-category="{{ $category->id }}"
                             aria-level="{{ $category->depth + 1 }}">
                 <x-ui.table.cell>
                     <div class="flex min-w-0 items-center gap-2"
                          style="padding-inline-start: {{ $category->depth * 1.5 }}rem">
+                        {{-- The only draggable part of the row, so dragging
+                             never competes with selecting a name or
+                             reaching a button. It is not in the tab order:
+                             a keyboard cannot drive a drag at all, and the
+                             two moves it stands for are in the row's menu
+                             below instead. --}}
+                        <span data-tree-grip
+                              draggable="true"
+                              aria-hidden="true"
+                              title="{{ __('categories.actions.reorder') }}"
+                              class="flex size-5 shrink-0 items-center justify-center rounded-control text-ink-subtle transition hover:text-ink">
+                            <x-ui.icon name="grip-vertical" :size="14" />
+                        </span>
+
                         @if ($row['branch'])
                             <button type="button"
                                     wire:click="toggle({{ $category->id }})"
@@ -262,6 +309,18 @@
                             <x-ui.dropdown-item icon="pencil"
                                                 wire:click="$dispatch('category-edit', { category: {{ $category->id }} })">
                                 {{ __('categories.actions.edit') }}
+                            </x-ui.dropdown-item>
+
+                            {{-- What the grip does, for anyone not using a
+                                 pointer. Changing the parent is the form's
+                                 job, which offers only the parents that
+                                 would be accepted. --}}
+                            <x-ui.dropdown-item icon="arrow-up" wire:click="moveUp({{ $category->id }})">
+                                {{ __('categories.actions.move_up') }}
+                            </x-ui.dropdown-item>
+
+                            <x-ui.dropdown-item icon="arrow-down" wire:click="moveDown({{ $category->id }})">
+                                {{ __('categories.actions.move_down') }}
                             </x-ui.dropdown-item>
 
                             <x-ui.dropdown-item icon="trash-2"

@@ -323,3 +323,49 @@
     border-color: var(--color-glass-line);
     backdrop-filter: blur(16px) saturate(160%);
 }
+
+/*
+| What a drag looks like while it is happening. The row being carried fades,
+| and the row under the pointer says which of the three answers it would
+| give: a line along the edge it would be placed next to, or a frame around
+| itself for a drop inside it.
+|
+| inset shadows rather than borders: a border on a row of a collapsed table
+| moves the cells beside it, and the indicator has to be able to appear and
+| go away without the table twitching.
+*/
+
+@layer components {
+    [data-tree-grip] {
+        cursor: grab;
+    }
+
+    [data-tree-grip]:active {
+        cursor: grabbing;
+    }
+
+    [data-sortable-tree] [data-dragging] {
+        opacity: 0.45;
+    }
+
+    [data-sortable-tree] [data-drop='before'] > * {
+        box-shadow: inset 0 2px 0 0 var(--color-brand-500);
+    }
+
+    [data-sortable-tree] [data-drop='after'] > * {
+        box-shadow: inset 0 -2px 0 0 var(--color-brand-500);
+    }
+
+    [data-sortable-tree] [data-drop='inside'] {
+        background-color: var(--color-brand-soft);
+    }
+
+    [data-sortable-tree] [data-drop='inside'] > *:first-child {
+        box-shadow: inset 2px 0 0 0 var(--color-brand-500);
+    }
+
+    /* The same frame on the other side when the page reads right to left. */
+    [dir='rtl'] [data-sortable-tree] [data-drop='inside'] > *:first-child {
+        box-shadow: inset -2px 0 0 0 var(--color-brand-500);
+    }
+}

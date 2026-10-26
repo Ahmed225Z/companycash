@@ -95,6 +95,7 @@ return [
         'copy' => 'Copy',
         'back' => 'Back',
         'retry' => 'Try again',
+        'undo' => 'Undo',
         'details' => 'View details',
         'more' => 'More',
     ],

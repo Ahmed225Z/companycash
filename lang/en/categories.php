@@ -64,6 +64,8 @@ return [
         'edit' => 'Edit category',
         'move' => 'Move category',
         'reorder' => 'Reorder',
+        'move_up' => 'Move up',
+        'move_down' => 'Move down',
         'show_inactive' => 'Show inactive categories',
         'expand_all' => 'Expand all',
         'collapse_all' => 'Collapse all',
@@ -94,6 +96,9 @@ return [
         'own_total' => 'Own spending',
         'rollup_total' => 'Total with sub-categories',
         'reordered' => 'The new order has been saved.',
+        'moved_within' => '":name" has been reordered within its level.',
+        'moved_under' => '":name" has been moved under ":parent".',
+        'moved_to_root' => '":name" is now a top-level category.',
     ],
 
     'deletion' => [
@@ -122,6 +127,7 @@ return [
         'created' => '":name" has been added.',
         'updated' => 'Changes to ":name" have been saved.',
         'moved' => '":name" has been moved.',
+        'move_undone' => 'The move has been undone.',
         'deleted' => '":name" has been deleted.',
         'restored' => '":name" has been restored.',
     ],
