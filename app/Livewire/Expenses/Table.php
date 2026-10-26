@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Expenses;
 
+use App\Domain\Expenses\Actions\RestoreExpense;
 use App\Domain\Expenses\Enums\DatePreset;
 use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Models\Expense;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -135,6 +137,69 @@ class Table extends Component
         'perPage',
     ];
 
+    /**
+     * The expense most recently deleted from this screen, while the way
+     * back is still on offer.
+     *
+     * Not in the query string: an undo is about something that happened a
+     * moment ago in this browser, and a link carrying one would offer to
+     * restore a row somebody else deleted days ago.
+     */
+    public ?int $lastDeleted = null;
+
+    /**
+     * Something was written somewhere on the page.
+     *
+     * Re-rendering is the whole of the job — the page of rows, the footer
+     * total, the beneficiary list and the empty state are all read fresh
+     * on every render, so there is nothing here to update by hand.
+     */
+    #[On('expenses-changed')]
+    public function expensesChanged(?int $expense = null): void
+    {
+        //
+    }
+
+    /**
+     * An expense went to the trash: offer the way back.
+     */
+    #[On('expense-deleted')]
+    public function deleted(int $expense): void
+    {
+        $this->lastDeleted = $expense;
+    }
+
+    /**
+     * Bring the last deleted expense back.
+     *
+     * RestoreExpense re-reads the limits, because money counting again
+     * can put a category back over its ceiling — and the row returns to
+     * its old place as if it had never left.
+     */
+    public function restoreDeleted(RestoreExpense $action): void
+    {
+        $expense = $this->lastDeleted === null
+            ? null
+            : Expense::withTrashed()->find($this->lastDeleted);
+
+        $this->lastDeleted = null;
+
+        if ($expense === null || ! $expense->trashed()) {
+            return;
+        }
+
+        $action->handle($expense);
+
+        // The banner that offered the undo is the thing that just went
+        // away, so without this the screen answers the click with nothing.
+        $this->dispatch('toast', message: __('expenses.messages.restored'), variant: 'success');
+    }
+
+    public function dismissDeleted(): void
+    {
+        $this->lastDeleted = null;
+    }
+
     public function updated(string $property): void
     {
         if (in_array($property, self::FILTERS, true)) {
@@ -221,6 +286,9 @@ class Table extends Component
             'perPages' => $this->perPageOptions(),
             'custom' => $this->period === DatePreset::Custom->value,
             'filtering' => $this->filtering(),
+            // Only read while an undo is on offer, which is why it is not
+            // part of what the screen itself costs.
+            'deleted' => $this->deletedNotice($categories),
             // An empty table and a filter that found nothing are two
             // different things to say, so the view is told which one this
             // is. Asked only when there is nothing on screen: on every
@@ -413,6 +481,34 @@ class Table extends Component
         return $this->category === '' || ! ctype_digit($this->category)
             ? null
             : (int) $this->category;
+    }
+
+    /**
+     * What the undo banner says, while there is one.
+     *
+     * The figure and the category rather than the description, because an
+     * expense is often saved without one — and "an expense of 1,200 under
+     * Parking" identifies the row either way. Read with withTrashed(): the
+     * row is in the trash, which is exactly where it has to be read from.
+     *
+     * @param  Collection<int, ExpenseCategory>  $categories
+     * @return array{amount: string, currency: string, category: string}|null
+     */
+    private function deletedNotice(Collection $categories): ?array
+    {
+        $expense = $this->lastDeleted === null
+            ? null
+            : Expense::withTrashed()->find($this->lastDeleted);
+
+        if ($expense === null || ! $expense->trashed()) {
+            return null;
+        }
+
+        return [
+            'amount' => $expense->amount,
+            'currency' => (string) $expense->currency,
+            'category' => $categories->get($expense->expense_category_id)?->name ?? '',
+        ];
     }
 
     /**

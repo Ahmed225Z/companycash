@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\ExpenseAttachmentController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ThemeController;
 use App\Http\Middleware\DevelopmentOnly;
@@ -29,6 +30,14 @@ Route::middleware('auth')->group(function () {
     Route::view('categories', 'categories.index')->name('categories.index');
 
     Route::view('expenses', 'expenses.index')->name('expenses.index');
+
+    /*
+     * A receipt or an invoice, served from the private disk rather than
+     * from a public URL — see ExpenseAttachmentController.
+     */
+    Route::get('expenses/{expense}/attachment', [ExpenseAttachmentController::class, 'show'])
+        ->whereNumber('expense')
+        ->name('expenses.attachment');
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 

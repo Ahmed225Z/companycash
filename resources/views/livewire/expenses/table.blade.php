@@ -131,6 +131,30 @@
         </div>
     </x-ui.card>
 
+    {{-- The way back from a delete ------------------------------------ --}}
+    @if ($deleted !== null)
+        {{-- A deleted row leaves the table, so unlike a move this does
+             need to say that something happened — and it has to stay,
+             because an undo nobody can reach five seconds later is not an
+             undo. The trash screen (P6.7) is the longer way back. --}}
+        <x-ui.alert-banner variant="info" icon="trash-2">
+            {{ __('expenses.messages.deleted_undo', [
+                'amount' => money($deleted['amount'], $deleted['currency']),
+                'category' => $deleted['category'],
+            ]) }}
+
+            <x-slot:actions>
+                <x-ui.button size="sm" variant="secondary" icon="rotate-ccw" wire:click="restoreDeleted">
+                    {{ __('common.actions.restore') }}
+                </x-ui.button>
+
+                <x-ui.button size="sm" variant="ghost" wire:click="dismissDeleted">
+                    {{ __('common.dismiss') }}
+                </x-ui.button>
+            </x-slot:actions>
+        </x-ui.alert-banner>
+    @endif
+
     {{-- The table ------------------------------------------------------- --}}
     <x-ui.table :sort="$sort" :direction="$direction" :wire="true">
         <x-slot:head>
@@ -162,6 +186,10 @@
                 <span class="sr-only">{{ __('common.labels.actions') }}</span>
             </x-ui.table.column>
         </x-slot:head>
+
+        {{-- The quick entry, aligned with the columns it writes into. Its
+             own component, so the dashboard can carry the same row. --}}
+        <livewire:expenses.quick-add :row="true" wire:key="expense-quick-add" />
 
         @forelse ($rows as $expense)
             @php $label = $labels[$expense->expense_category_id] ?? ['name' => '', 'path' => ''] @endphp

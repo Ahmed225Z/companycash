@@ -76,6 +76,19 @@ test('every overlay is a real dialog, which is where the focus trap comes from',
         ->assertSee('<dialog id="dialog-command-palette"', false);
 });
 
+test('an overlay keeps itself open through a Livewire re-render', function () {
+    /*
+    | showModal() writes the `open` attribute; the server never does. So a
+    | morph of a component with an open dialog in it sees an attribute its
+    | new HTML does not have and takes it away — the drawer shuts itself
+    | the moment anything inside it talks to the server. wire:ignore.self
+    | leaves the element's own attributes alone and morphs its contents as
+    | usual, which is the whole of the fix.
+    */
+    $this->blade('<x-ui.modal name="edit" title="Edit" />')->assertSee('wire:ignore.self', false);
+    $this->blade('<x-ui.drawer name="details" title="Details" />')->assertSee('wire:ignore.self', false);
+});
+
 test('a drawer takes its side logically, so it follows the direction of the page', function () {
     $this->blade('<x-ui.drawer name="a" title="A" side="end" />')->assertSee('ms-auto', false);
     $this->blade('<x-ui.drawer name="b" title="B" side="start" />')->assertSee('me-auto', false);

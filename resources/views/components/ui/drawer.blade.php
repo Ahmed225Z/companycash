@@ -18,6 +18,12 @@
 <dialog id="dialog-{{ $name }}"
         data-dialog
         data-dialog-light-dismiss
+        {{-- The `open` attribute showModal() puts here is the browser's,
+             not the server's: without this a Livewire re-render inside an
+             open drawer takes it away and the drawer shuts itself. Only
+             the element's own attributes are left alone; its contents are
+             morphed as usual. --}}
+        wire:ignore.self
         aria-labelledby="dialog-{{ $name }}-title"
         {{ $attributes->class([
             'fixed inset-y-0 m-0 h-dvh max-h-none w-full border-s border-line bg-surface p-0 text-ink shadow-xl',

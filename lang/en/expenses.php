@@ -50,6 +50,55 @@ return [
         'spent_at' => 'The day the money actually left; every statistic is grouped by it.',
     ],
 
+    /*
+    | The form itself: a drawer holding every field on an expense, and a
+    | category picker searched by name, by code or by the path above it.
+    */
+    'form' => [
+        'create' => 'Record an expense',
+        'edit' => 'Edit expense',
+        'subtitle' => 'The category, the amount and the date are required — the rest is what makes the reports say something.',
+        'sections' => [
+            'expense' => 'The expense',
+            'details' => 'How it was paid',
+            'attachment' => 'Attachment',
+        ],
+        'saved_and_new' => 'The expense has been recorded — the form is ready for the next one.',
+    ],
+
+    'picker' => [
+        'label' => 'Category',
+        'search' => 'Search categories by name or code…',
+        'none' => 'No category chosen yet.',
+        'empty' => 'No category matches this search.',
+        'change' => 'Change category',
+        'inactive' => 'Stopped',
+        'more' => 'And :count more — narrow the search to see them.',
+    ],
+
+    /*
+    | Quick add: one row inside the table (and a card on the dashboard)
+    | with three fields only — category, amount and date — everything else
+    | filled in later by editing.
+    */
+    'quick' => [
+        'title' => 'Quick add',
+        'hint' => 'Category, amount and date. The rest can be filled in by editing.',
+        'category' => 'Pick a category',
+        'submit' => 'Add',
+        'full_form' => 'All fields',
+        'done' => 'Added.',
+    ],
+
+    'attachment' => [
+        'hint' => 'An image or a PDF, :size MB at most.',
+        'current' => 'Current attachment',
+        'open' => 'Open attachment',
+        'remove' => 'Remove attachment',
+        'missing' => 'The attached file is no longer on the server.',
+        'uploading' => 'Uploading…',
+    ],
+
     'actions' => [
         'add' => 'Add expense',
         'quick_add' => 'Quick add',
@@ -83,6 +132,7 @@ return [
         'deleted' => 'The expense has been deleted.',
         'restored' => 'The expense has been restored.',
         'confirm_delete' => 'The expense will be deleted recoverably and can be restored from the trash.',
+        'deleted_undo' => 'An expense of :amount under :category has been deleted.',
     ],
 
     'trash' => [

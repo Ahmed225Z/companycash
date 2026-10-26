@@ -8,4 +8,13 @@
     <p class="mt-2 text-caption text-ink-subtle">
         {{ __('common.dashboard_placeholder') }}
     </p>
+
+    {{-- The figures themselves are P7. This is here because recording an
+         expense is what somebody opening the dashboard came to do, and the
+         row is the same component the expenses table carries. --}}
+    <div class="mt-6">
+        <livewire:expenses.quick-add />
+    </div>
+
+    <livewire:expenses.form />
 @endsection
