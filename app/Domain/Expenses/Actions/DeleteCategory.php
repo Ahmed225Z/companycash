@@ -66,6 +66,14 @@ class DeleteCategory
 
                 foreach ($branch as $descendant) {
                     $descendant->delete();
+
+                    // A line each, not one for the branch: the trash
+                    // screen names who deleted every row it lists, and a
+                    // child swept along with its parent was deleted by
+                    // somebody too.
+                    $this->log->record('deleted', $descendant, [
+                        'with_parent' => ['from' => null, 'to' => $category->getKey()],
+                    ]);
                 }
 
                 $deleted += $branch->count();

@@ -38,6 +38,12 @@ Route::middleware('auth')->group(function () {
     Route::view('limits', 'limits.index')->name('limits.index');
 
     /*
+     * What was deleted, and the way back. Nothing on this screen counts
+     * towards anything until it is restored from it.
+     */
+    Route::view('trash', 'trash.index')->name('trash.index');
+
+    /*
      * A receipt or an invoice, served from the private disk rather than
      * from a public URL — see ExpenseAttachmentController.
      */

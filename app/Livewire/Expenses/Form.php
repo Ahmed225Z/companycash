@@ -43,16 +43,14 @@ class Form extends Component
     public const DIALOG = 'expense-form';
 
     /**
-     * Where a receipt is kept.
+     * Where a receipt is kept: the private disk, named on the model.
      *
-     * The private disk, whose root is storage/app/private: an invoice with
-     * a supplier's bank details on it has no business sitting under a URL
-     * anybody can guess. ExpenseAttachmentController is the only way back
-     * out, and it is behind the login.
+     * ExpenseAttachmentController is the only way back out, and it is
+     * behind the login.
      */
-    public const DISK = 'local';
+    public const DISK = Expense::ATTACHMENT_DISK;
 
-    public const DIRECTORY = 'expense-attachments';
+    public const DIRECTORY = Expense::ATTACHMENT_DIRECTORY;
 
     /** Kilobytes: big enough for a photographed receipt, small enough to send from a phone. */
     public const MAX_KILOBYTES = 5120;

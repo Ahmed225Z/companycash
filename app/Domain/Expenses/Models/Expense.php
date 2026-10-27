@@ -28,6 +28,19 @@ class Expense extends Model
     /** @use HasFactory<ExpenseFactory> */
     use HasFactory, SoftDeletes;
 
+    /**
+     * Where a receipt is kept.
+     *
+     * The private disk, whose root is storage/app/private: an invoice with
+     * a supplier's bank details on it has no business sitting under a URL
+     * anybody can guess. It is named here, on the thing the file belongs
+     * to, because the form is not the only part of the system that has to
+     * know — the controller serves from it and a purge erases from it.
+     */
+    public const ATTACHMENT_DISK = 'local';
+
+    public const ATTACHMENT_DIRECTORY = 'expense-attachments';
+
     protected $fillable = [
         'expense_category_id',
         'title',

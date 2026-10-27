@@ -34,6 +34,7 @@
                         'categories.index' => ['common.categories', 'folder-tree'],
                         'expenses.index' => ['common.expenses', 'receipt'],
                         'limits.index' => ['common.limits', 'alert-triangle'],
+                        'trash.index' => ['common.trash', 'trash-2'],
                     ] as $name => [$label, $icon])
                         @php $current = request()->routeIs($name) @endphp
 

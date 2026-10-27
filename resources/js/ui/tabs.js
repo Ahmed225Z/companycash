@@ -4,6 +4,11 @@
 |
 | Left and right are read as "previous" and "next" against the direction of
 | the page, so the arrows do the expected thing in Arabic too.
+|
+| A group marked data-tabs-nav is a server-rendered tabset: only the panel
+| it came back with exists, so nothing here shows or hides anything. The
+| arrows still move the focus along the tabs, and the tab itself says what
+| pressing it does.
 */
 
 function select(group, key, { focus = false } = {}) {
@@ -36,11 +41,13 @@ document.addEventListener('click', (event) => {
 
 document.addEventListener('keydown', (event) => {
     const tab = event.target.closest?.('[role="tab"][data-tab]');
-    const group = tab?.closest('[data-tabs]');
+    const group = tab?.closest('[data-tabs], [data-tabs-nav]');
 
     if (!group) {
         return;
     }
+
+    const served = group.hasAttribute('data-tabs-nav');
 
     const tabs = [...group.querySelectorAll('[role="tab"]')];
     const index = tabs.indexOf(tab);
@@ -65,7 +72,12 @@ document.addEventListener('keydown', (event) => {
 
     if (next) {
         event.preventDefault();
-        select(group, next.dataset.tab, { focus: true });
+
+        if (served) {
+            next.focus();
+        } else {
+            select(group, next.dataset.tab, { focus: true });
+        }
     }
 });
 

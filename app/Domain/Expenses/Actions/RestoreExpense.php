@@ -3,7 +3,9 @@
 namespace App\Domain\Expenses\Actions;
 
 use App\Domain\Expenses\DTOs\ExpenseSaveResult;
+use App\Domain\Expenses\Exceptions\TrashException;
 use App\Domain\Expenses\Models\Expense;
+use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\LimitChecker;
 use App\Support\ActivityLogger;
 
@@ -12,6 +14,11 @@ use App\Support\ActivityLogger;
  *
  * The money counts again from that moment, so the limits are re-read: a
  * restore can put a category back over its ceiling.
+ *
+ * Not while the category it is filed under is itself in the trash: the
+ * expense would come back counting towards a total nobody can see, and
+ * the breakdowns — which read through the categories — would disagree
+ * with the grand total. The category comes back first.
  */
 class RestoreExpense
 {
@@ -22,6 +29,12 @@ class RestoreExpense
 
     public function handle(Expense $expense): ExpenseSaveResult
     {
+        $category = ExpenseCategory::withTrashed()->find($expense->expense_category_id);
+
+        if ($category === null || $category->trashed()) {
+            throw TrashException::categoryTrashed();
+        }
+
         $expense->restore();
 
         $this->log->record('restored', $expense, [
@@ -30,7 +43,7 @@ class RestoreExpense
 
         return new ExpenseSaveResult(
             expense: $expense,
-            warnings: $this->limits->warningsFor($expense->category()->first(), $expense->spent_at),
+            warnings: $this->limits->warningsFor($category, $expense->spent_at),
         );
     }
 }
