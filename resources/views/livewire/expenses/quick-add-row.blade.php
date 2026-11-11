@@ -15,17 +15,21 @@
     // The same widths the table's own columns use, so the row cannot
     // drift out of line with the rows under it.
     $columns = [
-        'date' => 'w-32',
+        'date' => 'md:w-32',
+        // Nothing is typed into these two here, so where the table drops
+        // them they stay dropped — and on a phone, where the rows under
+        // this one become cards that carry every column, these are the
+        // one exception: an empty line in a card is not a column (P10.3).
         'beneficiary' => 'hidden w-40 lg:table-cell',
         'method' => 'hidden w-36 md:table-cell',
-        'amount' => 'w-36',
-        'actions' => 'w-12',
+        'amount' => 'md:w-36',
+        'actions' => 'md:w-12',
     ];
 
     $error = $errors->first('expense_category_id')
         ?: ($errors->first('amount') ?: $errors->first('spent_at'));
 @endphp
-<tr class="bg-brand-soft/30">
+<tr class="block rounded-card border border-line bg-brand-soft/30 p-3 md:table-row md:rounded-none md:border-0 md:p-0">
     <x-ui.table.cell :class="$columns['date']">
         <input type="date"
                id="quick-spent-at"
@@ -79,6 +83,7 @@
                wire:model="amount"
                wire:keydown.enter="add"
                aria-label="{{ __('expenses.fields.amount') }}"
+               placeholder="{{ __('expenses.fields.amount') }}"
                data-numeric
                class="field-control h-9 w-full px-2 text-start text-caption [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none">
     </x-ui.table.cell>

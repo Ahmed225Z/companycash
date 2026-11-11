@@ -41,9 +41,24 @@
         <div class="flex shrink-0 items-center gap-2">
             <livewire:limits.bell />
 
-            <x-language-switcher />
+            {{-- Shows itself only when an export is being built or is
+                 waiting to be collected. --}}
+            <livewire:exports.tray />
 
-            <x-theme-switcher />
+            {{-- The language and the appearance are a desktop bar's to
+                 show. On a phone they are two segmented controls — 217px
+                 of them — in a bar that has 375px for everything, so
+                 below 768px they move into the account menu. Same
+                 components, one copy of each (P10.3).
+
+                 It has to be `max-md:hidden` and not `hidden md:flex`:
+                 both components draw themselves `inline-flex`, Tailwind
+                 orders plain utilities by name — and `inline-flex` comes
+                 after `hidden` — so only a variant can outrank what the
+                 component already says about itself. --}}
+            <x-language-switcher class="max-md:hidden" />
+
+            <x-theme-switcher class="max-md:hidden" />
 
             <x-ui.dropdown align="end" variant="ghost" size="md">
                 <x-slot:trigger>
@@ -55,6 +70,23 @@
                         </span>
                     </span>
                 </x-slot:trigger>
+
+                {{-- What the bar cannot hold on a phone. Each one keeps
+                     its own name beside it, because a menu row has no
+                     column heading to borrow one from. --}}
+                <div class="flex flex-col gap-1 border-b border-line pb-1 md:hidden">
+                    <div class="flex items-center justify-between gap-2 px-2 py-1">
+                        <span class="text-caption text-ink-subtle">{{ __('common.language') }}</span>
+
+                        <x-language-switcher />
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 px-2 py-1">
+                        <span class="text-caption text-ink-subtle">{{ __('common.theme') }}</span>
+
+                        <x-theme-switcher />
+                    </div>
+                </div>
 
                 {{-- Signing out is a POST, so it is a form rather than a
                      dropdown-item: that component writes its own type and

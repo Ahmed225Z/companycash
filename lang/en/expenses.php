@@ -8,7 +8,6 @@
 return [
     'title' => 'Expenses',
     'subtitle' => 'Every recorded expense, newest date spent first.',
-    'item' => 'Expense',
 
     'columns' => [
         'date' => 'Date',
@@ -67,9 +66,7 @@ return [
     ],
 
     'picker' => [
-        'label' => 'Category',
         'search' => 'Search categories by name or code…',
-        'none' => 'No category chosen yet.',
         'empty' => 'No category matches this search.',
         'change' => 'Change category',
         'inactive' => 'Stopped',
@@ -95,29 +92,23 @@ return [
         'current' => 'Current attachment',
         'open' => 'Open attachment',
         'remove' => 'Remove attachment',
-        'missing' => 'The attached file is no longer on the server.',
         'uploading' => 'Uploading…',
     ],
 
     'actions' => [
         'add' => 'Add expense',
-        'quick_add' => 'Quick add',
         'edit' => 'Edit expense',
-        'duplicate' => 'Duplicate expense',
     ],
 
     'filters' => [
-        'title' => 'Filters',
         'search' => 'Search description, reference or beneficiary…',
         'period' => 'Period',
         'category' => 'Category',
         'include_children' => 'Include sub-categories',
         'payment_method' => 'Payment method',
-        'type' => 'Category type',
         'beneficiary' => 'Beneficiary',
         'amount_from' => 'Amount from',
         'amount_to' => 'Amount to',
-        'summary' => '{1} One matching expense|[2,*] :count matching expenses',
     ],
 
     'empty' => [
@@ -133,11 +124,6 @@ return [
         'restored' => 'The expense has been restored.',
         'confirm_delete' => 'The expense will be deleted recoverably and can be restored from the trash.',
         'deleted_undo' => 'An expense of :amount under :category has been deleted.',
-    ],
-
-    'trash' => [
-        'title' => 'Deleted expenses',
-        'empty' => 'No deleted expenses.',
     ],
 
     'errors' => [

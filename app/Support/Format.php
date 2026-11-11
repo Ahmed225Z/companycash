@@ -65,6 +65,7 @@ class Format
         'medium' => 'd MMM y',
         'long' => 'd MMMM y',
         'month' => 'MMMM y',
+        'month_short' => 'MMM',
         'datetime' => 'd MMM y · HH:mm',
     ];
 
@@ -215,6 +216,21 @@ class Format
         $date = self::toDate($value);
 
         return $date === null ? '' : self::icu($date, self::DATE_PATTERNS['month']);
+    }
+
+    /**
+     * `أكتوبر` · `Oct` — the month on its own.
+     *
+     * The label a calendar's column wants, where the year is already in
+     * the subtitle above it and a square is twelve pixels wide. It does
+     * not go through date(): a Hijri twin in brackets is a sentence, not
+     * a column heading.
+     */
+    public static function monthShort(DateTimeInterface|string|null $value): string
+    {
+        $date = self::toDate($value);
+
+        return $date === null ? '' : self::icu($date, self::DATE_PATTERNS['month_short']);
     }
 
     /**

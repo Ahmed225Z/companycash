@@ -12,6 +12,7 @@ use App\Domain\Expenses\Enums\DatePreset;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Support\AnalyticsCache;
+use App\Support\Memo;
 use App\Support\Money;
 use Closure;
 use Illuminate\Support\Carbon;
@@ -367,11 +368,22 @@ class AnalyticsService
      */
     public function remember(string $key, Closure $callback): mixed
     {
-        return Cache::remember(
-            AnalyticsCache::key($key),
+        $key = AnalyticsCache::key($key);
+
+        /*
+         * Held for the request in front of the cache, not instead of it.
+         * The store is the database, so a cache *hit* is a query too: a
+         * figure two components both show was costing two round trips to
+         * the `cache` table to come back identical (D-070). The key
+         * carries the generation number, so a write in the middle of a
+         * request moves every reader onto a new key rather than onto a
+         * stale answer.
+         */
+        return Memo::once($key, fn () => Cache::remember(
+            $key,
             now()->addMinutes(self::TTL_MINUTES),
             $callback,
-        );
+        ));
     }
 
     /**

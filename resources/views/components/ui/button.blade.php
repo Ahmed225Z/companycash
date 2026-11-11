@@ -21,10 +21,28 @@
 @php
     $variants = [
         'primary' => 'bg-brand-gradient text-white shadow-glow hover:brightness-110 active:brightness-95',
-        'secondary' => 'border border-line-strong bg-surface text-ink hover:bg-surface-sunken',
+        'secondary' => 'border border-line-strong bg-surface text-ink hover:bg-surface-sunken hover:shadow-glow',
         'ghost' => 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
         'danger' => 'bg-danger text-white hover:brightness-110 active:brightness-95',
     ];
+
+    /*
+    | How a button answers being touched (P9.4): 2px up under the pointer,
+    | and back down and slightly in when it is pressed.
+    |
+    | Two properties, both the compositor's, and not one number — the
+    | `transition` in the base class below is timed by the tokens like
+    | every other transition in the markup, which is what makes a press
+    | here last exactly as long as a press anywhere else.
+    |
+    | The lift is on every variant. The glow is not, because it is already
+    | the primary button's resting state — what a pointer adds there is
+    | the lift and the brightness — and the quiet one borrows it above
+    | while it is being pointed at. A button that cannot be pressed does
+    | not move at all: it loses its pointer events with `$inert` below, so
+    | neither state is ever reached.
+    */
+    $pressable = 'hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97]';
 
     $sizes = [
         'sm' => 'h-8 gap-1.5 px-3 text-caption',
@@ -40,6 +58,7 @@
         'inline-flex select-none items-center justify-center rounded-control font-medium transition',
         $variants[$variant] ?? $variants['primary'],
         $sizes[$size] ?? $sizes['md'],
+        $inert ? '' : $pressable,
         $block ? 'w-full' : '',
         $inert ? 'pointer-events-none opacity-50' : '',
     ])->filter()->implode(' ');

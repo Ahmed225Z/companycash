@@ -56,7 +56,7 @@ test('a status handed in wins, including the state a percentage cannot say', fun
 test('the bar stops at full while the figure keeps counting', function () {
     $rendered = $this->blade('<x-ui.progress :value="17500" :max="10000" label="Travel" />');
 
-    $rendered->assertSee('width: 100%', false)
+    $rendered->assertSee('--bar-value: 100%', false)
         ->assertSee('aria-valuenow="17500"', false)
         ->assertSee('aria-valuemax="10000"', false)
         ->assertSee('175%');

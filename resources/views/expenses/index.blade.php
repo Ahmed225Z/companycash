@@ -3,7 +3,7 @@
 @section('title', __('expenses.title'))
 
 @section('content')
-    <div class="space-y-6">
+    <div data-motion="card" data-motion-children data-motion-scroll class="space-y-6">
         <div>
             <h1 class="text-h1">{{ __('expenses.title') }}</h1>
             <p class="mt-2 text-caption text-ink-subtle">{{ __('expenses.subtitle') }}</p>
@@ -17,12 +17,16 @@
         <livewire:limits.warnings :exceeded-only="true" />
 
         <livewire:expenses.table />
-
-        {{-- The drawer and the confirmation live beside the table rather
-             than inside it: both are opened from a row, and neither wants
-             to be re-rendered every time a filter changes. --}}
-        <livewire:expenses.form />
-
-        <livewire:expenses.delete-dialog />
     </div>
+
+    {{-- The drawer and the confirmation live beside the table rather than
+         inside it: both are opened from a row, and neither wants to be
+         re-rendered every time a filter changes.
+
+         And they are outside the group of sections above because
+         neither is a section: a dialog is nowhere on the page until it is
+         over all of it, so there is no arriving for it to do. --}}
+    <livewire:expenses.form />
+
+    <livewire:expenses.delete-dialog />
 @endsection

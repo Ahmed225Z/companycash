@@ -97,12 +97,26 @@ final readonly class DateRange
      *  - a custom period with neither end is not a custom period;
      *  - a custom period with one end is read as open at the other, which
      *    is what "since March" means.
+     *
+     * What a screen offers is the screen's own business, which is why the
+     * first rule takes a list. The dashboard's row of chips has room for
+     * eight and that is the default; the reports screen offers every
+     * period the system knows, because a yearly report read over "this
+     * year" alone would be a report with one row in it (D-067). Either
+     * way the rule is the same: a preset the screen does not offer is not
+     * a preset.
+     *
+     * @param  list<DatePreset>|null  $offered
      */
-    public static function fromQuery(?string $preset, ?string $from = null, ?string $to = null): self
-    {
+    public static function fromQuery(
+        ?string $preset,
+        ?string $from = null,
+        ?string $to = null,
+        ?array $offered = null,
+    ): self {
         $chosen = DatePreset::tryFrom((string) $preset);
 
-        if ($chosen === null || ! in_array($chosen, DatePreset::filters(), true)) {
+        if ($chosen === null || ! in_array($chosen, $offered ?? DatePreset::filters(), true)) {
             $chosen = DatePreset::ThisMonth;
         }
 

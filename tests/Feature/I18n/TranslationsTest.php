@@ -204,3 +204,73 @@ test('no Blade file shows text of its own', function () {
 
     expect($offenders)->toBe([]);
 });
+
+test('every line in both languages has a reader', function () {
+    /*
+    | A key nobody reads still has to be written twice, reviewed twice and
+    | kept in step forever, and it reads on the board like a feature that
+    | exists. So the lexicon is checked against the code that reads it: a
+    | key counts as read if the code names it, or names a head of it —
+    | `__('reports.filters.group_by_'.$value)` reads four keys without
+    | writing any of them out.
+    |
+    | A group the code addresses by its head alone, as `common.labels.` is,
+    | is read as a whole: which of its lines are read is the screen's
+    | business at that point, and this test does not guess.
+    |
+    | Two groups are answered by the framework rather than by us, so no
+    | file here names them: `validation`, picked by the rule that failed,
+    | and `auth`, picked by the outcome of a sign-in attempt.
+    */
+    $exempt = [
+        // Written and kept on purpose, with the reason beside each one.
+        'reports.filters.category',  // D-067 — the screen offers no category filter.
+        'settings.account.theme',    // D-068 — appearance is a system setting.
+    ];
+
+    $keys = [];
+
+    foreach (translationGroups() as $group) {
+        if (in_array($group, ['validation', 'auth'], true)) {
+            continue;
+        }
+
+        foreach (array_keys(flattenTranslations(require lang_path("en/{$group}.php"))) as $key) {
+            $keys[] = $group.'.'.$key;
+        }
+    }
+
+    $code = '';
+
+    foreach (['app', 'resources/views', 'resources/js', 'routes', 'database', 'config'] as $directory) {
+        foreach (File::allFiles(base_path($directory)) as $file) {
+            if (preg_match('/\.(php|js)$/', $file->getFilename())) {
+                $code .= $file->getContents()."\n";
+            }
+        }
+    }
+
+    // Every string literal that is the head of a key waiting to be
+    // finished: it breaks off at a dot or an underscore, which is where the
+    // code joins the rest on. A literal that is a whole key is not a head —
+    // 'dashboard.kpi.projection' is read, and says nothing about
+    // 'dashboard.kpi.projection_hint', which was not.
+    preg_match_all('/[\'"]([a-z][a-z0-9_]*\.[a-z0-9_.]*[._])[\'"]/i', $code, $matches);
+    $heads = array_values(array_unique($matches[1]));
+
+    $unread = array_values(array_filter($keys, function (string $key) use ($code, $heads, $exempt) {
+        if (in_array($key, $exempt, true) || str_contains($code, $key)) {
+            return false;
+        }
+
+        foreach ($heads as $head) {
+            if (str_starts_with($key, $head)) {
+                return false;
+            }
+        }
+
+        return true;
+    }));
+
+    expect($unread)->toBe([]);
+});

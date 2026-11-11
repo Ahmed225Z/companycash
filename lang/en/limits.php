@@ -18,6 +18,7 @@ return [
     ],
 
     'actions' => [
+        'all_states' => 'All states',
         'details' => 'View details',
     ],
 
@@ -50,16 +51,7 @@ return [
     'not_blocking' => 'This is a warning only — the expense is saved.',
 
     'override' => [
-        'title' => 'Limit overrides',
-        'subtitle' => 'A different limit that applies to one period only — a bigger electricity budget in summer, say.',
-        'add' => 'Add an override',
-        'period_start' => 'Period start',
-        'period_end' => 'Period end',
-        'reason' => 'Reason',
         'active_now' => 'In force now',
-        'empty' => 'This category has no overrides.',
-        'created' => 'The override has been added.',
-        'deleted' => 'The override has been deleted.',
     ],
 
     'errors' => [
@@ -72,12 +64,5 @@ return [
         'exceeded' => '":name" is over its limit — limit: :max, spent: :spent, over by: :over (:percent%).',
         'near_max' => '":name" is approaching its limit — spent: :spent of :max (:percent%).',
         'under_min' => '":name" is below its minimum — spent: :spent of :min.',
-    ],
-
-    'periods' => [
-        'daily' => 'Today',
-        'weekly' => 'This week',
-        'monthly' => 'This month',
-        'yearly' => 'This year',
     ],
 ];

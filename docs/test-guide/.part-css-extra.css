@@ -1,0 +1,56 @@
+
+/* ---- رسومات الشاشات: نافذة متصفح على شاشة كمبيوتر، بدل إطار الموبايل ---- */
+.win{width:340px; max-width:100%; flex:none; background:var(--sheet); border:1px solid var(--line-2); border-radius:12px; overflow:hidden; box-shadow:0 18px 36px -24px rgba(20,24,41,.5); margin-inline:auto; font-size:11px; line-height:1.5; color:var(--ink)}
+.win.wide{width:420px}
+.win-bar{display:flex; align-items:center; gap:6px; padding:6px 9px; background:var(--paper); border-bottom:1px solid var(--line)}
+.win-bar i{width:7px; height:7px; border-radius:99px; background:var(--line-2); flex:none; font-style:normal}
+.win-bar .url{flex:1; min-width:0; height:16px; border-radius:99px; background:var(--sheet); border:1px solid var(--line); color:var(--ink-3); font-family:var(--mono); font-size:8px; display:flex; align-items:center; justify-content:center; direction:ltr; overflow:hidden; white-space:nowrap}
+.win-body{display:flex; min-height:205px; align-items:stretch}
+.win-side{width:86px; flex:none; border-inline-end:1px solid var(--line); background:var(--paper); padding:6px; display:flex; flex-direction:column; gap:2px}
+.win-side .brandrow{display:flex; align-items:center; gap:5px; padding:2px 3px 7px; font-weight:700; font-size:8px; border-bottom:1px solid var(--line); margin-bottom:4px; white-space:nowrap; overflow:hidden}
+.win-side .brandrow b{width:14px; height:14px; border-radius:4px; background:var(--brand); color:#fff; display:grid; place-items:center; font-size:7px; flex:none}
+.win-side .it{display:flex; align-items:center; gap:4px; padding:3px 5px; border-radius:5px; font-size:8.5px; color:var(--ink-3); white-space:nowrap; overflow:hidden}
+.win-side .it.on{background:var(--brand); color:#fff; font-weight:700}
+.win-side .it.off{opacity:.42}
+.win-main{flex:1; min-width:0; display:flex; flex-direction:column; background:var(--sheet)}
+.win-top{display:flex; align-items:center; gap:5px; padding:6px 8px; border-bottom:1px solid var(--line); background:var(--sheet); font-size:9px; color:var(--ink-3)}
+.win-top .sp{flex:1}
+.win-pad{padding:8px; display:flex; flex-direction:column; gap:6px; flex:1; background:var(--paper)}
+.win-rel{position:relative}
+
+.ui-k{background:var(--sheet); border:1px solid var(--line); border-radius:7px; padding:5px 7px; display:flex; flex-direction:column; gap:1px; min-width:0}
+.ui-k .lb{font-size:8px; color:var(--ink-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ui-k .vl{font-size:11px; font-weight:700; font-family:var(--mono)}
+.ui-k .dt{font-size:8px; color:var(--ok)}
+.ui-k .dt.up{color:var(--bad)}
+.ui-grid4{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px}
+.ui-grid3{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px}
+.ui-grid2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px}
+
+.ui-bars{display:flex; align-items:flex-end; gap:3px; height:50px; padding-top:4px}
+.ui-bars i{flex:1; background:var(--brand); border-radius:3px 3px 0 0; font-style:normal; opacity:.9}
+.ui-bars i.mut{background:var(--line-2)}
+.ui-donut{width:58px; height:58px; border-radius:99px; flex:none; background:conic-gradient(var(--brand) 0 42%,var(--brand-2) 42% 66%,var(--accent) 66% 84%,var(--line-2) 84% 100%); display:grid; place-items:center; margin-inline:auto}
+.ui-donut::after{content:""; width:30px; height:30px; border-radius:99px; background:var(--sheet)}
+
+.ui-tree{display:flex; flex-direction:column; gap:3px; font-size:9px}
+.ui-tree .r{display:flex; align-items:center; gap:5px; background:var(--sheet); border:1px solid var(--line); border-radius:6px; padding:4px 6px}
+.ui-tree .r .g{color:var(--ink-3); flex:none; font-size:9px}
+.ui-tree .r .nm{flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.ui-tree .r .am{font-family:var(--mono); font-size:8.5px; color:var(--ink-2); flex:none}
+.ui-tree .r.d1{margin-inline-start:12px}
+.ui-tree .r.d2{margin-inline-start:24px}
+
+.ui-bar{height:5px; border-radius:99px; background:var(--line); overflow:hidden; flex:1; min-width:28px}
+.ui-bar>i{display:block; height:100%; background:var(--brand); font-style:normal}
+.ui-bar>i.over{background:var(--bad)}
+.ui-bar>i.near{background:var(--warn)}
+
+.ui-heat{display:grid; grid-template-columns:repeat(18,1fr); gap:2px}
+.ui-heat i{aspect-ratio:1; border-radius:2px; background:var(--line); font-style:normal}
+.ui-heat i.a{background:var(--brand); opacity:.3}
+.ui-heat i.b{background:var(--brand); opacity:.6}
+.ui-heat i.c{background:var(--brand)}
+
+.ui-drawer{position:absolute; inset-block:0; inset-inline-end:0; width:64%; background:var(--sheet); border-inline-start:1px solid var(--line-2); box-shadow:-10px 0 26px -18px rgba(0,0,0,.5); padding:8px; display:flex; flex-direction:column; gap:5px; z-index:2}
+.cap{max-width:340px}

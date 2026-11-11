@@ -19,7 +19,7 @@
 
 <form method="POST"
       action="{{ route('locale.update') }}"
-      class="inline-flex items-center gap-0.5 rounded-pill border border-line bg-surface-sunken p-0.5"
+      {{ $attributes->class('inline-flex items-center gap-0.5 rounded-pill border border-line bg-surface-sunken p-0.5') }}
       role="group"
       aria-label="{{ __('common.language') }}">
     @csrf

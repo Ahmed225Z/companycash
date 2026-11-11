@@ -84,7 +84,16 @@
         @endif
     </div>
 
-    <p class="mt-2 text-h1 text-ink" data-numeric @if ($abbreviated) title="{{ $full }}" @endif>{{ $headline }}</p>
+    {{--
+        The figure counts up to itself when the card arrives and again
+        whenever it changes (P9.3) — but only where there is a figure to
+        count: a card showing a word, or a dash, has nothing to count to
+        and says so by not asking.
+    --}}
+    <p class="mt-2 text-h1 text-ink"
+       data-numeric
+       @if ($numeric) data-count @endif
+       @if ($abbreviated) title="{{ $full }}" @endif>{{ $headline }}</p>
 
     @if (! is_null($change) || $points)
         <div class="mt-3 flex items-end justify-between gap-3">

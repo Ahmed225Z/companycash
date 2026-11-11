@@ -8,13 +8,14 @@ use App\Domain\Expenses\Enums\DatePreset;
 use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Domain\Expenses\Queries\ExpenseQuery;
 use App\Domain\Expenses\Services\CategoryTreeService;
 use App\Domain\Expenses\Services\LimitChecker;
+use App\Exports\SheetBuilder;
+use App\Exports\Sheets\ExpensesSheet;
+use App\Livewire\Concerns\ExportsData;
 use App\Support\Format;
-use App\Support\Money;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Livewire\Attributes\On;
@@ -42,10 +43,16 @@ use Livewire\WithPagination;
  *
  * Every filter lives in the query string, so a narrowed table is a link
  * somebody can send: "the advances Hossam took in March" is a URL.
+ *
+ * What those filters mean in SQL is not decided here any more. The export
+ * in P8.1 had to ask the same question — which expenses do these filters
+ * allow — and two readers of one set of filters is how a screen comes to
+ * say 312 rows while the file it hands you holds 400. ExpenseQuery owns
+ * the answer; this screen owns the controls that produce it.
  */
 class Table extends Component
 {
-    use WithPagination;
+    use ExportsData, WithPagination;
 
     /**
      * Row counts the reader may choose between.
@@ -57,24 +64,6 @@ class Table extends Component
      * @var list<int>
      */
     public const PER_PAGE = [25, 50, 100, 200];
-
-    /**
-     * The columns that can be sorted on, and which way each one opens.
-     *
-     * Dates and money open at their largest — the newest expense and the
-     * biggest one are what a reader clicking those headers is after. Text
-     * opens alphabetically.
-     *
-     * @var array<string, string>
-     */
-    public const SORTS = [
-        'spent_at' => 'desc',
-        'category' => 'asc',
-        'title' => 'asc',
-        'beneficiary' => 'asc',
-        'payment_method' => 'asc',
-        'amount' => 'desc',
-    ];
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -219,7 +208,7 @@ class Table extends Component
      */
     public function sortBy(string $field): void
     {
-        if (! array_key_exists($field, self::SORTS)) {
+        if (! array_key_exists($field, ExpenseQuery::SORTS)) {
             return;
         }
 
@@ -227,7 +216,7 @@ class Table extends Component
             $this->direction = $this->direction === 'asc' ? 'desc' : 'asc';
         } else {
             $this->sort = $field;
-            $this->direction = self::SORTS[$field];
+            $this->direction = ExpenseQuery::SORTS[$field];
         }
 
         $this->resetPage();
@@ -251,19 +240,42 @@ class Table extends Component
 
     /**
      * Whether anything is narrowing the table down right now.
-     *
-     * The period is not counted: there is always one in force, and the
-     * default month is not something a reader needs offering to clear.
      */
     public function filtering(): bool
     {
-        return trim($this->search) !== ''
-            || $this->category !== ''
-            || $this->method !== ''
-            || $this->beneficiary !== ''
-            || trim($this->amountFrom) !== ''
-            || trim($this->amountTo) !== ''
-            || ($this->period === DatePreset::Custom->value && ($this->from !== '' || $this->to !== ''));
+        return $this->query()->narrowed();
+    }
+
+    /**
+     * The filters in force, as something that can answer questions.
+     *
+     * Read fresh rather than kept: the properties are what the reader has
+     * set, and this is what they mean.
+     */
+    public function query(): ExpenseQuery
+    {
+        return ExpenseQuery::read([
+            'period' => $this->period,
+            'from' => $this->from,
+            'to' => $this->to,
+            'search' => $this->search,
+            'category' => $this->category,
+            'withChildren' => $this->withChildren,
+            'method' => $this->method,
+            'beneficiary' => $this->beneficiary,
+            'amountFrom' => $this->amountFrom,
+            'amountTo' => $this->amountTo,
+            'sort' => $this->sort,
+            'direction' => $this->direction,
+        ]);
+    }
+
+    /**
+     * The table as a file — the same rows, the same order, the same total.
+     */
+    protected function exportBuilder(): SheetBuilder
+    {
+        return new ExpensesSheet($this->query());
     }
 
     public function render(CategoryTreeService $tree, LimitChecker $limits): View
@@ -306,183 +318,24 @@ class Table extends Component
      */
     private function page(): LengthAwarePaginator
     {
-        return $this->sorted($this->filtered())->paginate($this->rowsPerPage());
+        return $this->query()->ordered()->paginate($this->rowsPerPage());
     }
 
     /**
      * What every matching expense adds up to, as an exact decimal string.
      *
-     * Summed by the database and carried through Money like every other
-     * figure in the system — the footer of a filtered table is not the
-     * place to start adding floats together.
+     * The whole filtered result rather than the page on screen, summed by
+     * the database — the footer of a filtered table is not the place to
+     * start adding floats together.
      */
     private function sum(): string
     {
-        return Money::of($this->filtered()->sum('amount'));
-    }
-
-    /**
-     * Every expense the filters in force allow, unordered.
-     *
-     * @return Builder<Expense>
-     */
-    private function filtered(): Builder
-    {
-        [$start, $end] = $this->bounds();
-
-        $query = Expense::query();
-
-        if ($start !== null) {
-            $query->where('spent_at', '>=', $start);
-        }
-
-        if ($end !== null) {
-            $query->where('spent_at', '<=', $end);
-        }
-
-        if ($this->categoryId() !== null) {
-            $this->withChildren
-                ? $query->forCategoryTree($this->categoryId())
-                : $query->forCategory($this->categoryId());
-        }
-
-        if ($this->method !== '' && PaymentMethod::tryFrom($this->method) !== null) {
-            $query->where('payment_method', $this->method);
-        }
-
-        if ($this->beneficiary !== '') {
-            $query->forBeneficiary($this->beneficiary);
-        }
-
-        if (($floor = $this->amount($this->amountFrom)) !== null) {
-            $query->where('amount', '>=', $floor);
-        }
-
-        if (($ceiling = $this->amount($this->amountTo)) !== null) {
-            $query->where('amount', '<=', $ceiling);
-        }
-
-        if (($needle = trim($this->search)) !== '') {
-            /*
-             * The three free-text columns on an expense. Written as a
-             * nested group so it cannot swallow the filters around it —
-             * an OR loose among ANDs matches rows nobody asked for.
-             */
-            $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $needle).'%';
-
-            $query->where(fn (Builder $query) => $query
-                ->where('title', 'like', $like)
-                ->orWhere('reference', 'like', $like)
-                ->orWhere('beneficiary', 'like', $like)
-            );
-        }
-
-        return $query;
-    }
-
-    /**
-     * The same query, in the order the reader asked for.
-     *
-     * Sorting by category means sorting by its name in the language being
-     * read, which is one join — the only one on this screen. Every sort
-     * ends with the id so that rows sharing a date or an amount keep a
-     * stable order from page to page instead of drifting between queries.
-     *
-     * @param  Builder<Expense>  $query
-     * @return Builder<Expense>
-     */
-    private function sorted(Builder $query): Builder
-    {
-        $direction = $this->direction === 'asc' ? 'asc' : 'desc';
-
-        if ($this->sortField() === 'category') {
-            return $query
-                ->select('expenses.*')
-                ->leftJoin(
-                    'expense_categories',
-                    'expense_categories.id',
-                    '=',
-                    'expenses.expense_category_id'
-                )
-                ->orderBy(
-                    app()->getLocale() === 'ar'
-                        ? 'expense_categories.name_ar'
-                        : 'expense_categories.name_en',
-                    $direction
-                )
-                ->orderBy('expenses.id', 'desc');
-        }
-
-        return $query
-            ->orderBy($this->sortField(), $direction)
-            ->orderBy('id', 'desc');
-    }
-
-    /**
-     * The column being sorted on — never anything but one of SORTS, since
-     * it arrives from the query string.
-     */
-    private function sortField(): string
-    {
-        return array_key_exists($this->sort, self::SORTS) ? $this->sort : 'spent_at';
+        return $this->query()->total();
     }
 
     private function rowsPerPage(): int
     {
         return in_array($this->perPage, self::PER_PAGE, true) ? $this->perPage : self::PER_PAGE[0];
-    }
-
-    /**
-     * The period on screen, as two dates or as open ends.
-     *
-     * A preset answers both ends at once. A custom period answers the
-     * ends it was given and leaves the other open, so one date is a
-     * filter in its own right rather than half of a broken one.
-     *
-     * @return array{0: ?string, 1: ?string}
-     */
-    private function bounds(): array
-    {
-        if ($this->period === DatePreset::Custom->value) {
-            return [$this->day($this->from), $this->day($this->to)];
-        }
-
-        $range = (DatePreset::tryFrom($this->period) ?? DatePreset::ThisMonth)->range();
-
-        return [$range->start?->toDateString(), $range->end?->toDateString()];
-    }
-
-    /**
-     * A date typed into the query string, or null if it is not one.
-     */
-    private function day(string $value): ?string
-    {
-        if (trim($value) === '') {
-            return null;
-        }
-
-        try {
-            return Carbon::parse($value)->toDateString();
-        } catch (\Throwable) {
-            return null;
-        }
-    }
-
-    /**
-     * An amount typed into a filter box, or null if it is not a number.
-     */
-    private function amount(string $value): ?string
-    {
-        $value = trim($value);
-
-        return is_numeric($value) ? Money::of($value) : null;
-    }
-
-    private function categoryId(): ?int
-    {
-        return $this->category === '' || ! ctype_digit($this->category)
-            ? null
-            : (int) $this->category;
     }
 
     /**

@@ -1,6 +1,8 @@
 <?php
 
+use App\Support\Memo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -67,4 +69,20 @@ function insertExpense(array $attributes = []): int
         'amount' => 1250.00,
         'spent_at' => '2026-10-01',
     ], $attributes));
+}
+
+/**
+ * Forget every cached answer, both layers of it.
+ *
+ * A figure is held in two places: the cache store, which survives the
+ * request, and the Memo, which does not (D-070). A test that measures
+ * what a screen costs to read cold, or that changes rows behind
+ * Eloquent's back and wants the new ones, has to drop both -- dropping
+ * the store alone leaves the request still answering from memory.
+ */
+function flushCaches(): void
+{
+    Cache::flush();
+
+    Memo::flush();
 }

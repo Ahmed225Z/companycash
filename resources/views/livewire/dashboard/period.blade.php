@@ -43,4 +43,10 @@
                    class="field-control h-9 w-36 px-2 text-caption">
         </div>
     @endif
+
+    {{-- The period itself, as a file: every category and what it took,
+         and — alone among the four export menus — as a printed report
+         with a masthead and a chart around it. Both belong to the filter
+         rather than to any one widget. --}}
+    <x-export-menu class="shrink-0" :report="true" />
 </div>

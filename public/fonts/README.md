@@ -11,6 +11,10 @@ Served from here, never from a CDN — see `resources/css/fonts.css` for the
 Both are SIL Open Font License 1.1; the licence text sits beside the files
 (`*-OFL.txt`) and has to stay there.
 
+The printed report does not use these. A PDF embeds its letters whole, and
+no PDF engine reads WOFF2 — so the same family sits in `resources/fonts`
+as TrueType for that one job. See the README there.
+
 The packages are dev dependencies only so the files can be refreshed:
 
 ```bash

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Http\Controllers\ThemeController;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -53,6 +54,96 @@ class Settings
         'global_monthly_max' => 'finance',
         'warn_threshold_percent' => 'finance',
     ];
+
+    /** A line of writing. */
+    public const TEXT = 'text';
+
+    /** A file, kept on the disk with only its path stored here. */
+    public const IMAGE = 'image';
+
+    /** One of a closed list the screen puts in a select. */
+    public const CHOICE = 'choice';
+
+    /** On or off. */
+    public const FLAG = 'flag';
+
+    /** An amount, or nothing at all. */
+    public const MONEY = 'money';
+
+    /** A share of something, 1 to 100. */
+    public const PERCENT = 'percent';
+
+    /**
+     * What kind of value each key holds.
+     *
+     * This is about the setting and not about the screen: it says what
+     * may be stored, which is what decides what a form has to ask for.
+     * The screen reads it rather than keeping a list of its own, so a
+     * setting added here turns up on the screen with the right control
+     * and no second edit (D-068).
+     *
+     * @var array<string, string>
+     */
+    public const KINDS = [
+        'company_name' => self::TEXT,
+        'company_logo' => self::IMAGE,
+
+        'default_currency' => self::CHOICE,
+        'default_locale' => self::CHOICE,
+        'default_theme' => self::CHOICE,
+        'numerals' => self::CHOICE,
+        'show_hijri' => self::FLAG,
+
+        'fiscal_year_start_month' => self::CHOICE,
+        'global_monthly_max' => self::MONEY,
+        'warn_threshold_percent' => self::PERCENT,
+    ];
+
+    /**
+     * What may be stored under each key.
+     *
+     * Here rather than on the screen for the same reason as the kinds:
+     * a language this system does not speak is not a language whoever
+     * typed it, and the screen is only one of the ways a value can
+     * arrive — the theme switch in the topbar writes one of these keys
+     * too, and the seeder writes all ten.
+     *
+     * The logo is not among them: what is checked there is the file, not
+     * the path that comes out of storing it (see the screen).
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function rules(): array
+    {
+        return [
+            'company_name' => ['required', 'string', 'max:120'],
+            'default_currency' => ['required', 'string', 'in:'.implode(',', self::currencies())],
+            'default_locale' => ['required', 'string', 'in:'.implode(',', Locale::supported())],
+            'default_theme' => ['required', 'string', 'in:'.implode(',', ThemeController::CHOICES)],
+            'numerals' => ['required', 'string', 'in:'.Format::LATIN.','.Format::ARABIC],
+            'show_hijri' => ['boolean'],
+            'fiscal_year_start_month' => ['required', 'integer', 'between:1,12'],
+            'global_monthly_max' => ['nullable', 'numeric', 'gt:0', 'max:9999999999999.99'],
+            'warn_threshold_percent' => ['required', 'integer', 'between:1,100'],
+        ];
+    }
+
+    /**
+     * The currencies this system has a name for.
+     *
+     * Named currencies are the offer rather than every ISO code there is:
+     * Format falls back to the code for one nobody has named, and a
+     * select of two hundred codes is not a choice anybody makes well.
+     *
+     * @return list<string>
+     */
+    public static function currencies(): array
+    {
+        /** @var array<string, string> $named */
+        $named = (array) __('common.currency');
+
+        return array_keys($named);
+    }
 
     /**
      * Read a setting, falling back to its documented default, then to the
@@ -115,14 +206,27 @@ class Settings
      */
     public static function all(): array
     {
-        return Cache::rememberForever(self::CACHE_KEY, fn () => DB::table('settings')
-            ->pluck('value', 'key')
-            ->map(fn (?string $value) => $value === null ? null : json_decode($value, true))
-            ->all());
+        /*
+         * Held for the request as well as cached. Every amount and every
+         * date on a page comes through Format, and Format asks for the
+         * currency, the numerals and the Hijri setting one figure at a
+         * time -- so on the database cache store this single map was
+         * being read from the `cache` table a couple of thousand times
+         * per dashboard (D-070). The memo makes it once.
+         */
+        return Memo::once(self::CACHE_KEY, fn () => Cache::rememberForever(
+            self::CACHE_KEY,
+            fn () => DB::table('settings')
+                ->pluck('value', 'key')
+                ->map(fn (?string $value) => $value === null ? null : json_decode($value, true))
+                ->all(),
+        ));
     }
 
     public static function flush(): void
     {
+        Memo::forget(self::CACHE_KEY);
+
         Cache::forget(self::CACHE_KEY);
     }
 }

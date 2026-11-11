@@ -16,7 +16,7 @@
     ];
 @endphp
 
-<div class="inline-flex items-center gap-0.5 rounded-pill border border-line bg-surface-sunken p-0.5"
+<div {{ $attributes->class('inline-flex items-center gap-0.5 rounded-pill border border-line bg-surface-sunken p-0.5') }}
      role="group"
      aria-label="{{ __('common.theme') }}">
     @foreach ($choices as $choice => $option)

@@ -12,7 +12,6 @@ use App\Livewire\Limits\Overview;
 use App\Livewire\Limits\Warnings;
 use App\Models\User;
 use App\Support\Format;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
@@ -273,7 +272,7 @@ test('the warnings cost the same number of queries however many limits there are
     | counts have to match.
     */
     $measure = function (): int {
-        Cache::flush();
+        flushCaches();
 
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();

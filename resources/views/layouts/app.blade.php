@@ -1,6 +1,13 @@
 <!DOCTYPE html>
+{{--
+    `data-numerals` is here for the same reason `dir` is: it is a decision
+    the server has already made (Format::usesArabicNumerals()), and the
+    scripts that write figures of their own — the charts' axis ticks — have
+    no other way to read it. Everything else gets its digits from PHP.
+--}}
 <html lang="{{ \App\Support\Locale::tag() }}"
       dir="{{ \App\Support\Locale::direction() }}"
+      data-numerals="{{ \App\Support\Format::usesArabicNumerals() ? 'arabic' : 'latin' }}"
       class="lang-{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
@@ -29,7 +36,14 @@
     <div class="shell-body flex min-h-screen flex-col">
         @include('partials.topbar')
 
-        <main class="mx-auto w-full max-w-app flex-1 px-gutter py-section">
+        {{--
+            The screen arrives rather than appearing. One name, and the
+            motion layer owns everything else about it — see P9.2 and
+            D-063. It is on <main> because this is the element a new
+            screen replaces: every page gets the entrance without saying
+            so, and the chrome around it stays put while the page changes.
+        --}}
+        <main data-motion="page" class="mx-auto w-full max-w-app flex-1 px-gutter py-section">
             @yield('content')
         </main>
     </div>

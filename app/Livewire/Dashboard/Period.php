@@ -4,6 +4,10 @@ namespace App\Livewire\Dashboard;
 
 use App\Domain\Expenses\DTOs\DateRange;
 use App\Domain\Expenses\Enums\DatePreset;
+use App\Exports\SheetBuilder;
+use App\Exports\Sheets\ReportSheet;
+use App\Livewire\Concerns\ExportsData;
+use App\Livewire\Concerns\PrintsReport;
 use Illuminate\View\View;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -32,6 +36,9 @@ use Livewire\Component;
  */
 class Period extends Component
 {
+    use ExportsData;
+    use PrintsReport;
+
     /** What the widgets listen for. */
     public const EVENT = 'period-changed';
 
@@ -86,6 +93,31 @@ class Period extends Component
     public function range(): DateRange
     {
         return DateRange::fromQuery($this->preset, $this->from, $this->to);
+    }
+
+    /**
+     * The period as a file: every category and what it took.
+     *
+     * The export hangs off the filter rather than off one of the widgets
+     * because the filter is what the whole dashboard is read over — and a
+     * download button on each of the twelve widgets would be twelve
+     * answers to one question.
+     */
+    protected function exportBuilder(): SheetBuilder
+    {
+        return new ReportSheet($this->range());
+    }
+
+    /**
+     * The same period, as a document rather than a table.
+     *
+     * The printed report is built around the very sheet above it, so the
+     * file somebody signs off and the file somebody reimports cannot
+     * disagree about what the month cost (D-054).
+     */
+    protected function reportRange(): DateRange
+    {
+        return $this->range();
     }
 
     public function render(): View

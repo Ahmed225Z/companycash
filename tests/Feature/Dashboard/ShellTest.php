@@ -2,6 +2,8 @@
 
 use App\Models\User;
 use App\Support\Navigation;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +24,40 @@ use Illuminate\Support\Facades\Route;
 beforeEach(function () {
     app()->setLocale('ar');
 });
+
+/**
+ * The application as it was the day before one of its screens was built.
+ *
+ * Everything that reads whether a destination exists reads the router, so
+ * taking one route out of the router is the whole of "not built yet". It
+ * is done this way because there is nothing left to point at: every
+ * destination the sidebar names now has a screen behind it, and a test of
+ * the disabled state cannot be left waiting for one that does not.
+ */
+function withoutRoute(string $name): void
+{
+    $router = new Router(app('events'), app());
+
+    foreach (Route::getRoutes() as $route) {
+        if ($route->getName() !== $name) {
+            $router->getRoutes()->add($route);
+        }
+    }
+
+    $router->getRoutes()->refreshNameLookups();
+
+    app()->instance('router', $router);
+
+    // The facade keeps the instance it resolved first, and the URL
+    // generator is built from whichever router is in the container when
+    // it is asked for. Both have to let go, or one of them answers about
+    // a route the other one cannot find.
+    Facade::clearResolvedInstance('router');
+    Facade::clearResolvedInstance('url');
+
+    app()->forgetInstance('routes');
+    app()->forgetInstance('url');
+}
 
 test('the sidebar names every destination the specification lists', function () {
     $labels = array_column(Navigation::items(), 'key');
@@ -48,22 +84,40 @@ test('every destination is drawn, built or not', function () {
     }
 });
 
-test('a destination with no screen yet is disabled rather than hidden', function () {
-    $pending = array_values(array_filter(Navigation::items(), fn (array $item) => ! $item['available']));
-
-    // Reports, import/export and settings are P8 and P11.
-    expect($pending)->not->toBeEmpty();
+test('every destination the sidebar names has a screen behind it', function () {
+    // Reports, import/export and settings were drawn disabled for most
+    // of the project's life, and each woke up on the day its own route
+    // was registered. Settings was the last of the three, so nothing is
+    // pending now — which is why the two tests below hold the mechanism
+    // against a router of their own rather than against whatever is
+    // unbuilt.
+    foreach (Navigation::items() as $item) {
+        expect($item['available'])->toBeTrue()
+            ->and($item['url'])->not->toBeNull();
+    }
 
     $this->actingAs(User::factory()->create())
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee(__('common.soon'))
-        ->assertSee('aria-disabled="true"', false);
+        ->assertDontSee(__('common.soon'));
+});
 
-    // And it is nowhere somebody could be sent by pressing something.
-    foreach ($pending as $item) {
-        expect($item['url'])->toBeNull();
-    }
+test('a destination with no screen yet is disabled rather than hidden', function () {
+    withoutRoute('reports.index');
+
+    $pending = collect(Navigation::items())->firstWhere('key', 'reports');
+
+    expect($pending['available'])->toBeFalse()
+        // And it is nowhere somebody could be sent by pressing something.
+        ->and($pending['url'])->toBeNull();
+
+    $sidebar = view('partials.sidebar')->render();
+
+    expect($sidebar)->toContain(__('common.soon'))
+        ->and($sidebar)->toContain('aria-disabled="true"')
+        // Drawn, though: what the system is going to be is part of what
+        // the sidebar tells you.
+        ->and($sidebar)->toContain(__('common.reports'));
 });
 
 test('what the palette offers is what the sidebar can reach', function () {
@@ -77,6 +131,8 @@ test('what the palette offers is what the sidebar can reach', function () {
 });
 
 test('a destination joins the palette on the day its route exists', function () {
+    withoutRoute('reports.index');
+
     expect(array_column(Navigation::commands(), 'label'))->not->toContain(__('common.reports'));
 
     Route::get('reports', fn () => '')->name('reports.index');

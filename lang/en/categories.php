@@ -3,13 +3,13 @@
 /*
 | The categories screen: the tree, its form, and the questions asked before
 | a category is deleted. The 'errors' group is raised by the domain layer
-| (TreeException) and is the one part of this file already in use.
+| (TreeException); what a deleted category reads once it is in the trash
+| is in the trash's own group.
 */
 
 return [
     'title' => 'Expense categories',
     'subtitle' => 'The category tree, its sub-categories, and the limits on each one.',
-    'item' => 'Category',
 
     'fields' => [
         'name_ar' => 'Arabic name',
@@ -25,7 +25,6 @@ return [
         'limit_period' => 'Limit period',
         'limit_includes_children' => 'Count sub-categories towards the limit',
         'is_active' => 'Active',
-        'sort_order' => 'Order',
     ],
 
     'hints' => [
@@ -66,7 +65,6 @@ return [
         'reorder' => 'Reorder',
         'move_up' => 'Move up',
         'move_down' => 'Move down',
-        'show_inactive' => 'Show inactive categories',
         'expand_all' => 'Expand all',
         'collapse_all' => 'Collapse all',
     ],
@@ -111,12 +109,6 @@ return [
         'recoverable' => 'Deletions can be undone from the trash.',
     ],
 
-    'trash' => [
-        'title' => 'Deleted categories',
-        'empty' => 'No deleted categories.',
-        'restored_with_branch' => 'The category and all of its sub-categories have been restored.',
-    ],
-
     'empty' => [
         'title' => 'No categories yet',
         'body' => 'Start with your first expense category — electricity, rent, advances.',
@@ -126,10 +118,8 @@ return [
     'messages' => [
         'created' => '":name" has been added.',
         'updated' => 'Changes to ":name" have been saved.',
-        'moved' => '":name" has been moved.',
         'move_undone' => 'The move has been undone.',
         'deleted' => '":name" has been deleted.',
-        'restored' => '":name" has been restored.',
     ],
 
     'errors' => [

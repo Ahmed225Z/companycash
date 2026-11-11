@@ -14,7 +14,9 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-canvas text-ink antialiased">
-    <main class="flex min-h-screen items-center justify-center bg-grid-dots p-4">
+    {{-- The same entrance the product's screens get: the first thing
+         anybody sees of this interface should be it behaving like one. --}}
+    <main data-motion="page" class="flex min-h-screen items-center justify-center bg-grid-dots p-4">
         @yield('content')
     </main>
 </body>

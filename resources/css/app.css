@@ -141,6 +141,19 @@
     --color-brand-soft: #efecff;
     --color-brand-ink: #4634bf;
 
+    /*
+    | The calendar heatmap's scale (light mode defaults).
+    | Five steps, and the first one is "nothing went out" rather than the
+    | faint end of the ramp: a quiet day is a different statement from a
+    | cheap one. The four above it are the brand ramp, so a year of
+    | spending is read in the product's own hue.
+    */
+    --color-heat-0: #eceef5;
+    --color-heat-1: #e0daff;
+    --color-heat-2: #bdb2ff;
+    --color-heat-3: #8c7cff;
+    --color-heat-4: #5844e6;
+
     /* Focus ring and the dotted grid behind headers. */
     --color-ring: #6d5bff;
     --color-grid-dot: rgb(14 16 23 / 0.08);
@@ -179,6 +192,49 @@
     --gradient-brand: linear-gradient(135deg, var(--color-brand-500), var(--color-brand-blue));
     --gradient-accent: linear-gradient(135deg, var(--color-accent-500), var(--color-brand-blue));
     --gradient-kpi: linear-gradient(160deg, rgb(109 91 255 / 0.07), rgb(59 130 246 / 0) 65%);
+
+    /*
+    | Motion (P9.1). Everything that moves on this site is timed from here:
+    | the stylesheet reads these through Tailwind's utilities, and the
+    | browser half of the motion layer reads the very same properties off
+    | <html> (`resources/js/motion/tokens.js`). Neither side keeps a copy,
+    | so a number changed in this block changes the whole site.
+    |
+    | One curve does most of the work: `entrance`, an ease-out that makes
+    | something arriving look placed rather than thrown. `exit` is flatter
+    | and used on the way out, because leaving should not be admired.
+    | `standard` is the dull one, for a hover that has to answer at once.
+    */
+    --ease-entrance: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+    --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+    /*
+    | Six durations and nothing in between: a state change nobody should
+    | notice (instant), a hover or a press (fast), something crossing the
+    | screen (base), a page or a panel arriving (slow), and the two long
+    | ones that draw rather than move — a chart drawing itself and a figure
+    | counting up.
+    */
+    --duration-instant: 120ms;
+    --duration-fast: 180ms;
+    --duration-base: 260ms;
+    --duration-slow: 420ms;
+    --duration-draw: 800ms;
+    --duration-count: 900ms;
+
+    /* The gap between one item entering and the next one after it. */
+    --stagger-row: 25ms;
+    --stagger-card: 60ms;
+
+    /*
+    | Tailwind's own defaults, pointed back at the tokens. This is the pair
+    | of lines that puts the bare `transition` utility in the markup — some
+    | fifty of them — on this block instead of the framework's 150ms, which
+    | is why no Blade file has to name a duration to be timed by it.
+    */
+    --default-transition-duration: var(--duration-fast);
+    --default-transition-timing-function: var(--ease-standard);
 }
 
 /*
@@ -213,6 +269,13 @@
     --color-brand-soft: rgb(109 91 255 / 0.16);
     --color-brand-ink: #aea3ff;
 
+    /* The heatmap climbs out of the surface rather than down into it. */
+    --color-heat-0: rgb(255 255 255 / 0.05);
+    --color-heat-1: rgb(109 91 255 / 0.3);
+    --color-heat-2: rgb(109 91 255 / 0.55);
+    --color-heat-3: rgb(109 91 255 / 0.8);
+    --color-heat-4: #aea3ff;
+
     --color-ring: #8c7cff;
     --color-grid-dot: rgb(255 255 255 / 0.07);
 
@@ -232,6 +295,24 @@
 @layer base {
     html {
         color-scheme: light;
+    }
+
+    /*
+    | Which way the line of text runs, as a number (P9.5).
+    |
+    | Logical properties mirror themselves and need nothing like this, but
+    | a transform does not: `translate: -60%` is sixty per cent towards the
+    | left in both languages, and `transform` and `opacity` are the only
+    | two properties this project is allowed to animate. So anything that
+    | has to travel along the line of the text multiplies by this and comes
+    | out pointing the right way in either language.
+    */
+    :root {
+        --flow: 1;
+    }
+
+    :root[dir='rtl'] {
+        --flow: -1;
     }
 
     /*
@@ -371,6 +452,40 @@
 }
 
 /*
+|--------------------------------------------------------------------------
+| The rhythm on a phone (P10.3)
+|--------------------------------------------------------------------------
+| Two tokens and nothing else. The gutter is 24px because a 1600px column
+| needs that much air at its edges; a 375px one needs the 24px back — it is
+| thirteen per cent of the screen, taken off every card on it. So below
+| 768px the gutter and the space between sections step down one notch, and
+| every `px-gutter`, `gap-gutter` and `py-section` in the markup follows
+| without being touched: they were written as the tokens from the start.
+|
+| Unlayered, because `@theme` writes the tokens inside `@layer theme` and a
+| rule in no layer outranks every rule in one.
+*/
+@media (width < 48rem) {
+    :root {
+        --spacing-gutter: 1rem;
+        --spacing-section: 1.5rem;
+    }
+}
+
+/*
+| And the one rule the cards cannot write as a utility: a cell that this
+| row left empty is dropped from the card. It is unlayered for the same
+| reason as the tokens above — the cell draws itself `flex` from the
+| utilities layer, and nothing inside `@layer components` can outrank
+| that. `ui/table.js` is what marks them (P10.3).
+*/
+@media (width < 48rem) {
+    [data-table-cards] td[data-empty] {
+        display: none;
+    }
+}
+
+/*
 | The shell: a pinned sidebar that collapses to icons, and a content column
 | that follows its width.
 |
@@ -382,17 +497,23 @@
 |
 | Under 768px the sidebar stops being furniture and becomes a drawer: full
 | width, off-canvas, and pushed back on screen by data-sidebar-drawer. It
-| goes off-canvas by a negative inline-start margin rather than a transform,
-| because a transform would have to know which way "away" is and a margin
-| does not.
+| goes off-canvas by a transform — the one motion in this shell the
+| compositor can carry — and it knows which way "away" is because --flow
+| tells it (P9.5).
+|
+| The collapse, on the wide side of 768px, is not a motion at all. Both
+| halves of it are layout: the sidebar's own width, and the inset that
+| holds the content column clear of it. Layout cannot be animated at sixty
+| frames a second on a page this tall, and that is measured rather than
+| assumed — a transition on those two properties dropped eight to ten
+| frames out of every collapse of the dashboard, and halved the frame rate
+| outright while the charts were listening for a resize. So the state
+| changes once, the page is laid out once, and nobody waits (D-066).
 */
 
 @layer components {
     .shell-sidebar {
         inline-size: var(--spacing-sidebar);
-        transition:
-            inline-size 240ms cubic-bezier(0.22, 1, 0.36, 1),
-            margin-inline-start 240ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     :root[data-sidebar='collapsed'] .shell-sidebar {
@@ -401,7 +522,6 @@
 
     .shell-body {
         padding-inline-start: var(--spacing-sidebar);
-        transition: padding-inline-start 240ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     :root[data-sidebar='collapsed'] .shell-body {
@@ -433,6 +553,43 @@
         display: none;
     }
 
+    /*
+    | Between 768px and 1280px the sidebar is icons, whatever the
+    | preference says (P10.3).
+    |
+    | It is arithmetic, not taste. The specification asks for two columns
+    | on a tablet; 768px minus 272px of sidebar minus the gutters leaves
+    | 433px for the grid, which is 204px a column — narrower than the
+    | phone those same widgets were drawn as cards for, and nine pixels
+    | narrower than what the dashboard can fit into. Collapsed, the same
+    | tablet has 681px and a column is 328px.
+    |
+    | So the preference is a preference where there is room for one: at
+    | 1280px and up it is remembered and the button that sets it is there.
+    | Below that the sidebar is as wide as its icons, and the way to read
+    | a destination's name is the same as everywhere else — the title on
+    | the icon, or the command palette.
+    */
+    @media (48rem <= width < 80rem) {
+        .shell-sidebar,
+        :root[data-sidebar='collapsed'] .shell-sidebar {
+            inline-size: var(--spacing-sidebar-collapsed);
+        }
+
+        .shell-body,
+        :root[data-sidebar='collapsed'] .shell-body {
+            padding-inline-start: var(--spacing-sidebar-collapsed);
+        }
+
+        .shell-label {
+            display: none;
+        }
+
+        .shell-nav-link {
+            justify-content: center;
+        }
+    }
+
     @media (width < 48rem) {
         :root[data-sidebar-drawer='open'] [data-sidebar-backdrop] {
             display: block;
@@ -440,16 +597,23 @@
 
         .shell-sidebar {
             inline-size: var(--spacing-sidebar);
-            margin-inline-start: calc(var(--spacing-sidebar) * -1);
+            translate: calc(var(--flow) * -100%);
             box-shadow: var(--shadow-xl);
+            transition: translate var(--duration-base) var(--ease-entrance);
         }
 
         :root[data-sidebar='collapsed'] .shell-sidebar {
             inline-size: var(--spacing-sidebar);
         }
 
+        /*
+        | `none` rather than `0`, which would be the same place by a
+        | different route: any transform value at all makes the panel the
+        | containing block for anything fixed inside it, and the drawer
+        | that is open is the one with something inside it to catch.
+        */
         :root[data-sidebar-drawer='open'] .shell-sidebar {
-            margin-inline-start: 0;
+            translate: none;
         }
 
         /* A drawer is full width, so the labels come back whatever the
@@ -469,12 +633,208 @@
             padding-inline-start: 0;
         }
     }
+}
 
-    /* Nothing above moves for anyone who asked for less movement. */
-    @media (prefers-reduced-motion: reduce) {
-        .shell-sidebar,
-        .shell-body {
-            transition: none;
-        }
+/*
+|--------------------------------------------------------------------------
+| Reactions (P9.4)
+|--------------------------------------------------------------------------
+| Four things that happen because somebody did something, or because the
+| server has just answered — not because a screen arrived. They are rules
+| here rather than utilities in the markup for the same reason the shell
+| is: each one is a state that two different parts of the page have to
+| agree about, and none of them belongs to a single element.
+|
+| All four read the tokens. Not one duration and not one curve is written
+| in this block.
+*/
+
+@layer components {
+    /*
+    | The pill behind the open tab. tabs.js writes two numbers on it — a
+    | width and an offset, both measured off the page — and this is the
+    | rule that turns the difference between them into a motion.
+    |
+    | `inline-size` is a layout property, and the one thing in this phase
+    | that is animated outside the compositor's two. It is affordable
+    | because the indicator is out of the flow: nothing's box depends on
+    | its box, so what the browser lays out again is one absolutely
+    | positioned element. The alternative — `scaleX` on a pill — distorts
+    | its two round ends, and leaves them distorted at rest.
+    */
+    [data-tabs-indicator][data-tabs-ready] {
+        transition:
+            translate var(--duration-fast) var(--ease-standard),
+            inline-size var(--duration-fast) var(--ease-standard);
+    }
+
+    /*
+    | Until it has been measured there is nothing to slide, and the open
+    | tab says which one it is by itself — so a browser that never runs
+    | the file, or has not run it yet, is handed a finished tabset rather
+    | than one with nothing marked.
+    */
+    [data-tabs-indicator]:not([data-tabs-ready]) {
+        opacity: 0;
+    }
+
+    [role='tablist']:not(:has([data-tabs-indicator][data-tabs-ready])) [role='tab'][aria-selected='true'] {
+        background-color: var(--color-surface-raised);
+        box-shadow: var(--shadow-xs);
+    }
+
+    /*
+    | What opens over the page brings its blur with it. The dialog itself
+    | is played by the layer (`pop`, from `ui/dialogs.js`); its backdrop
+    | is a pseudo-element, so the stylesheet is the only thing that can
+    | reach it. What fades is the whole backdrop — the dim and the blur
+    | together — rather than the blur radius itself: `opacity` is the
+    | compositor's and `backdrop-filter` is very much not (P9.5).
+    */
+    dialog[data-dialog][open]::backdrop {
+        animation: backdrop-arrive var(--duration-base) var(--ease-entrance);
+    }
+
+    /*
+    | The skeleton a table wears while Livewire is answering.
+    |
+    | In place, which is the whole point: every row keeps its height and
+    | every cell keeps its width, so what happens is the text being
+    | replaced by a bar inside the same box. A table that collapsed into
+    | a placeholder and sprang back would be the jump this phase is
+    | measured against. The bar is an `::after`, out of the flow, for the
+    | same reason.
+    |
+    | Rows of data only, and never a cell that spans the table: the quick
+    | entry at the top of the expenses table is a form being typed into,
+    | and an empty state is a sentence rather than a missing row.
+    |
+    | What hides the contents is `visibility` on the cell, which every
+    | child inherits and the bar takes back — rather than a colour, which
+    | would have had to win against whatever colour the cell was given in
+    | the markup. It cannot: a utility is in a later cascade layer than
+    | this rule, and no amount of specificity reaches across one.
+    |
+    | And it does not pulse. Livewire's own delay has already passed
+    | before any of this appears, so what is left to say is "this is the
+    | row that is being replaced" — and a pulse would be a second motion,
+    | on a curve and a duration this site does not keep, for an element
+    | whose whole job is to be ignored.
+    */
+    .table-busy [data-row] > td:not([colspan]) {
+        position: relative;
+        visibility: hidden;
+    }
+
+    .table-busy [data-row] > td:not([colspan])::after {
+        visibility: visible;
+        content: '';
+        position: absolute;
+        top: 50%;
+        inset-inline-start: calc(var(--spacing) * 4);
+        inline-size: 60%;
+        block-size: calc(var(--spacing) * 3);
+        translate: 0 -50%;
+        border-radius: var(--radius-pill);
+        background-color: var(--color-line-strong);
+    }
+
+    /* A column of figures is read from its end, so its bar starts there. */
+    .table-busy [data-row] > td[data-numeric]:not([colspan])::after {
+        inset-inline-start: auto;
+        inset-inline-end: calc(var(--spacing) * 4);
+    }
+}
+
+@keyframes backdrop-arrive {
+    from {
+        opacity: 0;
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| The bars, taken off the layout (P9.5)
+|--------------------------------------------------------------------------
+| A fill that grows is the obvious thing to write as a width, and a width
+| is the main thread laying the page out again — seven of them at once on
+| the dashboard, every time the period changes.
+|
+| So the fill is the full width of its track and it is the track that hides
+| most of it: what moves is a `translate`, which the compositor owns. A
+| value of 40% leaves the bar sixty per cent outside the track, and the
+| side it leaves by comes from --flow, so the bar still grows from the
+| start of the line when the page reads right to left.
+|
+| The markup carries a number rather than a motion — `--bar-value: 40%` —
+| and the track is already `overflow-hidden` and `rounded-pill`, so the
+| end that is cut off is cut off by the track's own corner and the end
+| that shows keeps its round shape. A `scaleX` on the same bar would have
+| flattened both of them, and left them flat at rest.
+*/
+
+@layer components {
+    .bar-fill {
+        inline-size: 100%;
+        translate: calc(var(--flow) * (var(--bar-value, 0%) - 100%));
+        transition: translate var(--duration-base) var(--ease-entrance);
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| Less movement, asked for once (P9.1, P9.5)
+|--------------------------------------------------------------------------
+| The whole site is timed from the tokens above, so there is exactly one
+| way to stop it: empty them. Every transition the markup declares, every
+| shell rule, and every animation the browser half of the layer plays
+| reads a duration from here — none of them has anywhere else to look.
+|
+| They go to a hundredth of a millisecond rather than to zero, because a
+| zero-length transition fires no `transitionend` and anything waiting for
+| one would wait forever. The eye cannot tell the difference.
+|
+| The second block is the net under everything the tokens cannot reach,
+| which is everything this project did not write: ApexCharts brings its
+| own transitions for tooltips and legends, and Tailwind's own animations
+| carry their duration inside the utility rather than in a token. Whatever
+| is still moving after the tokens are emptied, stops there.
+|
+| `::backdrop` is named on its own because it descends from nothing and
+| `*` never matches it.
+|
+| The loading spinners are the one thing deliberately left spinning, which
+| is why the net asks `:not(.animate-spin)`: a spinner is not decoration,
+| it is the only thing on screen saying the page is still working, and a
+| still one says the opposite.
+*/
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --duration-instant: 0.01ms;
+        --duration-fast: 0.01ms;
+        --duration-base: 0.01ms;
+        --duration-slow: 0.01ms;
+        --duration-draw: 0.01ms;
+        --duration-count: 0.01ms;
+        --stagger-row: 0ms;
+        --stagger-card: 0ms;
+    }
+
+    *,
+    *::before,
+    *::after,
+    ::backdrop {
+        transition-duration: var(--duration-instant) !important;
+        transition-delay: 0ms !important;
+        animation-delay: 0ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    *:not(.animate-spin),
+    *:not(.animate-spin)::before,
+    *:not(.animate-spin)::after,
+    ::backdrop {
+        animation-duration: var(--duration-instant) !important;
+        animation-iteration-count: 1 !important;
     }
 }

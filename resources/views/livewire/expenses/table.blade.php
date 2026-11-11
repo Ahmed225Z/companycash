@@ -20,12 +20,17 @@
     // Column widths and the breakpoints each one survives to, in one place
     // so the head, the body and the totals row cannot drift apart.
     $columns = [
-        'date' => 'w-32',
+        // A width is a table's business, so every one of them waits for
+        // the table to exist (P10.3). Below that the cells are lines in a
+        // card and a line is as wide as the card: the two columns a narrow
+        // table used to drop are dropped from the table only — on a phone
+        // the card carries all seven.
+        'date' => 'md:w-32',
         'description' => '',
-        'beneficiary' => 'hidden w-40 lg:table-cell',
-        'method' => 'hidden w-36 md:table-cell',
-        'amount' => 'w-36',
-        'actions' => 'w-12',
+        'beneficiary' => 'md:hidden lg:table-cell lg:w-40',
+        'method' => 'md:w-36',
+        'amount' => 'md:w-36',
+        'actions' => 'md:w-12',
     ];
 @endphp
 
@@ -121,6 +126,9 @@
                 <x-ui.button size="sm" icon="plus" wire:click="$dispatch('expense-create')">
                     {{ __('expenses.actions.add') }}
                 </x-ui.button>
+
+                {{-- Carries the filters above it, not the whole table. --}}
+                <x-export-menu />
 
                 @if ($filtering)
                     <x-ui.button size="sm" variant="ghost" icon="x" wire:click="clearFilters">
@@ -305,7 +313,7 @@
 
         @if ($rows->total() > 0)
             <x-slot:foot>
-                <tr>
+                <tr class="block p-3 md:table-row md:p-0">
                     <x-ui.table.cell colspan="5" class="font-medium">
                         {{ __('expenses.table.matching', ['count' => Format::number($rows->total())]) }}
                     </x-ui.table.cell>

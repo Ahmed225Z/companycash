@@ -293,23 +293,58 @@ class PatternAnalytics
                 ->ordered()
                 ->get();
 
+            if ($categories->isEmpty()) {
+                return new SubscriptionsDigest(
+                    rows: collect(),
+                    monthlyTotal: Money::ZERO,
+                    projectedAnnual: Money::ZERO,
+                );
+            }
+
+            $ids = $categories->map(fn (ExpenseCategory $category) => $category->getKey())->all();
+
+            /*
+             * Three queries for the whole card rather than four per row.
+             *
+             * Written out as a loop this read what it was: for each
+             * subscription, does it have children, what did it spend,
+             * how many payments were there, and when was the last one --
+             * four questions per category, each one its own query. Twelve
+             * subscriptions was forty-nine queries, and the figure that
+             * came back was the same one the database can produce for
+             * every category in a single grouped pass (D-070).
+             */
+            $parents = ExpenseCategory::query()
+                ->whereIn('parent_id', $ids)
+                ->distinct()
+                ->pluck('parent_id')
+                ->all();
+
+            $totals = Expense::query()
+                ->whereIn('expense_category_id', $ids)
+                ->between($range->start, $range->end)
+                ->selectRaw('expense_category_id, SUM(amount) as total, COUNT(*) as payments, MAX(spent_at) as last_spent_at')
+                ->groupBy('expense_category_id')
+                ->get()
+                ->keyBy('expense_category_id');
+
             $rows = collect();
 
             foreach ($categories as $category) {
                 // Only the leaves actually carry the payments; a parent
                 // would double what its children already report.
-                if ($category->children()->exists()) {
+                if (in_array($category->getKey(), $parents, true)) {
                     continue;
                 }
 
-                $total = $this->calculator->own($category, $range->start, $range->end);
+                $row = $totals->get($category->getKey());
+                $total = Money::of($row->total ?? 0);
 
                 if (! Money::isPositive($total)) {
                     continue;
                 }
 
                 $monthly = Money::divide($total, $months);
-                $payments = Expense::query()->forCategory($category)->between($range->start, $range->end);
 
                 $rows->push(new SubscriptionRow(
                     categoryId: $category->getKey(),
@@ -317,8 +352,8 @@ class PatternAnalytics
                     color: $category->color,
                     monthlyAverage: $monthly,
                     projectedAnnual: Money::multiply($monthly, 12),
-                    payments: $payments->count(),
-                    lastPaidAt: $payments->max('spent_at'),
+                    payments: (int) $row->payments,
+                    lastPaidAt: $row->last_spent_at,
                 ));
             }
 

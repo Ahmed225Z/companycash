@@ -13,6 +13,8 @@
 | covers the page it was opened from.
 */
 
+import { play } from '../motion/animate';
+
 const STORAGE_KEY = 'sidebar';
 
 const root = document.documentElement;
@@ -37,6 +39,26 @@ function announce() {
     }));
 }
 
+/*
+| Opening the sidebar back up, as a motion.
+|
+| The width itself is not one. A column changing width is layout, and
+| layout cannot be animated at sixty frames a second on a page the size of
+| the dashboard — measured, not assumed (D-066) — so the collapse happens
+| at once and the page is laid out once.
+|
+| What can be a motion is the thing the wide sidebar has that the narrow
+| one does not: the labels. They fade in on `opacity`, which the compositor
+| owns, so opening still reads as something arriving rather than a snap —
+| and it arrives into a width that has already settled. Collapsing gets
+| nothing, because what would be animated is on its way to `display: none`.
+*/
+function labels() {
+    if (! collapsed()) {
+        play('fade', document.querySelectorAll('.shell-label'));
+    }
+}
+
 /** Collapse the sidebar to icons, or open it back up. */
 export function collapse(next = !collapsed()) {
     root.dataset.sidebar = next ? 'collapsed' : 'expanded';
@@ -48,6 +70,7 @@ export function collapse(next = !collapsed()) {
     }
 
     announce();
+    labels();
 }
 
 function drawerOpen() {

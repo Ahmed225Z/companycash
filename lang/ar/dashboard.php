@@ -12,7 +12,6 @@ return [
 
     'range' => [
         'label' => 'الفترة',
-        'custom' => 'مدة مخصصة',
         'applied' => 'من :from إلى :to',
         'against' => 'مقارنة بالفترة من :from إلى :to',
         'open' => 'مفتوح',
@@ -27,57 +26,58 @@ return [
         'total' => 'إجمالي المصروفات',
     ],
 
-    'mode' => [
-        'label' => 'طريقة الحساب',
-        'rollup' => 'مع البنود الفرعية',
-        'own' => 'البند نفسه فقط',
-    ],
-
     'kpi' => [
         'today' => 'مصروف اليوم',
         'month' => 'مصروف الشهر',
         'year' => 'مصروف السنة',
         'projection' => 'التوقع لنهاية الشهر',
         'vs_yesterday' => 'مقارنة بأمس',
-        'vs_last_week' => 'مقارنة بالأسبوع الماضي',
         'vs_last_month' => 'مقارنة بالشهر الماضي',
         'vs_last_year' => 'مقارنة بالسنة الماضية',
-        'projection_hint' => 'المتوسط اليومي × أيام الشهر.',
     ],
 
     'change' => [
-        'up' => 'زيادة :percent%',
-        'down' => 'نقصان :percent%',
-        'flat' => 'بدون تغيير',
         'no_baseline' => 'لا توجد فترة سابقة للمقارنة',
     ],
 
     'metrics' => [
-        'daily_average' => 'المتوسط اليومي',
         'monthly_average' => 'المتوسط الشهري',
-        'average_transaction' => 'متوسط العملية',
         'operations' => 'عدد العمليات',
-        'burn_rate' => 'معدل الحرق اليومي',
-        'days_remaining' => 'أيام متبقية في الشهر',
-        'remaining_budget' => 'المتاح من الحد الشهري العام',
-        'peak_day' => 'أعلى يوم إنفاق',
-        'all_time' => 'الإجمالي منذ البداية',
     ],
 
     'charts' => [
         'trend' => 'تطوّر الإنفاق',
-        'trend_30_days' => 'آخر 30 يوماً',
-        'trend_6_months' => 'آخر 6 شهور',
-        'trend_12_months' => 'آخر 12 شهراً',
+        'span' => 'المدى المعروض',
+        'span_hint' => 'مفيش مصروفات في المدى ده ولا في اللي قبله.',
+        'series_current' => 'الإنفاق',
+        'series_previous' => 'المدى السابق',
+        'against_span' => 'مقارنة بالمدى من :from إلى :to',
         'distribution' => 'توزيع البنود الرئيسية',
+        'other' => 'باقي البنود',
         'top_categories' => 'أعلى 5 بنود عبر آخر 6 شهور',
+        'stack_hint' => 'كل عمود هو الشهر، وكل شريحة بند من بنوده.',
+        'direct' => 'على البند نفسه',
         'categories_ranked' => 'ترتيب البنود حسب الإنفاق',
+        'drill_in' => 'عرض البنود الفرعية',
+        'level_total' => 'إجمالي هذا المستوى',
+        'payments' => '{0} لا عمليات|{1} عملية واحدة|[2,*] :count عمليات',
         'heatmap' => 'خريطة الإنفاق اليومي',
         'payment_methods' => 'توزيع طرق الدفع',
         'weekdays' => 'الإنفاق على أيام الأسبوع',
-        'cumulative' => 'النمو التراكمي خلال الشهر',
-        'compare' => 'مقارنة البنود',
         'breakdown' => 'تفصيل البند وبنوده الفرعية',
+    ],
+
+    /*
+    | The calendar heatmap, and the weekday totals read off the same grid.
+    */
+    'heatmap' => [
+        'span' => 'آخر 12 شهراً، تنتهي في :date',
+        'reading' => 'خريطة الإنفاق اليومي من :from إلى :to',
+        'day' => ':weekday :date · :value',
+        'quiet' => ':weekday :date · لا مصروف',
+        'peak' => 'أعلى يوم إنفاق: :date · :value',
+        'less' => 'أقل',
+        'more' => 'أكثر',
     ],
 
     'sections' => [
@@ -88,10 +88,33 @@ return [
         'beneficiaries' => 'أعلى المستفيدين',
         'subscriptions' => 'الاشتراكات المتكرّرة',
         'subscriptions_yearly' => 'الإجمالي السنوي المتوقع',
-        'bottom_categories' => 'أقل 5 بنود',
+    ],
+    'movers' => [
+        'moved' => 'من :previous إلى :current',
+        'new' => 'جديد',
+    ],
+
+    /*
+    | The last row of the dashboard: the ledger itself, who the money went
+    | to, and what gets paid again next month.
+    */
+    'latest' => [
+        'subtitle' => 'آخر :count مصروفات، أحدثها أولاً.',
+        'all' => 'كل المصروفات',
+    ],
+
+    'beneficiaries' => [
+        'last' => 'آخر عملية :date',
+        'never' => 'لا عمليات',
+    ],
+
+    'subscriptions' => [
+        'subtitle' => 'المتوسط الشهري عبر آخر :count شهور.',
+        'monthly_total' => 'الإجمالي الشهري',
     ],
 
     'empty' => [
+        'no_beneficiaries' => 'لا مستفيدين في هذه الفترة.',
         'no_data' => 'لا توجد مصروفات في هذه الفترة.',
         'no_movers' => 'لا توجد تغيّرات تُذكر مقارنة بالشهر الماضي.',
         'no_subscriptions' => 'لا توجد اشتراكات مسجّلة.',

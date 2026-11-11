@@ -68,6 +68,24 @@ class DemoExpenseSeeder extends Seeder
         $today = today();
         $rows = [];
 
+        /*
+         * Which months each category has already been seeded for.
+         *
+         * The history is written relative to "today", so a database seeded
+         * last month is a database that stops last month — and running the
+         * seeder again to catch up used to write all eighteen months a
+         * second time. Now a month a category already has spending in is
+         * left exactly as it is, and only the months since the last run are
+         * filled in. On an empty database this reads nothing and nothing
+         * changes.
+         */
+        $seeded = DB::table('expenses')
+            ->selectRaw('expense_category_id, substr(spent_at, 1, 7) as month')
+            ->distinct()
+            ->get()
+            ->map(fn ($row) => $row->expense_category_id.'@'.$row->month)
+            ->flip();
+
         foreach (ExpenseCategorySeeder::profiles() as $slug => $profile) {
             $category = $leaves->get($slug);
 
@@ -80,14 +98,37 @@ class DemoExpenseSeeder extends Seeder
             for ($monthsAgo = self::MONTHS - 1; $monthsAgo >= 0; $monthsAgo--) {
                 $month = $today->copy()->startOfMonth()->subMonths($monthsAgo);
 
+                if ($seeded->has($category->id.'@'.$month->format('Y-m'))) {
+                    continue;
+                }
+
                 // Nothing is dated in the future: the current month stops today.
-                $lastDay = $month->isSameMonth($today)
+                $running = $month->isSameMonth($today);
+                $lastDay = $running
                     ? $today->day
                     : $month->copy()->endOfMonth()->day;
 
-                foreach ($this->split(random_int($min, $max), $perMonth) as $index => $amount) {
-                    $isRecurringBill = $perMonth === 1 && $min === $max;
+                $isRecurringBill = $perMonth === 1 && $min === $max;
 
+                /*
+                 * A month that is still running has only been spent for as
+                 * many days as have passed, so that is what it gets: ten
+                 * days of a budget on the tenth. Otherwise a month seeded
+                 * on its tenth day carries a whole month of spending in a
+                 * third of the time, and every figure that reads a rate off
+                 * it — the pace, the projection, the comparison with last
+                 * month — reads three times what the company spends. A bill
+                 * is not divisible that way and is left alone: rent on the
+                 * fifth is rent.
+                 */
+                $budget = random_int($min, $max);
+
+                if ($running && ! $isRecurringBill) {
+                    $elapsed = $lastDay / $month->copy()->endOfMonth()->day;
+                    $budget = (int) max($perMonth * 50, round($budget * $elapsed));
+                }
+
+                foreach ($this->split($budget, $perMonth) as $index => $amount) {
                     $day = $isRecurringBill
                         ? min(5, $lastDay)
                         : random_int(1, max(1, $lastDay));

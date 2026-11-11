@@ -12,7 +12,6 @@ use App\Domain\Expenses\Services\AnalyticsService;
 use App\Livewire\Trash\Bin;
 use App\Models\User;
 use App\Support\Format;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -71,7 +70,7 @@ test('a deleted expense leaves every figure, and comes back to all of them', fun
     expect($month())->toBe([1200.0, 1]);
 
     app(DeleteExpense::class)->handle($expense);
-    Cache::flush();
+    flushCaches();
 
     expect($month())->toBe([0.0, 0])
         ->and(Expense::count())->toBe(0)
@@ -81,7 +80,7 @@ test('a deleted expense leaves every figure, and comes back to all of them', fun
         ->assertSee(money(1200))
         ->call('restore', $expense->id);
 
-    Cache::flush();
+    flushCaches();
 
     expect($month())->toBe([1200.0, 1])
         ->and(Expense::count())->toBe(1)
@@ -279,7 +278,7 @@ test('the trash costs the same number of queries however much it holds', functio
     | once per row.
     */
     $measure = function (string $tab): int {
-        Cache::flush();
+        flushCaches();
 
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();

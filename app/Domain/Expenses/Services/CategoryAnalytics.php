@@ -3,17 +3,22 @@
 namespace App\Domain\Expenses\Services;
 
 use App\Domain\Expenses\DTOs\BeneficiaryTotal;
+use App\Domain\Expenses\DTOs\CategoryBand;
 use App\Domain\Expenses\DTOs\CategoryLimitRow;
 use App\Domain\Expenses\DTOs\CategoryMovement;
+use App\Domain\Expenses\DTOs\CategoryStack;
 use App\Domain\Expenses\DTOs\CategoryTotal;
 use App\Domain\Expenses\DTOs\DateRange;
 use App\Domain\Expenses\DTOs\LimitDigest;
 use App\Domain\Expenses\DTOs\LimitReport;
 use App\Domain\Expenses\DTOs\MoversDigest;
 use App\Domain\Expenses\DTOs\Series;
+use App\Domain\Expenses\DTOs\SeriesPoint;
 use App\Domain\Expenses\Enums\LimitStatus;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Support\AnalyticsCache;
+use App\Support\Memo;
 use App\Support\Money;
 use DateTimeInterface;
 use Illuminate\Support\Collection;
@@ -27,6 +32,12 @@ use Illuminate\Support\Collection;
  */
 class CategoryAnalytics
 {
+    /**
+     * Bands on a stacked chart before the rest of the level is gathered
+     * behind them — the five the specification names.
+     */
+    public const BANDS = 5;
+
     public function __construct(
         private readonly ExpenseCalculator $calculator,
         private readonly LimitChecker $limits,
@@ -241,6 +252,95 @@ class CategoryAnalytics
     }
 
     /**
+     * One level of the tree as a stack: a band per category, month by
+     * month, biggest band first.
+     *
+     * Without a parent the level is the top one, which is the chart the
+     * dashboard opens on. With a parent it is that category's children —
+     * Advances split into Ahmed, Hossam and the rest — and the money filed
+     * on the parent itself becomes a band of its own, so the columns still
+     * add up to what the parent spent rather than to what its children did.
+     *
+     * The level's tail is gathered into one band the way the ring gathers
+     * its own (D-041): five bands and "everything else" is a reading, and
+     * twenty bands in five repeating colours is not.
+     *
+     * The whole thing is three queries whatever the level or the span: the
+     * categories at this level, and the two rollupByMonth() makes.
+     */
+    public function stack(
+        DateRange $range,
+        ?ExpenseCategory $parent = null,
+        int $limit = self::BANDS,
+    ): CategoryStack {
+        // A stack is drawn over named months, and "all time" names none.
+        // Its callers anchor a window on the chosen period instead.
+        if ($range->isUnbounded()) {
+            return CategoryStack::of([], []);
+        }
+
+        $key = 'categories.stack.'.$range->key().'.'.($parent?->getKey() ?? 'roots').'.'.$limit;
+
+        return $this->analytics->remember($key, function () use ($range, $parent, $limit) {
+            $months = $this->months($range);
+            $monthly = $this->calculator->rollupByMonth($range->start, $range->end);
+
+            $children = $parent === null
+                ? ExpenseCategory::query()->roots()->ordered()->get()
+                : $parent->children()->ordered()->get();
+
+            // Ranked over the whole window rather than over its last
+            // column: the order of the bands is the order the legend is
+            // read in, and it should not change as a month goes by.
+            $ranked = $children
+                ->map(fn (ExpenseCategory $category) => [
+                    'category' => $category,
+                    'series' => $this->band($monthly, $months, [$category->getKey()]),
+                ])
+                ->filter(fn (array $row) => Money::isPositive($row['series']->total))
+                ->sortByDesc(fn (array $row) => (float) $row['series']->total)
+                ->values();
+
+            $bands = $ranked
+                ->take($limit)
+                ->map(fn (array $row) => new CategoryBand(
+                    categoryId: $row['category']->getKey(),
+                    name: $row['category']->name,
+                    series: $row['series'],
+                ))
+                ->all();
+
+            $rest = $ranked->slice($limit);
+
+            if ($rest->isNotEmpty()) {
+                $bands[] = new CategoryBand(
+                    categoryId: null,
+                    name: __('dashboard.charts.other'),
+                    series: $this->band(
+                        $monthly,
+                        $months,
+                        $rest->map(fn (array $row) => $row['category']->getKey())->all(),
+                    ),
+                );
+            }
+
+            if ($parent !== null) {
+                $own = $this->ownBand($monthly, $months, $parent, $children);
+
+                if (Money::isPositive($own->total)) {
+                    $bands[] = new CategoryBand(
+                        categoryId: null,
+                        name: __('dashboard.charts.direct'),
+                        series: $own,
+                    );
+                }
+            }
+
+            return CategoryStack::of(array_column($months, 'label'), $bands);
+        });
+    }
+
+    /**
      * Who the money went to, most first.
      *
      * @return Collection<int, BeneficiaryTotal>
@@ -311,6 +411,82 @@ class CategoryAnalytics
     }
 
     /**
+     * The columns of a stack: every month the window touches, in order.
+     *
+     * @return list<array{key: string, label: string}>
+     */
+    private function months(DateRange $range): array
+    {
+        $months = [];
+
+        for ($month = $range->start->copy()->startOfMonth(); $month->lte($range->end); $month->addMonthNoOverflow()) {
+            $months[] = [
+                'key' => $month->format('Y-m'),
+                'label' => $month->translatedFormat('M Y'),
+            ];
+        }
+
+        return $months;
+    }
+
+    /**
+     * One band: what these categories spent together, month by month.
+     *
+     * Several ids only ever means siblings — the gathered tail of a level —
+     * so their rollups are added rather than counted twice.
+     *
+     * @param  array<string, array<int, string>>  $monthly
+     * @param  list<array{key: string, label: string}>  $months
+     * @param  list<int>  $ids
+     */
+    private function band(array $monthly, array $months, array $ids): Series
+    {
+        return Series::of(array_map(
+            fn (array $month) => new SeriesPoint(
+                key: $month['key'],
+                label: $month['label'],
+                value: Money::sum(array_map(
+                    fn (int $id) => $monthly[$month['key']][$id] ?? Money::ZERO,
+                    $ids,
+                )),
+            ),
+            $months,
+        ));
+    }
+
+    /**
+     * What is filed on a category itself rather than on any of its
+     * children: its rollup less its children's.
+     *
+     * Read this way rather than with a query of its own, because it has to
+     * be the same arithmetic the rest of the stack is made of — anything
+     * else and the bands would stop adding up to the parent's total.
+     *
+     * @param  array<string, array<int, string>>  $monthly
+     * @param  list<array{key: string, label: string}>  $months
+     * @param  Collection<int, ExpenseCategory>  $children
+     */
+    private function ownBand(array $monthly, array $months, ExpenseCategory $parent, Collection $children): Series
+    {
+        $rollup = $this->band($monthly, $months, [$parent->getKey()]);
+        $beneath = $this->band(
+            $monthly,
+            $months,
+            $children->map(fn (ExpenseCategory $child) => $child->getKey())->all(),
+        );
+
+        return Series::of(array_map(
+            fn (SeriesPoint $point, SeriesPoint $under) => new SeriesPoint(
+                key: $point->key,
+                label: $point->label,
+                value: Money::subtract($point->value, $under->value),
+            ),
+            $rollup->points,
+            $beneath->points,
+        ));
+    }
+
+    /**
      * Counts per category, folded up the tree the same way the totals are.
      *
      * @param  Collection<int, ExpenseCategory>  $categories
@@ -358,6 +534,12 @@ class CategoryAnalytics
      */
     private function categories(): Collection
     {
-        return ExpenseCategory::query()->ordered()->get();
+        // Read once per request: nine of the answers in this class walk
+        // the same ordered list of categories to build different rows out
+        // of it (D-070).
+        return Memo::once(
+            AnalyticsCache::key('categories.ordered'),
+            fn () => ExpenseCategory::query()->ordered()->get(),
+        );
     }
 }

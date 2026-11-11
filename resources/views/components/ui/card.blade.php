@@ -19,15 +19,19 @@
     'bg-kpi-sheen' => $sheen,
 ]) }}>
     @if ($hasHeader)
-        <div class="flex items-start justify-between gap-4 border-b border-line px-card py-4">
-            <div class="flex items-start gap-3">
+        {{-- It wraps because a card is not always as wide as a screen: at
+             768px half the dashboard's widgets are half a column, and a
+             title with a group of chips beside it has to go somewhere
+             when the two of them no longer fit on one line (P10.3). --}}
+        <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 border-b border-line px-card py-4">
+            <div class="flex min-w-0 items-start gap-3">
                 @if ($icon)
                     <span class="mt-0.5 flex size-9 items-center justify-center rounded-control bg-brand-soft text-brand-ink">
                         <x-ui.icon :name="$icon" :size="18" />
                     </span>
                 @endif
 
-                <div>
+                <div class="min-w-0">
                     @if (filled($title))
                         <h2 class="text-h4">{{ $title }}</h2>
                     @endif
@@ -39,7 +43,7 @@
             </div>
 
             @isset($actions)
-                <div class="flex shrink-0 items-center gap-2">{{ $actions }}</div>
+                <div class="flex min-w-0 max-w-full shrink-0 items-center gap-2">{{ $actions }}</div>
             @endisset
         </div>
     @endif

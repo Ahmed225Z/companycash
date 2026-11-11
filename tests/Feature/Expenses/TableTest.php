@@ -6,7 +6,6 @@ use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Livewire\Expenses\Table;
 use App\Models\User;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
@@ -304,7 +303,7 @@ test('the table costs the same number of queries however many expenses it holds'
     | whether the table holds thirty expenses or a thousand.
     */
     $measure = function (): int {
-        Cache::flush();
+        flushCaches();
 
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();

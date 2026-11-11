@@ -5,10 +5,26 @@
 | sends Escape to the dialog, returns focus to whatever opened it, and puts
 | it in the top layer. So this file only has to decide what opens and what
 | closes — nothing here re-implements any of that.
+|
+| What opens over the page arrives as `pop` (P9.4), which is the one line
+| of motion in this file: the preset says what that looks like and the
+| tokens say how long it takes, as everywhere else. Its backdrop is not an
+| element, so nothing here can reach it — the stylesheet fades it in over
+| the same token, and the two are one motion because they are one number.
 */
 
+import { play } from '../motion/animate';
+
 export function open(name) {
-    document.getElementById(`dialog-${name}`)?.showModal();
+    const dialog = document.getElementById(`dialog-${name}`);
+
+    if (! dialog) {
+        return;
+    }
+
+    dialog.showModal();
+
+    play('pop', dialog);
 }
 
 export function close(name) {

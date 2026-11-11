@@ -38,6 +38,9 @@ return [
         'global_monthly_max' => 'Leave empty if there is no ceiling on company spending as a whole.',
         'warn_threshold_percent' => 'Reaching this share of a maximum raises the "approaching the limit" warning.',
         'fiscal_year_start_month' => 'Used by the yearly reports.',
+        // The formats and the size are read from the code, so neither
+        // the names nor the number is written here.
+        'logo_file' => ':formats — :size MB at most.',
     ],
 
     'options' => [
@@ -57,6 +60,8 @@ return [
 
     'account' => [
         'title' => 'My account',
+        // Kept, and deliberately unread: the appearance is a system setting,
+        // not a preference each account carries (D-068).
         'theme' => 'Preferred appearance',
         'language' => 'Preferred language',
     ],

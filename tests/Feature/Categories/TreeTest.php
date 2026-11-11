@@ -6,7 +6,6 @@ use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Livewire\Categories\Tree;
 use App\Models\User;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
@@ -228,7 +227,7 @@ test('the tree costs the same number of queries however many categories it holds
     | before each count so both runs are cold.
     */
     $measure = function (): int {
-        Cache::flush();
+        flushCaches();
 
         DB::connection()->flushQueryLog();
         DB::connection()->enableQueryLog();

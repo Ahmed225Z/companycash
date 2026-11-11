@@ -15,6 +15,9 @@ use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\AnalyticsService;
 use App\Domain\Expenses\Services\CategoryTreeService;
 use App\Domain\Expenses\Services\LimitChecker;
+use App\Exports\SheetBuilder;
+use App\Exports\Sheets\CategoriesSheet;
+use App\Livewire\Concerns\ExportsData;
 use App\Support\Money;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -51,6 +54,8 @@ use Livewire\Component;
  */
 class Tree extends Component
 {
+    use ExportsData;
+
     public const ACTIVITY_ALL = 'all';
 
     public const ACTIVITY_ACTIVE = 'active';
@@ -519,6 +524,30 @@ class Tree extends Component
                 ->mapWithKeys(fn (DatePreset $preset) => [$preset->value => $preset->label()])
                 ->all(),
         ]);
+    }
+
+    /**
+     * The tree as a file, narrowed the way the screen is.
+     *
+     * Which categories the filters allow is decided in PHP against the
+     * whole tree rather than in SQL — the limit-state filter is a reading
+     * of every category's spending, not a column — so the ids are worked
+     * out here and the sheet writes those rows. An unfiltered screen
+     * hands over nothing, which means the whole tree.
+     */
+    protected function exportBuilder(): SheetBuilder
+    {
+        if (! $this->filtering()) {
+            return new CategoriesSheet($this->range(), $this->rollup);
+        }
+
+        $categories = app(CategoryTreeService::class)->flat();
+
+        return new CategoriesSheet(
+            $this->range(),
+            $this->rollup,
+            $this->matching($categories, app(LimitChecker::class)->checkAll()),
+        );
     }
 
     private function preset(): DatePreset

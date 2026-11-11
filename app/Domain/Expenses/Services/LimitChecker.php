@@ -8,6 +8,8 @@ use App\Domain\Expenses\Enums\LimitStatus;
 use App\Domain\Expenses\Exceptions\LimitException;
 use App\Domain\Expenses\Models\CategoryLimitOverride;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Support\AnalyticsCache;
+use App\Support\Memo;
 use App\Support\Money;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
@@ -59,6 +61,24 @@ class LimitChecker
     {
         $on = $this->day($on);
 
+        /*
+         * Three places on a page ask this: the banner over the screen,
+         * the bell in the topbar, and whichever card is ranking
+         * categories by how close they are to their ceiling. It is the
+         * same question with the same answer, so it is read once per
+         * request (D-070).
+         */
+        return Memo::once(
+            AnalyticsCache::key('limits.check-all.'.$on->toDateString()),
+            fn () => $this->readAll($on),
+        );
+    }
+
+    /**
+     * @return Collection<int, LimitReport>
+     */
+    private function readAll(Carbon $on): Collection
+    {
         $categories = ExpenseCategory::query()
             ->where(fn ($query) => $query->whereNotNull('min_limit')->orWhereNotNull('max_limit'))
             ->get();

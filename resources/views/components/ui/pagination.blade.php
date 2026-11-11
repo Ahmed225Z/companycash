@@ -38,7 +38,9 @@
             ]) }}
         </p>
 
-        <div class="flex items-center gap-1">
+        {{-- Ten page numbers are 400px of controls, which is wider than a
+             phone: they wrap rather than push the page sideways (P10.3). --}}
+        <div class="flex flex-wrap items-center gap-1">
             @if ($wire)
                 <button type="button"
                         wire:click="previousPage"

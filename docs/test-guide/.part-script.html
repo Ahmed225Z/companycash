@@ -1,0 +1,538 @@
+<script>
+(function(){
+  "use strict";
+
+  /* ================= إعدادات ================= */
+  var API   = "api/save.php";       // ملف الحفظ على السيرفر (نفس الدومين)
+  var RKEY  = "ccash_qa_v1";       // كاش النتائج على الجهاز
+  var TKEY  = "ccash_qa_tester";   // كود/اسم المختبر
+  var THKEY = "ccash_qa_theme";
+
+  /* ================= الحالة ================= */
+  var store    = {};     // id -> "p" | "f" | "s"
+  var pending  = {};     // تعديلات لسه متبعتتش للسيرفر (null = حذف)
+  var tester   = "";
+  var total    = 0;
+  var online   = null;   // null = مش معروف | true | false
+  var tmr = null, inflight = false, backoff = 2000;
+  var cells = null;
+
+  var LABEL = { p:"نجح", f:"فشل", s:"متخطّية" };
+
+  /* ================= أدوات ================= */
+  function has(o,k){ return Object.prototype.hasOwnProperty.call(o,k); }
+  function keysOf(o){ var a=[],k; for(k in o){ if(has(o,k)) a.push(k); } return a; }
+  function isEmpty(o){ return keysOf(o).length === 0; }
+  function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function el(id){ return document.getElementById(id); }
+
+  function canSync(){
+    return location.protocol !== "file:" && typeof window.fetch === "function";
+  }
+
+  function device(){
+    var ua = navigator.userAgent || "";
+    var os = /iPhone|iPad|iPod/i.test(ua) ? "iOS"
+           : /Android/i.test(ua)          ? "Android"
+           : /Windows/i.test(ua)          ? "Windows"
+           : /Mac OS/i.test(ua)           ? "Mac" : "";
+    var br = /Edg\//.test(ua)     ? "Edge"
+           : /OPR\//.test(ua)     ? "Opera"
+           : /Chrome\//.test(ua)  ? "Chrome"
+           : /Firefox\//.test(ua) ? "Firefox"
+           : /Safari\//.test(ua)  ? "Safari" : "";
+    return (os + " " + br).replace(/\s+/g," ").trim();
+  }
+
+  /* ================= كود المختبر ================= */
+  function cleanName(v){
+    return String(v == null ? "" : v).replace(/[^؀-ۿA-Za-z0-9_\-. ]/g,"")
+                                     .replace(/\s+/g," ").trim().slice(0,40);
+  }
+
+  function testerFromUrl(){
+    var m = /[?&](?:t|tester)=([^&#]*)/.exec(location.search)
+         || /[#&](?:t|tester)=([^&#]*)/.exec(location.hash);
+    if(!m || !m[1]) return "";
+    var raw = m[1].replace(/\+/g," ");
+    try{ raw = decodeURIComponent(raw); }catch(e){}
+    return cleanName(raw);
+  }
+
+  /* ================= الكاش المحلي ================= */
+  function cacheKey(){ return RKEY + "::" + (tester || "_local"); }
+
+  function readCache(){
+    var raw = ls(cacheKey());
+    if(!raw) raw = ls(RKEY + "::_local");   // جلسة قديمة قبل وجود كود
+    if(!raw) raw = ls(RKEY);                // الإصدار الأقدم من الدليل
+    if(!raw) return;
+    try{
+      var d = JSON.parse(raw);
+      if(!d || typeof d !== "object") return;
+      if(d.r && typeof d.r === "object"){
+        store   = d.r;
+        pending = (d.p && typeof d.p === "object") ? d.p : {};
+      }else{
+        store = d;        // الشكل القديم: خريطة النتائج نفسها
+        pending = {};
+      }
+    }catch(e){}
+  }
+
+  function writeCache(){
+    lsSet(cacheKey(), JSON.stringify({ r:store, p:pending, t:tester, at:Date.now() }));
+  }
+
+  /* ================= الرسم ================= */
+  function paintRow(td, val){
+    var tr = td.parentElement;
+    tr.classList.remove("r-p","r-f");
+    if(val === "p") tr.classList.add("r-p");
+    if(val === "f") tr.classList.add("r-f");
+    var btns = td.querySelectorAll("button");
+    for(var i=0;i<btns.length;i++){
+      btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-v") === val ? "true" : "false");
+    }
+  }
+
+  function cellList(){
+    if(!cells) cells = document.querySelectorAll("td.st[data-id]");
+    return cells;
+  }
+
+  function repaintAll(){
+    var c = cellList();
+    for(var i=0;i<c.length;i++) paintRow(c[i], store[c[i].getAttribute("data-id")]);
+    progress();
+  }
+
+  function progress(){
+    var c = cellList(), done = 0, pass = 0, fail = 0;
+    for(var i=0;i<c.length;i++){
+      var v = store[c[i].getAttribute("data-id")];
+      if(v){ done++; if(v==="p") pass++; if(v==="f") fail++; }
+    }
+    var pc = el("pcount"), pb = el("pbar");
+    if(pc) pc.textContent = done + " / " + c.length + (fail ? "  ✕" + fail : "") + (pass ? "  ✓" + pass : "");
+    if(pb) pb.style.width = c.length ? ((done/c.length)*100).toFixed(1) + "%" : "0%";
+  }
+
+  function build(){
+    var tables = document.querySelectorAll("table.tc");
+    for(var t=0;t<tables.length;t++){
+      var tc = tables[t].getAttribute("data-tc") || ("T" + t);
+      var tds = tables[t].querySelectorAll("td.st");
+      for(var c=0;c<tds.length;c++){
+        var td = tds[c];
+        var id = tc + "-" + (c+1);
+        td.setAttribute("data-id", id);
+        var g = document.createElement("div");
+        g.className = "stg";
+        g.setAttribute("role","group");
+        g.setAttribute("aria-label","حالة الخطوة " + id);
+        var vals = ["p","f","s"], glyph = {p:"✓", f:"✕", s:"–"};
+        for(var k=0;k<vals.length;k++){
+          var b = document.createElement("button");
+          b.type = "button";
+          b.setAttribute("data-v", vals[k]);
+          b.setAttribute("aria-pressed","false");
+          b.title = LABEL[vals[k]];
+          b.setAttribute("aria-label", LABEL[vals[k]] + " — " + id);
+          b.textContent = glyph[vals[k]];
+          g.appendChild(b);
+        }
+        td.appendChild(g);
+      }
+    }
+    cells = null;
+    total = cellList().length;
+    repaintAll();
+  }
+
+  /* ================= مؤشّر الحفظ ================= */
+  function setOnline(v){ online = v; status(); }
+
+  function status(force){
+    var p = el("btn-sync");
+    if(!p) return;
+    var s = force;
+    if(!s){
+      if(!canSync())            s = "off";
+      else if(online === false) s = "off";
+      else if(inflight || !isEmpty(pending)) s = "wait";
+      else if(online === true)  s = "ok";
+      else                      s = "wait";
+    }
+    if(!tester) s = "name";
+
+    p.setAttribute("data-s", s === "name" ? "off" : s);
+    p.textContent = s === "ok"   ? "✓ محفوظ على السيرفر"
+                  : s === "name" ? "اكتب اسمك"
+                  : s === "wait" ? "… جاري الحفظ"
+                  :                "⚠ محفوظ على الجهاز فقط";
+    p.title = s === "ok"   ? "النتائج متخزّنة على السيرفر باسم: " + tester
+            : s === "name" ? "اضغط هنا واكتب اسمك عشان النتائج تتحفظ على السيرفر"
+            : s === "wait" ? "لسه بيحفظ…"
+            : "مش قادر يوصل للسيرفر — النتائج على الجهاز بس. نزّل نسخة احتياطية من هنا.";
+    var h = el("sync-hint");
+    if(h){
+      h.textContent = s === "name"
+        ? "لسه مفيش اسم. اكتب اسمك فوق عشان النتائج تتحفظ على السيرفر وترجعلك من أي جهاز."
+        : s === "off"
+        ? "تحذير: الحفظ على السيرفر مش شغّال حاليًا، فالنتائج على الجهاز بس. نزّل نسخة احتياطية."
+        : "النتائج بتتحفظ باسم «" + tester + "» على السيرفر. افتح الدليل من أي جهاز بنفس الاسم وهتلاقي نتايجك.";
+    }
+  }
+
+  /* ================= الشبكة ================= */
+  function jreq(url, opts){
+    return fetch(url, opts).then(function(r){
+      if(!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    });
+  }
+
+  function pull(){
+    if(!canSync() || !tester) { setOnline(false); return; }
+    jreq(API + "?action=load&tester=" + encodeURIComponent(tester) + "&_=" + Date.now(),
+         { method:"GET", cache:"no-store", credentials:"same-origin" })
+    .then(function(d){
+      if(!d || !d.ok) throw new Error("bad reply");
+      var merged = (d.results && typeof d.results === "object") ? d.results : {};
+      var k;
+      for(k in pending){                     // التعديلات المحلية بتغلب نسخة السيرفر
+        if(!has(pending,k)) continue;
+        if(pending[k] === null) delete merged[k]; else merged[k] = pending[k];
+      }
+      store = merged;
+      writeCache();
+      repaintAll();
+      setOnline(true);
+      if(!isEmpty(pending)) push();
+    })
+    .catch(function(){ setOnline(false); schedule(5000); });
+  }
+
+  function schedule(ms){
+    clearTimeout(tmr);
+    tmr = setTimeout(push, ms == null ? 700 : ms);
+  }
+
+  function push(){
+    if(!canSync() || !tester || inflight) return;
+    if(isEmpty(pending)){ status(); return; }
+
+    var batch = {}, k;
+    for(k in pending){ if(has(pending,k)) batch[k] = pending[k]; }
+
+    inflight = true;
+    status("wait");
+
+    jreq(API + "?action=save", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      credentials:"same-origin",
+      body: JSON.stringify({ tester:tester, patch:batch, total:total, device:device() })
+    })
+    .then(function(d){
+      inflight = false;
+      if(!d || !d.ok) throw new Error("bad reply");
+      for(var k2 in batch){ if(has(batch,k2) && pending[k2] === batch[k2]) delete pending[k2]; }
+      if(d.results && typeof d.results === "object"){ store = d.results; repaintAll(); }
+      writeCache();
+      backoff = 2000;
+      setOnline(true);
+      if(!isEmpty(pending)) schedule(400);
+    })
+    .catch(function(){
+      inflight = false;
+      setOnline(false);
+      backoff = Math.min(backoff * 2, 30000);
+      schedule(backoff);
+    });
+  }
+
+  function flush(){
+    if(!canSync() || !tester || isEmpty(pending)) return;
+    try{
+      if(navigator.sendBeacon){
+        var body = new Blob(
+          [JSON.stringify({ tester:tester, patch:pending, total:total, device:device() })],
+          { type:"application/json" }
+        );
+        navigator.sendBeacon(API + "?action=save", body);
+      }else{
+        fetch(API + "?action=save", {
+          method:"POST", keepalive:true,
+          headers:{ "Content-Type":"application/json" },
+          body: JSON.stringify({ tester:tester, patch:pending, total:total, device:device() })
+        });
+      }
+    }catch(e){}
+  }
+
+  /* ================= تغيير كود المختبر ================= */
+  /* بنحط الاسم في رابط الصفحة، عشان لو المتصفح مسح بياناته
+     الرابط اللي في الـ history أو الـ bookmark يفضل فاكر الاسم. */
+  function syncUrl(){
+    try{
+      if(!tester || !window.history || !history.replaceState || typeof URL !== "function") return;
+      var u = new URL(location.href);
+      if(u.searchParams.get("t") === tester) return;
+      u.searchParams.set("t", tester);
+      history.replaceState(null, "", u.toString());
+    }catch(e){}
+  }
+
+  function setTester(v){
+    var t = cleanName(v);
+    if(!t || t === tester) return;
+    tester = t;
+    lsSet(TKEY, tester);
+    pending = {};
+    for(var k in store){ if(has(store,k)) pending[k] = store[k]; }  // ارفع اللي عندك للكود الجديد
+    writeCache();
+    syncUrl();
+    status("wait");
+    pull();
+  }
+
+  /* ================= نسخة احتياطية (لو السيرفر وقع) ================= */
+  function exportFile(){
+    var data = { app:"companycash-qa", v:1, tester:tester, at:new Date().toISOString(), results:store };
+    try{
+      var url = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:"application/json"}));
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "companycash-qa-" + (tester || "results") + ".json";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ URL.revokeObjectURL(url); a.parentNode.removeChild(a); }, 600);
+    }catch(e){ alert("مش قادر ينزّل الملف على المتصفح دة."); }
+  }
+
+  function importFile(file){
+    var fr = new FileReader();
+    fr.onload = function(){
+      var d, n = 0;
+      try{ d = JSON.parse(String(fr.result)); }catch(e){ alert("الملف دة مش ملف نتائج صالح."); return; }
+      var r = d && d.results && typeof d.results === "object" ? d.results : null;
+      if(!r){ alert("الملف دة مش ملف نتائج صالح."); return; }
+      for(var k in r){
+        if(!has(r,k)) continue;
+        if(!/^[A-Za-z0-9_\-]{1,40}$/.test(k)) continue;
+        if(r[k] !== "p" && r[k] !== "f" && r[k] !== "s") continue;
+        store[k] = r[k]; pending[k] = r[k]; n++;
+      }
+      writeCache();
+      repaintAll();
+      status("wait");
+      push();
+      alert("تم استرجاع " + n + " خطوة.");
+    };
+    fr.readAsText(file);
+  }
+
+  /* ================= ربط الواجهة ================= */
+  document.addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest(".stg button") : null;
+    if(!b) return;
+    var td = b.closest("td.st");
+    if(!td) return;
+    var id = td.getAttribute("data-id");
+    var v  = b.getAttribute("data-v");
+    if(store[id] === v){ delete store[id]; pending[id] = null; v = undefined; }
+    else { store[id] = v; pending[id] = v; }
+    writeCache();
+    paintRow(td, v);
+    progress();
+    status("wait");
+    schedule(700);
+  });
+
+  function wireUi(){
+    var panel = el("syncpanel"), pill = el("btn-sync");
+    if(pill && panel){
+      pill.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        if(!tester){ askName(); return; }
+        panel.hidden = !panel.hidden;
+        if(!panel.hidden){
+          var inp = el("tester-in");
+          if(inp){ inp.value = tester; }
+          status();
+        }
+      });
+      document.addEventListener("click", function(ev){
+        if(panel.hidden) return;
+        if(panel.contains(ev.target) || ev.target === pill) return;
+        panel.hidden = true;
+      });
+      document.addEventListener("keydown", function(ev){
+        if(ev.key === "Escape") panel.hidden = true;
+      });
+    }
+
+    var tb = el("btn-tester"), ti = el("tester-in");
+    function applyName(){
+      if(!ti) return;
+      var before = tester;
+      setTester(ti.value);
+      ti.value = tester;
+      if(tb){
+        tb.textContent = tester !== before ? "تم" : "حفظ";
+        setTimeout(function(){ tb.textContent = "حفظ"; }, 1500);
+      }
+    }
+    if(tb) tb.addEventListener("click", applyName);
+    if(ti) ti.addEventListener("keydown", function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); applyName(); } });
+
+    var gi = el("gate-in"), gg = el("gate-go");
+    function gateGo(){
+      var v = cleanName(gi ? gi.value : "");
+      if(!v){
+        var er = el("gate-err");
+        if(er) er.hidden = false;
+        if(gi) gi.focus();
+        return;
+      }
+      tester = v;
+      var g = el("namegate");
+      if(g) g.hidden = true;
+      startSync();
+    }
+    if(gg) gg.addEventListener("click", gateGo);
+    if(gi) gi.addEventListener("keydown", function(ev){
+      if(ev.key === "Enter"){ ev.preventDefault(); gateGo(); }
+      var er = el("gate-err"); if(er) er.hidden = true;
+    });
+
+    var ex = el("btn-export");
+    if(ex) ex.addEventListener("click", exportFile);
+
+    var im = el("btn-import"), fi = el("file-import");
+    if(im && fi){
+      im.addEventListener("click", function(){ fi.click(); });
+      fi.addEventListener("change", function(){
+        if(fi.files && fi.files[0]) importFile(fi.files[0]);
+        fi.value = "";
+      });
+    }
+
+    var reset = el("btn-reset");
+    if(reset){
+      var armed = false, timer = null;
+      reset.addEventListener("click", function(){
+        if(!armed){
+          armed = true;
+          reset.textContent = "تأكيد التصفير؟";
+          reset.style.borderColor = "var(--bad)";
+          reset.style.color = "var(--bad)";
+          timer = setTimeout(function(){
+            armed = false; reset.textContent = "تصفير النتائج";
+            reset.style.borderColor = ""; reset.style.color = "";
+          }, 4000);
+          return;
+        }
+        clearTimeout(timer);
+        armed = false;
+        store = {}; pending = {};
+        writeCache();
+        repaintAll();
+        if(canSync() && tester){
+          jreq(API + "?action=save", {
+            method:"POST",
+            headers:{ "Content-Type":"application/json" },
+            credentials:"same-origin",
+            body: JSON.stringify({ tester:tester, patch:{}, wipe:true, total:total, device:device() })
+          }).then(function(){ setOnline(true); }).catch(function(){ setOnline(false); });
+        }
+        reset.textContent = "تم التصفير";
+        reset.style.borderColor = ""; reset.style.color = "";
+        setTimeout(function(){ reset.textContent = "تصفير النتائج"; }, 1800);
+      });
+    }
+
+    var tbtn = el("btn-theme");
+    if(tbtn){
+      try{
+        var saved = ls(THKEY);
+        if(saved === "dark" || saved === "light") document.documentElement.setAttribute("data-theme", saved);
+      }catch(e){}
+      tbtn.addEventListener("click", function(){
+        var cur = document.documentElement.getAttribute("data-theme");
+        var isDark = cur === "dark" || (!cur && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var next = isDark ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        lsSet(THKEY, next);
+      });
+    }
+  }
+
+  /* ================= الفهرس الجانبي ================= */
+  var links = Array.prototype.slice.call(document.querySelectorAll("nav.toc a"));
+  var secs  = links.map(function(a){ return document.getElementById(a.getAttribute("href").slice(1)); });
+  function active(){
+    var best = 0, bestTop = -Infinity;
+    for(var i=0;i<secs.length;i++){
+      if(!secs[i]) continue;
+      var top = secs[i].getBoundingClientRect().top - 120;
+      if(top <= 0 && top > bestTop){ bestTop = top; best = i; }
+    }
+    for(var j=0;j<links.length;j++) links[j].classList.toggle("on", j === best);
+  }
+  var raf = false;
+  window.addEventListener("scroll", function(){
+    if(raf) return; raf = true;
+    requestAnimationFrame(function(){ active(); raf = false; });
+  }, {passive:true});
+
+  /* ================= التشغيل ================= */
+  function askName(){
+    var g = el("namegate"), i = el("gate-in");
+    if(!g) return;
+    g.hidden = false;
+    if(i){ i.value = ""; setTimeout(function(){ try{ i.focus(); }catch(e){} }, 60); }
+  }
+
+  /** بيشتغل أول ما يبقى عندنا اسم: ينقل الكاش للاسم دة ويبدأ المزامنة */
+  function startSync(){
+    lsSet(TKEY, tester);
+    readCache();                 // لو فيه نتائج متخزّنة للاسم دة قبل كدة
+    writeCache();
+    repaintAll();
+
+    // أي نتيجة محليّة لازم توصل السيرفر، حتى لو اتعلّمت والسيرفر واقع
+    for(var k in store){ if(has(store,k) && !has(pending,k)) pending[k] = store[k]; }
+
+    syncUrl();
+    status();
+    pull();
+  }
+
+  function boot(){
+    tester = testerFromUrl() || cleanName(ls(TKEY)) || "";
+
+    readCache();
+    build();
+    wireUi();
+    active();
+
+    window.addEventListener("online",  function(){ push(); });
+    window.addEventListener("offline", function(){ setOnline(false); });
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", function(){
+      if(document.visibilityState === "hidden") flush();
+      else if(!isEmpty(pending)) push();
+    });
+
+    if(tester){ startSync(); }
+    else { status(); askName(); }
+  }
+
+  boot();
+})();
+</script>
+

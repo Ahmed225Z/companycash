@@ -124,14 +124,24 @@ test('changing a category retires the cached statistics too', function () {
     expect(AnalyticsCache::version())->toBeGreaterThan($before);
 });
 
-test('a cache key carries the current generation', function () {
+test('a cache key carries the current generation and the language it was read in', function () {
     $key = AnalyticsCache::key('monthly-total');
 
-    expect($key)->toBe('analytics.v'.AnalyticsCache::version().'.monthly-total');
+    expect($key)->toBe('analytics.v'.AnalyticsCache::version().'.'.app()->getLocale().'.monthly-total');
 
     AnalyticsCache::bump();
 
     expect(AnalyticsCache::key('monthly-total'))->not->toBe($key);
+
+    // A cached figure carries its own label — a month name, a category
+    // name — so the language is part of what the key identifies (D-042).
+    app()->setLocale('ar');
+
+    $arabic = AnalyticsCache::key('monthly-total');
+
+    app()->setLocale('en');
+
+    expect(AnalyticsCache::key('monthly-total'))->not->toBe($arabic);
 });
 
 test('the spending date is stored as a plain date on every driver', function () {

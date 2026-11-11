@@ -83,7 +83,7 @@
          aria-valuemin="0"
          aria-valuemax="{{ round($max, 2) }}"
          @if (filled($label)) aria-label="{{ $label }}" @endif>
-        <div class="h-full rounded-pill transition-[width] {{ $fills[$tone] }}" style="width: {{ min($percent, 100) }}%"></div>
+        <div class="bar-fill h-full rounded-pill {{ $fills[$tone] }}" style="--bar-value: {{ min($percent, 100) }}%"></div>
     </div>
 
     @if (filled($caption))

@@ -18,10 +18,24 @@
        data-sidebar-panel
        class="shell-sidebar fixed inset-y-0 start-0 z-40 flex flex-col overflow-hidden border-e border-line bg-surface">
     <div class="flex h-topbar shrink-0 items-center gap-3 border-b border-line px-4">
+        {{-- The company's own mark where one has been uploaded, and the
+             square the system draws itself where none has (D-068). The
+             name beside it is the product's, not the company's: this is
+             the corner that says what you are looking at. --}}
+        @php($logo = \App\Support\CompanyMark::url())
+
         <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-3">
-            <span class="flex size-9 shrink-0 items-center justify-center rounded-control bg-brand-gradient text-white">
-                <x-ui.icon name="wallet" :size="18" />
-            </span>
+            @if ($logo !== null)
+                <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-sunken">
+                    <img src="{{ $logo }}"
+                         alt="{{ \App\Support\CompanyMark::name() }}"
+                         class="size-full object-contain">
+                </span>
+            @else
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-control bg-brand-gradient text-white">
+                    <x-ui.icon name="wallet" :size="18" />
+                </span>
+            @endif
 
             <span class="shell-label min-w-0 truncate font-semibold tracking-tight">
                 {{ __('common.app_name') }}
@@ -62,9 +76,12 @@
         </ul>
     </nav>
 
-    {{-- Hidden on a phone: there the sidebar is a drawer, and the only
-         width a drawer has is all of it. --}}
-    <div class="hidden shrink-0 border-t border-line p-3 md:block">
+    {{-- Only where the width is actually a choice. On a phone the sidebar
+         is a drawer, and the only width a drawer has is all of it; on a
+         tablet it is icons because the screen has no 272px to spare
+         (P10.3). The button appears at 1280px, with the preference it
+         sets. --}}
+    <div class="hidden shrink-0 border-t border-line p-3 xl:block">
         <button type="button"
                 data-sidebar-toggle
                 aria-controls="sidebar"

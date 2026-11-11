@@ -99,29 +99,17 @@ return [
     'login_subtitle' => 'Enter your credentials to reach the company expense system.',
 
     'actions' => [
-        'add' => 'Add',
         'save' => 'Save',
         'save_and_new' => 'Save and add another',
         'cancel' => 'Cancel',
-        'edit' => 'Edit',
         'delete' => 'Delete',
         'restore' => 'Restore',
-        'confirm' => 'Confirm',
-        'apply' => 'Apply',
         'reset' => 'Reset',
         'search' => 'Search',
         'clear_filters' => 'Clear filters',
         'export' => 'Export',
-        'import' => 'Import',
         'download' => 'Download',
-        'upload' => 'Upload a file',
-        'print' => 'Print',
-        'copy' => 'Copy',
-        'back' => 'Back',
-        'retry' => 'Try again',
         'undo' => 'Undo',
-        'details' => 'View details',
-        'more' => 'More',
     ],
 
     'labels' => [
@@ -146,15 +134,7 @@ return [
     ],
 
     'messages' => [
-        'created' => 'Added.',
-        'updated' => 'Changes saved.',
-        'deleted' => 'Deleted.',
-        'restored' => 'Restored.',
         'confirm_delete' => 'Confirm deletion',
         'irreversible' => 'This step cannot be undone.',
-        'loading' => 'Loading…',
-        'saving' => 'Saving…',
-        'empty' => 'Nothing here yet.',
-        'error' => 'Something went wrong. Please try again.',
     ],
 ];

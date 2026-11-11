@@ -14,7 +14,11 @@
     'required' => false,
 ])
 
-<div {{ $attributes->class('space-y-1.5') }}>
+{{-- `min-w-0` because a field is usually a grid or flex item, and one of
+     those is as wide as its content unless it is told otherwise: two date
+     inputs side by side have 362px of content and would push a 286px
+     column — and the page under it — wider than the screen (P10.3). --}}
+<div {{ $attributes->class('min-w-0 space-y-1.5') }}>
     @if (filled($label))
         <label @if ($for) for="{{ $for }}" @endif class="block text-caption font-medium text-ink">
             {{ $label }}

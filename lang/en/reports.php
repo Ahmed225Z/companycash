@@ -1,9 +1,9 @@
 <?php
 
 /*
-| Reports, plus the export and import wording they share. The import step
-| names follow the order the flow actually takes: upload, map the columns,
-| preview, then confirm — nothing is written before the preview.
+| Reports: the types on offer, the filters that shape them, and the wording
+| of the printed document. What an export or an import says for itself is
+| in the exports and the imports group, not here.
 */
 
 return [
@@ -22,17 +22,27 @@ return [
 
     'filters' => [
         'period' => 'Period',
+        // Kept, and deliberately unread: a report follows the period and the
+        // grouping, and the screen offers no category filter (D-067).
         'category' => 'Category',
         'group_by' => 'Group by',
         'group_by_category' => 'Category',
         'group_by_month' => 'Month',
+        'group_by_year' => 'Year',
         'group_by_payment_method' => 'Payment method',
         'group_by_beneficiary' => 'Beneficiary',
     ],
 
+    /*
+    | Column headings no other screen owns. The ones another screen does
+    | own are read from its group — the total, the share, the number of
+    | expenses — and what is here is what a report adds.
+    */
+    'columns' => [
+        'last_payment' => 'Last payment',
+    ],
+
     'totals' => [
-        'grand_total' => 'Grand total',
-        'subtotal' => 'Subtotal',
         'rows' => '{1} One row|[2,*] :count rows',
     ],
 
@@ -40,83 +50,32 @@ return [
     'period_line' => 'Period: :from to :to',
     'no_data' => 'No data in this period to report on.',
 
-    'export' => [
-        'title' => 'Export',
-        'subtitle' => 'An export covers exactly what the current filters show.',
-        'excel' => 'Excel (.xlsx)',
-        'csv' => 'CSV',
-        'pdf' => 'PDF',
-        'json' => 'Backup (JSON)',
-        'json_hint' => 'A full copy: categories, expenses, limits and settings.',
-        'queued' => 'This file is large and is being prepared in the background — we will tell you when it is ready.',
-        'ready' => 'Your file is ready to download.',
-        'template' => 'Download a blank template',
-    ],
+    /*
+    | The printed document itself (P8.2). What belongs to a screen is read
+    | from that screen's group — limits, exports, dashboard — and what is
+    | here is what only a printed page says: its masthead, its summary and
+    | the foot of its pages. The report's own name, the generated-on line
+    | and the no-data message are above: they were here first, and the
+    | document uses them as they stand.
+    */
+    'document' => [
+        'menu' => 'PDF report',
 
-    'import' => [
-        'title' => 'Import',
-        'subtitle' => 'Takes Excel, CSV and JSON. No row is written before you have seen the preview.',
-
-        'steps' => [
-            'upload' => 'Upload the file',
-            'mapping' => 'Map the columns',
-            'preview' => 'Preview',
-            'confirm' => 'Confirm',
+        'summary' => [
+            'operations' => ':count expenses',
+            'against' => 'Against the period before',
+            'daily_average' => 'Daily average',
+            'per_operation' => 'Per expense',
         ],
 
-        'file' => 'File',
-        'file_hint' => 'Accepted formats: xlsx, csv, json.',
-        'target' => 'What this file holds',
-
-        'mapping' => [
-            'title' => 'Match the file columns to the system fields',
-            'column' => 'File column',
-            'field' => 'System field',
-            'ignore' => 'Ignore this column',
-            'unmapped' => 'Required fields not mapped yet: :fields',
+        'sections' => [
+            'chart' => 'The shape of the period',
+            'exceeded' => 'Categories over their limit',
+            'categories' => 'Category detail',
         ],
 
-        'preview' => [
-            'title' => 'Preview of the first :count rows',
-            'valid' => '{1} One valid row|[2,*] :count valid rows',
-            'invalid' => '{0} No errors|{1} One row has an error|[2,*] :count rows have errors',
-            'nothing_written' => 'Nothing has been written to the database yet.',
-        ],
-
-        'options' => [
-            'create_missing' => 'Create missing categories automatically',
-            'create_missing_hint' => 'A sub-category can be written as "Advances > Ahmed Ashraf".',
-            'all_or_nothing' => 'Cancel the whole import if any row fails',
-        ],
-
-        'result' => [
-            'title' => 'Import result',
-            'succeeded' => '{1} One row imported|[2,*] :count rows imported',
-            'failed' => '{0} No row failed|{1} One row failed|[2,*] :count rows failed',
-            'download_errors' => 'Download the error file',
-            'rolled_back' => 'The import was cancelled in full and nothing changed.',
-        ],
-
-        'statuses' => [
-            'pending' => 'Pending',
-            'previewed' => 'Previewed',
-            'imported' => 'Imported',
-            'failed' => 'Failed',
-        ],
-
-        'batches' => [
-            'title' => 'Import history',
-            'file_name' => 'File',
-            'type' => 'Type',
-            'status' => 'Status',
-            'empty' => 'No imports yet.',
-        ],
-
-        'errors' => [
-            'row' => 'Row :row: :reason',
-            'unreadable_file' => 'This file cannot be read — check the format and upload it again.',
-            'empty_file' => 'The file has no rows.',
-            'unknown_category' => '":name" does not exist, and creating missing categories is turned off.',
-        ],
+        'peak' => 'Tallest column: :value',
+        'overspend' => ':count categories went over, by :total in all.',
+        'page' => 'Page :page of :total',
     ],
 ];

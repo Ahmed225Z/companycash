@@ -3,8 +3,9 @@
     checked state. Keeping the native input means focus, keyboard and form
     submission all work without a line of JavaScript.
 
-    The knob is placed with `start`, not a transform, so it slides to the
-    correct side in RTL on its own.
+    The knob rests at the start of the track and slides by a transform —
+    the only property the compositor can carry it with — and `--flow` is
+    what sends it the other way when the page reads right to left (P9.5).
 --}}
 @props([
     'label' => null,
@@ -37,8 +38,8 @@
            class="peer sr-only">
 
     <span class="relative mt-0.5 h-5 w-9 shrink-0 rounded-pill bg-line-strong transition
-                 after:absolute after:top-0.5 after:start-0.5 after:size-4 after:rounded-pill after:bg-white after:shadow-xs after:transition-all
-                 peer-checked:bg-brand-500 peer-checked:after:start-4.5
+                 after:absolute after:top-0.5 after:start-0.5 after:size-4 after:rounded-pill after:bg-white after:shadow-xs after:translate-x-0 after:transition-[translate]
+                 peer-checked:bg-brand-500 peer-checked:after:translate-x-[calc(var(--flow)*var(--spacing)*4)]
                  peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring"></span>
 
     @if (filled($label) || filled($description))

@@ -12,7 +12,6 @@ return [
 
     'range' => [
         'label' => 'Period',
-        'custom' => 'Custom range',
         'applied' => ':from to :to',
         'against' => 'against :from to :to',
         'open' => 'open',
@@ -27,57 +26,58 @@ return [
         'total' => 'Total spending',
     ],
 
-    'mode' => [
-        'label' => 'Totals',
-        'rollup' => 'With sub-categories',
-        'own' => 'Own spending only',
-    ],
-
     'kpi' => [
         'today' => 'Spent today',
         'month' => 'Spent this month',
         'year' => 'Spent this year',
         'projection' => 'Projected month end',
         'vs_yesterday' => 'vs yesterday',
-        'vs_last_week' => 'vs last week',
         'vs_last_month' => 'vs last month',
         'vs_last_year' => 'vs last year',
-        'projection_hint' => 'Daily average × days in the month.',
     ],
 
     'change' => [
-        'up' => 'Up :percent%',
-        'down' => 'Down :percent%',
-        'flat' => 'No change',
         'no_baseline' => 'No earlier period to compare against',
     ],
 
     'metrics' => [
-        'daily_average' => 'Daily average',
         'monthly_average' => 'Monthly average',
-        'average_transaction' => 'Average transaction',
         'operations' => 'Transactions',
-        'burn_rate' => 'Daily burn rate',
-        'days_remaining' => 'Days left in the month',
-        'remaining_budget' => 'Left of the global monthly ceiling',
-        'peak_day' => 'Highest spending day',
-        'all_time' => 'Total since the beginning',
     ],
 
     'charts' => [
         'trend' => 'Spending over time',
-        'trend_30_days' => 'Last 30 days',
-        'trend_6_months' => 'Last 6 months',
-        'trend_12_months' => 'Last 12 months',
+        'span' => 'How far back',
+        'span_hint' => 'Nothing was spent over this span, or the one before it.',
+        'series_current' => 'Spending',
+        'series_previous' => 'The span before',
+        'against_span' => 'against :from — :to',
         'distribution' => 'Share of top-level categories',
+        'other' => 'Everything else',
         'top_categories' => 'Top 5 categories over 6 months',
+        'stack_hint' => 'A column is a month; a band is one of the categories in it.',
+        'direct' => 'On the category itself',
         'categories_ranked' => 'Categories by spending',
+        'drill_in' => 'Show sub-categories',
+        'level_total' => 'Total at this level',
+        'payments' => '{0} no payments|{1} one payment|[2,*] :count payments',
         'heatmap' => 'Daily spending heatmap',
         'payment_methods' => 'Payment methods',
         'weekdays' => 'Spending by day of the week',
-        'cumulative' => 'Cumulative growth this month',
-        'compare' => 'Compare categories',
         'breakdown' => 'A category and its sub-categories',
+    ],
+
+    /*
+    | The calendar heatmap, and the weekday totals read off the same grid.
+    */
+    'heatmap' => [
+        'span' => 'The last 12 months, ending :date',
+        'reading' => 'Daily spending heatmap, :from to :to',
+        'day' => ':weekday :date · :value',
+        'quiet' => ':weekday :date · nothing spent',
+        'peak' => 'Heaviest day: :date · :value',
+        'less' => 'Less',
+        'more' => 'More',
     ],
 
     'sections' => [
@@ -88,10 +88,33 @@ return [
         'beneficiaries' => 'Top beneficiaries',
         'subscriptions' => 'Recurring subscriptions',
         'subscriptions_yearly' => 'Projected yearly total',
-        'bottom_categories' => 'Lowest 5 categories',
+    ],
+    'movers' => [
+        'moved' => ':previous to :current',
+        'new' => 'new',
+    ],
+
+    /*
+    | The last row of the dashboard: the ledger itself, who the money went
+    | to, and what gets paid again next month.
+    */
+    'latest' => [
+        'subtitle' => 'The last :count expenses, newest first.',
+        'all' => 'All expenses',
+    ],
+
+    'beneficiaries' => [
+        'last' => 'Last paid :date',
+        'never' => 'No payments',
+    ],
+
+    'subscriptions' => [
+        'subtitle' => 'Monthly average across the last :count months.',
+        'monthly_total' => 'Monthly total',
     ],
 
     'empty' => [
+        'no_beneficiaries' => 'No beneficiaries in this period.',
         'no_data' => 'No expenses in this period.',
         'no_movers' => 'Nothing moved much against last month.',
         'no_subscriptions' => 'No subscriptions recorded.',

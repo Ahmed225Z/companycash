@@ -3,13 +3,13 @@
 /*
 | The categories screen: the tree, its form, and the questions asked before
 | a category is deleted. The 'errors' group is raised by the domain layer
-| (TreeException) and is the one part of this file already in use.
+| (TreeException); what a deleted category reads once it is in the trash
+| is in the trash's own group.
 */
 
 return [
     'title' => 'بنود المصروفات',
     'subtitle' => 'شجرة البنود وبنودها الفرعية، وحدود كل بند.',
-    'item' => 'بند',
 
     'fields' => [
         'name_ar' => 'الاسم بالعربية',
@@ -25,7 +25,6 @@ return [
         'limit_period' => 'فترة الحد',
         'limit_includes_children' => 'احتساب البنود الفرعية مع البند',
         'is_active' => 'بند مفعّل',
-        'sort_order' => 'الترتيب',
     ],
 
     'hints' => [
@@ -66,7 +65,6 @@ return [
         'reorder' => 'إعادة الترتيب',
         'move_up' => 'تحريك لأعلى',
         'move_down' => 'تحريك لأسفل',
-        'show_inactive' => 'إظهار البنود الموقوفة',
         'expand_all' => 'فتح الشجرة',
         'collapse_all' => 'طي الشجرة',
     ],
@@ -111,12 +109,6 @@ return [
         'recoverable' => 'الحذف قابل للاستعادة من سلة المهملات.',
     ],
 
-    'trash' => [
-        'title' => 'البنود المحذوفة',
-        'empty' => 'لا توجد بنود محذوفة.',
-        'restored_with_branch' => 'تمت استعادة البند وكل بنوده الفرعية.',
-    ],
-
     'empty' => [
         'title' => 'لا توجد بنود بعد',
         'body' => 'ابدأ بإضافة أول بند مصروفات — مثل الكهرباء أو الإيجار أو السلف.',
@@ -126,10 +118,8 @@ return [
     'messages' => [
         'created' => 'تمت إضافة البند «:name».',
         'updated' => 'تم حفظ تعديلات البند «:name».',
-        'moved' => 'تم نقل البند «:name».',
         'move_undone' => 'تم التراجع عن النقل.',
         'deleted' => 'تم حذف البند «:name».',
-        'restored' => 'تمت استعادة البند «:name».',
     ],
 
     'errors' => [

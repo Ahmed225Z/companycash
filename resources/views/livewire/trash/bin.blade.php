@@ -14,11 +14,13 @@
     use App\Support\Format;
 
     $columns = [
-        'tick' => 'w-10',
+        // Widths belong to the table, and on a phone there is none: the
+        // rows are cards and every column is a line in them (P10.3).
+        'tick' => 'md:w-10',
         'item' => '',
-        'deleted' => 'w-44',
-        'by' => 'hidden w-40 md:table-cell',
-        'actions' => 'w-28',
+        'deleted' => 'md:w-44',
+        'by' => 'md:w-40',
+        'actions' => 'md:w-28',
     ];
 
     $tick = 'size-4 shrink-0 cursor-pointer rounded-control border-line accent-brand-500';

@@ -125,7 +125,7 @@
                     <div class="space-y-2">
                         <p class="text-caption font-medium text-ink-muted">{{ $label('radii') }}</p>
 
-                        <div class="flex items-end gap-3">
+                        <div class="flex flex-wrap items-end gap-3">
                             @foreach (['control' => '12', 'card' => '20', 'modal' => '28', 'pill' => '∞'] as $radius => $value)
                                 <div class="flex size-16 items-center justify-center rounded-{{ $radius }} border border-line-strong bg-surface-sunken text-caption text-ink-subtle">
                                     {{ $value }}
@@ -137,7 +137,7 @@
                     <div class="space-y-2">
                         <p class="text-caption font-medium text-ink-muted">{{ $label('shadows') }}</p>
 
-                        <div class="flex items-end gap-3">
+                        <div class="flex flex-wrap items-end gap-3">
                             @foreach (['xs', 'sm', 'md', 'lg', 'glow'] as $shadow)
                                 <div class="flex size-16 items-center justify-center rounded-card bg-surface text-caption text-ink-subtle shadow-{{ $shadow }}">
                                     {{ $shadow }}

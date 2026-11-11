@@ -29,7 +29,7 @@
                @disabled($disabled)
                @if ($invalid) aria-invalid="true" @endif
                aria-label="{{ __('common.date_from') }}"
-               class="field-control h-10 px-3 text-body">
+               class="field-control h-10 w-full min-w-0 px-3 text-body">
 
         <x-ui.icon name="arrow-right" :size="16" class="shrink-0 text-ink-subtle rtl:rotate-180" />
 
@@ -40,6 +40,6 @@
                @disabled($disabled)
                @if ($invalid) aria-invalid="true" @endif
                aria-label="{{ __('common.date_to') }}"
-               class="field-control h-10 px-3 text-body">
+               class="field-control h-10 w-full min-w-0 px-3 text-body">
     </div>
 </x-ui.field>

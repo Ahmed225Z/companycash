@@ -10,15 +10,34 @@
 --}}
 @php
     $columns = [
-        'period' => 'hidden w-32 md:table-cell',
-        'spent' => 'w-36',
-        'limit' => 'w-36',
-        'figure' => 'w-36',
-        'usage' => 'w-40',
+        // Widths belong to the table, and on a phone there is none: the
+        // rows are cards and every column is a line in them (P10.3).
+        'period' => 'md:w-32',
+        'spent' => 'md:w-36',
+        'limit' => 'md:w-36',
+        'figure' => 'md:w-36',
+        'usage' => 'md:w-40',
     ];
 @endphp
 
 <div class="space-y-8">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        @if ($narrowed)
+            {{-- Arrived from a banner, which is about one state. The way
+                 back to the other two belongs on the page and not only in
+                 the back button, because the narrowed page is the one that
+                 gets sent in a message. --}}
+            <x-ui.button size="sm" variant="ghost" :href="route('limits.index')" class="-ms-3">
+                {{ __('limits.actions.all_states') }}
+            </x-ui.button>
+        @else
+            <span></span>
+        @endif
+
+        {{-- Whatever the page is showing: one state, or all three. --}}
+        <x-export-menu />
+    </div>
+
     @foreach ($sections as $section)
         <section wire:key="limit-section-{{ $section['key'] }}" class="space-y-3">
             <div class="flex flex-wrap items-baseline justify-between gap-2">

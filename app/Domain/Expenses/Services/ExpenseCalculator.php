@@ -4,6 +4,8 @@ namespace App\Domain\Expenses\Services;
 
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Support\AnalyticsCache;
+use App\Support\Memo;
 use App\Support\Money;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -117,6 +119,56 @@ class ExpenseCalculator
     }
 
     /**
+     * Rollup totals for every category in every month of the period, keyed
+     * by month and then by category id.
+     *
+     * The shape a stacked chart reads from, and the reason it costs the
+     * same at twelve months as at one: the database groups by month and by
+     * category in a single pass, and the tree is folded afterwards in PHP
+     * exactly as rollupMany() folds it — so six bands over six months are
+     * two queries rather than thirty-six.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public function rollupByMonth(
+        DateTimeInterface|string $from,
+        DateTimeInterface|string $to,
+    ): array {
+        $ancestors = $this->categories()
+            ->mapWithKeys(fn (ExpenseCategory $category) => [
+                $category->getKey() => $category->ancestorIds(),
+            ])
+            ->all();
+
+        $rows = $this->query($from, $to)
+            ->selectRaw('substr(spent_at, 1, 7) as month, expense_category_id, SUM(amount) as total')
+            ->groupByRaw('substr(spent_at, 1, 7), expense_category_id')
+            ->get();
+
+        $months = [];
+
+        foreach ($rows as $row) {
+            $categoryId = (int) $row->expense_category_id;
+            $amount = Money::of($row->total);
+
+            // A category that is no longer in the tree is in no rollup
+            // either — the same rule rollupMany() keeps.
+            if (! array_key_exists($categoryId, $ancestors) || Money::isZero($amount)) {
+                continue;
+            }
+
+            foreach ([$categoryId, ...$ancestors[$categoryId]] as $target) {
+                $months[$row->month][$target] = Money::add(
+                    $months[$row->month][$target] ?? Money::ZERO,
+                    $amount,
+                );
+            }
+        }
+
+        return $months;
+    }
+
+    /**
      * Totals per day in the period, keyed by date — the shape a line or a
      * heatmap reads from.
      *
@@ -155,10 +207,20 @@ class ExpenseCalculator
         DateTimeInterface|string|null $from,
         DateTimeInterface|string|null $to,
     ): array {
-        $totals = $this->query($from, $to)
-            ->selectRaw('expense_category_id, SUM(amount) as total')
-            ->groupBy('expense_category_id')
-            ->pluck('total', 'expense_category_id');
+        /*
+          * One pass over the expenses per request, not per asker. Six
+          * components and the limit checker all want the period totalled
+          * by category to answer different questions with it; the pass is
+          * cheap per row and the same every time, so the first caller in
+          * the request pays for it (D-070).
+          */
+        $totals = Memo::once(
+            AnalyticsCache::key('calculator.own-totals.'.$this->rangeKey($from, $to)),
+            fn () => $this->query($from, $to)
+                ->selectRaw('expense_category_id, SUM(amount) as total')
+                ->groupBy('expense_category_id')
+                ->pluck('total', 'expense_category_id'),
+        );
 
         return $categories
             ->mapWithKeys(fn (ExpenseCategory $category) => [
@@ -172,7 +234,34 @@ class ExpenseCalculator
      */
     private function categories(): Collection
     {
-        return ExpenseCategory::query()->get(['id', 'parent_id', 'path', 'depth']);
+        // The shape of the tree, four columns of it, read once per
+        // request: folding a total up the tree needs the ancestors of
+        // every category and nothing else about them.
+        return Memo::once(
+            AnalyticsCache::key('calculator.tree'),
+            fn () => ExpenseCategory::query()->get(['id', 'parent_id', 'path', 'depth']),
+        );
+    }
+
+    /**
+     * A period as a memo key. Both ends are optional, and "no end" is a
+     * different question from any dated one -- it means everything.
+     */
+    private function rangeKey(
+        DateTimeInterface|string|null $from,
+        DateTimeInterface|string|null $to,
+    ): string {
+        $part = function (DateTimeInterface|string|null $bound): string {
+            if ($bound === null) {
+                return 'any';
+            }
+
+            return $bound instanceof DateTimeInterface
+                ? $bound->format('Y-m-d')
+                : (string) $bound;
+        };
+
+        return $part($from).'..'.$part($to);
     }
 
     private function query(

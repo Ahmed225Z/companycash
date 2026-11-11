@@ -4,6 +4,8 @@ namespace App\Domain\Expenses\Services;
 
 use App\Domain\Expenses\Exceptions\TreeException;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Support\AnalyticsCache;
+use App\Support\Memo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -27,15 +29,28 @@ class CategoryTreeService
      */
     public function tree(bool $onlyActive = false): Collection
     {
-        $categories = $this->orderedQuery($onlyActive)->get();
+        /*
+         * Assembled once per request. This list is the most-read thing in
+         * the system -- the table labels its rows from it, both forms fill
+         * their select from it, the quick-add box wants the active half of
+         * it -- and five or six components on one page were each fetching
+         * all of it (D-070). The key carries the generation number, so a
+         * move or a rename rebuilds it rather than serving the old shape.
+         */
+        return Memo::once(
+            AnalyticsCache::key('tree.'.($onlyActive ? 'active' : 'all')),
+            function () use ($onlyActive) {
+                $categories = $this->orderedQuery($onlyActive)->get();
 
-        $byParent = $categories->groupBy('parent_id');
+                $byParent = $categories->groupBy('parent_id');
 
-        foreach ($categories as $category) {
-            $category->setRelation('children', $byParent->get($category->getKey(), collect())->values());
-        }
+                foreach ($categories as $category) {
+                    $category->setRelation('children', $byParent->get($category->getKey(), collect())->values());
+                }
 
-        return $byParent->get(null, collect())->values();
+                return $byParent->get(null, collect())->values();
+            },
+        );
     }
 
     /**

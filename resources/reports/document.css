@@ -1,0 +1,228 @@
+/*
+| The printed report's stylesheet.
+|
+| It lives here rather than in the Blade because the PDF engine takes CSS
+| as a parse pass of its own, and because a print document is the one
+| place in this project that has to be written in physical directions:
+| mPDF has no logical properties, and `text-align: start` means nothing to
+| it. The engine mirrors the whole page when the document is right to
+| left, so "left" below is the left of a page that has already been
+| flipped — the rule the interface follows (ms-/me-/ps-/pe-) is kept where
+| it belongs, in resources/css/app.css and the views.
+|
+| Every colour here is a token from app.css, named in the comment beside
+| it. There is no runtime to read a custom property in a PDF, so they are
+| written out — the same compromise the workbook writer makes.
+|
+| Layout is tables throughout. mPDF has no flexbox and no grid, and a
+| table is what a report is made of anyway.
+*/
+
+@page {
+    odd-footer-name: html_footer;
+    even-footer-name: html_footer;
+}
+
+body {
+    font-family: plexarabic, sans-serif;
+    font-size: 9.5pt;
+    line-height: 1.5;
+    color: #0e1017; /* ink */
+}
+
+/* ---------------------------------------------------------------- header */
+
+.masthead {
+    width: 100%;
+    border-bottom: 1.2pt solid #5844e6; /* brand-600 */
+    padding-bottom: 6pt;
+    margin-bottom: 12pt;
+}
+
+.masthead td {
+    vertical-align: middle;
+}
+
+.masthead .mark {
+    width: 34pt;
+}
+
+.masthead .mark img {
+    width: 28pt;
+    height: 28pt;
+}
+
+.masthead .name {
+    font-size: 14pt;
+    font-weight: bold;
+    letter-spacing: -0.3pt;
+}
+
+.masthead .kind {
+    font-size: 9pt;
+    color: #565d75; /* ink-muted */
+}
+
+.masthead .period {
+    text-align: right;
+    font-size: 9pt;
+}
+
+.masthead .period .headline {
+    font-size: 12pt;
+    font-weight: bold;
+    color: #4634bf; /* brand-ink */
+}
+
+.masthead .period .dates {
+    color: #565d75; /* ink-muted */
+}
+
+/* -------------------------------------------------------------- sections */
+
+h2 {
+    font-size: 10.5pt;
+    font-weight: bold;
+    margin: 14pt 0 5pt 0;
+    padding: 0;
+    color: #0e1017; /* ink */
+}
+
+.lede {
+    font-size: 8.5pt;
+    color: #868da2; /* ink-subtle */
+    margin: 0 0 6pt 0;
+}
+
+/* -------------------------------------------------------------- summary */
+
+.summary {
+    width: 100%;
+    border-spacing: 0;
+}
+
+.summary td {
+    width: 25%;
+    border: 0.6pt solid #e6e8ef; /* line */
+    background-color: #f7f8fc; /* surface-sunken, lightened for print */
+    padding: 7pt 8pt;
+    vertical-align: top;
+}
+
+.summary .label {
+    font-size: 8pt;
+    color: #565d75; /* ink-muted */
+}
+
+.summary .value {
+    font-size: 13pt;
+    font-weight: bold;
+    color: #0e1017; /* ink */
+}
+
+.summary .note {
+    font-size: 8pt;
+    color: #868da2; /* ink-subtle */
+}
+
+.rise {
+    color: #b91c1c; /* danger-ink — spending more is the loud direction */
+}
+
+.fall {
+    color: #047857; /* success-ink */
+}
+
+/* ---------------------------------------------------------------- chart */
+
+.chart img {
+    width: 100%;
+}
+
+.axis {
+    width: 100%;
+    border-spacing: 0;
+    margin-top: 2pt;
+}
+
+.axis td {
+    font-size: 6.5pt;
+    color: #868da2; /* ink-subtle */
+    text-align: center;
+    padding: 0;
+}
+
+.scale {
+    font-size: 8pt;
+    color: #868da2; /* ink-subtle */
+    margin: 0 0 3pt 0;
+}
+
+/* --------------------------------------------------------------- tables */
+
+table.grid {
+    width: 100%;
+    border-spacing: 0;
+    border: 0.6pt solid #e6e8ef; /* line */
+}
+
+table.grid th {
+    background-color: #5844e6; /* brand-600 — the workbook's heading fill */
+    color: #ffffff; /* ink-inverted */
+    font-size: 8.5pt;
+    font-weight: bold;
+    padding: 5pt 6pt;
+    text-align: left;
+}
+
+table.grid td {
+    padding: 4pt 6pt;
+    border-top: 0.5pt solid #eff1f7; /* surface-sunken */
+    text-align: left;
+}
+
+table.grid tr.stripe td {
+    background-color: #f7f8fc;
+}
+
+table.grid .figure {
+    text-align: right;
+    white-space: nowrap;
+}
+
+table.grid tfoot td {
+    background-color: #efecff; /* brand-soft */
+    font-weight: bold;
+    border-top: 0.8pt solid #cbc4ff; /* brand-200 */
+}
+
+table.grid.alarm th {
+    background-color: #b91c1c; /* danger-ink */
+}
+
+table.grid.alarm .over {
+    color: #b91c1c; /* danger-ink */
+    font-weight: bold;
+}
+
+.empty {
+    border: 0.6pt dashed #d4d8e5; /* line-strong */
+    padding: 10pt;
+    text-align: center;
+    font-size: 9pt;
+    color: #868da2; /* ink-subtle */
+}
+
+/* --------------------------------------------------------------- footer */
+
+.footer {
+    width: 100%;
+    border-top: 0.5pt solid #e6e8ef; /* line */
+    padding-top: 3pt;
+    font-size: 7.5pt;
+    color: #868da2; /* ink-subtle */
+}
+
+.footer .page {
+    text-align: right;
+}

@@ -103,6 +103,10 @@
                     {{ __('categories.actions.add') }}
                 </x-ui.button>
 
+                {{-- The rows the filters leave, with the period's figures
+                     beside each one. --}}
+                <x-export-menu />
+
                 @if ($filtering)
                     <x-ui.button size="sm" variant="ghost" icon="x" wire:click="clearFilters">
                         {{ __('common.actions.clear_filters') }}
@@ -148,7 +152,7 @@
     @endif
 
     {{-- The tree -------------------------------------------------------- --}}
-    <x-ui.table :zebra="false" data-sortable-tree>
+    <x-ui.table :zebra="false" :cards="false" data-sortable-tree>
         <x-slot:head>
             <x-ui.table.column>{{ __('categories.columns.name') }}</x-ui.table.column>
             <x-ui.table.column :class="$columns['type']">{{ __('categories.columns.type') }}</x-ui.table.column>
