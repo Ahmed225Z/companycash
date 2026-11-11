@@ -19,13 +19,36 @@ return [
 
     // Section names: each one is both the page title and its nav label.
     'dashboard' => 'لوحة التحكم',
-    'dashboard_placeholder' => 'لوحة التحكم الكاملة بالإحصائيات والرسوم البيانية سيتم بناؤها في المرحلة P7.',
     'categories' => 'البنود',
     'expenses' => 'المصروفات',
     'limits' => 'الحدود',
     'reports' => 'التقارير',
+    'import_export' => 'استيراد وتصدير',
     'settings' => 'الإعدادات',
     'trash' => 'سلة المهملات',
+
+    /*
+    | What the command palette matches on besides the label itself: the
+    | other word somebody might type, including the one in the other
+    | language. Nobody reads these; they are there to be searched.
+    */
+    'keywords' => [
+        'dashboard' => 'dashboard home الرئيسية الإحصائيات',
+        'expenses' => 'expenses spending المصروفات الصرف فواتير',
+        'categories' => 'categories tree البنود الشجرة الأقسام',
+        'limits' => 'limits budget الحدود الميزانية التجاوز',
+        'reports' => 'reports التقارير تقرير',
+        'data' => 'import export excel csv استيراد تصدير نسخة احتياطية',
+        'settings' => 'settings الإعدادات الضبط',
+        'trash' => 'trash deleted restore المحذوفات السلة استعادة',
+    ],
+
+    'navigation_group' => 'تنقّل',
+    'toggle_sidebar' => 'إظهار أو إخفاء القائمة الجانبية',
+    'collapse_sidebar' => 'طيّ القائمة',
+    'search_everything' => 'ابحث…',
+    'key_command' => '⌘K',
+    'soon' => 'قريباً',
 
     'close' => 'إغلاق',
     'key_escape' => 'Esc',

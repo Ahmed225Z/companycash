@@ -14,6 +14,17 @@ return [
         'label' => 'الفترة',
         'custom' => 'مدة مخصصة',
         'applied' => 'من :from إلى :to',
+        'against' => 'مقارنة بالفترة من :from إلى :to',
+        'open' => 'مفتوح',
+    ],
+
+    /*
+    | The one widget that reads the period filter directly, and the first
+    | thing on the screen to do so.
+    */
+    'snapshot' => [
+        'title' => 'الفترة المختارة',
+        'total' => 'إجمالي المصروفات',
     ],
 
     'mode' => [

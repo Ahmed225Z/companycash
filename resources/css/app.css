@@ -369,3 +369,112 @@
         box-shadow: inset -2px 0 0 0 var(--color-brand-500);
     }
 }
+
+/*
+| The shell: a pinned sidebar that collapses to icons, and a content column
+| that follows its width.
+|
+| It is written here rather than as Tailwind utilities on the markup because
+| the state lives on <html> — set before the first paint, so a collapsed
+| sidebar never flashes open — and three different parts of the page have to
+| read it. Everything is a logical property, so the whole shell mirrors in
+| Arabic without a single rule of its own.
+|
+| Under 768px the sidebar stops being furniture and becomes a drawer: full
+| width, off-canvas, and pushed back on screen by data-sidebar-drawer. It
+| goes off-canvas by a negative inline-start margin rather than a transform,
+| because a transform would have to know which way "away" is and a margin
+| does not.
+*/
+
+@layer components {
+    .shell-sidebar {
+        inline-size: var(--spacing-sidebar);
+        transition:
+            inline-size 240ms cubic-bezier(0.22, 1, 0.36, 1),
+            margin-inline-start 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-sidebar='collapsed'] .shell-sidebar {
+        inline-size: var(--spacing-sidebar-collapsed);
+    }
+
+    .shell-body {
+        padding-inline-start: var(--spacing-sidebar);
+        transition: padding-inline-start 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :root[data-sidebar='collapsed'] .shell-body {
+        padding-inline-start: var(--spacing-sidebar-collapsed);
+    }
+
+    /* Collapsed, every label goes and the icons centre themselves. */
+    :root[data-sidebar='collapsed'] .shell-label {
+        display: none;
+    }
+
+    :root[data-sidebar='collapsed'] .shell-nav-link {
+        justify-content: center;
+    }
+
+    /* The collapse button carries both arrows and shows the one that says
+       what pressing it would do. */
+    .shell-icon-closed,
+    :root[data-sidebar='collapsed'] .shell-icon-open {
+        display: none;
+    }
+
+    :root[data-sidebar='collapsed'] .shell-icon-closed {
+        display: block;
+    }
+
+    /* The drawer's backdrop exists only while the drawer is over the page. */
+    [data-sidebar-backdrop] {
+        display: none;
+    }
+
+    @media (width < 48rem) {
+        :root[data-sidebar-drawer='open'] [data-sidebar-backdrop] {
+            display: block;
+        }
+
+        .shell-sidebar {
+            inline-size: var(--spacing-sidebar);
+            margin-inline-start: calc(var(--spacing-sidebar) * -1);
+            box-shadow: var(--shadow-xl);
+        }
+
+        :root[data-sidebar='collapsed'] .shell-sidebar {
+            inline-size: var(--spacing-sidebar);
+        }
+
+        :root[data-sidebar-drawer='open'] .shell-sidebar {
+            margin-inline-start: 0;
+        }
+
+        /* A drawer is full width, so the labels come back whatever the
+           collapsed preference says. */
+        :root[data-sidebar='collapsed'] .shell-label {
+            display: inline;
+        }
+
+        :root[data-sidebar='collapsed'] .shell-nav-link {
+            justify-content: flex-start;
+        }
+
+        /* Both selectors, because a media query buys no specificity and
+           the collapsed rule above would otherwise keep its inset. */
+        .shell-body,
+        :root[data-sidebar='collapsed'] .shell-body {
+            padding-inline-start: 0;
+        }
+    }
+
+    /* Nothing above moves for anyone who asked for less movement. */
+    @media (prefers-reduced-motion: reduce) {
+        .shell-sidebar,
+        .shell-body {
+            transition: none;
+        }
+    }
+}

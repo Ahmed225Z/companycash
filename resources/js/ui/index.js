@@ -11,3 +11,4 @@ import './toast';
 import './command-palette';
 import './charts';
 import './sortable';
+import './sidebar';

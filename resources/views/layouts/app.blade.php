@@ -13,70 +13,29 @@
 
     @include('partials.theme-script')
 
+    @include('partials.shell-script')
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-canvas text-ink antialiased">
-    <header class="border-b border-line bg-surface">
-        <div class="mx-auto flex h-topbar max-w-app items-center justify-between px-gutter">
-            <div class="flex min-w-0 items-center gap-6">
-                <a href="{{ route('dashboard') }}" class="font-semibold tracking-tight">
-                    {{ __('common.app_name') }}
-                </a>
+    {{--
+        The shell: a pinned sidebar, and beside it a column that carries the
+        topbar and the screen. The column's inset follows the sidebar's width
+        from the stylesheet — see .shell-body — so collapsing the sidebar is
+        one attribute on <html> and nothing here has to know about it.
+    --}}
+    @include('partials.sidebar')
 
-                {{--
-                    Enough navigation to reach the screens that exist. The
-                    collapsible sidebar the design system calls for is its
-                    own piece of work; this is not it.
-                --}}
-                <nav class="flex items-center gap-1" aria-label="{{ __('common.navigation') }}">
-                    @foreach ([
-                        'dashboard' => ['common.dashboard', 'layout-dashboard'],
-                        'categories.index' => ['common.categories', 'folder-tree'],
-                        'expenses.index' => ['common.expenses', 'receipt'],
-                        'limits.index' => ['common.limits', 'alert-triangle'],
-                        'trash.index' => ['common.trash', 'trash-2'],
-                    ] as $name => [$label, $icon])
-                        @php $current = request()->routeIs($name) @endphp
+    <div class="shell-body flex min-h-screen flex-col">
+        @include('partials.topbar')
 
-                        <a href="{{ route($name) }}"
-                           @if ($current) aria-current="page" @endif
-                           @class([
-                               'inline-flex items-center gap-2 rounded-control px-3 py-1.5 text-caption font-medium transition',
-                               'bg-surface-sunken text-ink' => $current,
-                               'text-ink-muted hover:bg-surface-sunken hover:text-ink' => ! $current,
-                           ])>
-                            <x-ui.icon :name="$icon" :size="16" />
-                            {{ __($label) }}
-                        </a>
-                    @endforeach
-                </nav>
-            </div>
+        <main class="mx-auto w-full max-w-app flex-1 px-gutter py-section">
+            @yield('content')
+        </main>
+    </div>
 
-            <div class="flex items-center gap-3">
-                {{-- How many categories are over their limit, on every
-                     screen rather than only the ones with a banner. --}}
-                <livewire:limits.bell />
-
-                <x-language-switcher />
-
-                <x-theme-switcher />
-
-                <span class="text-caption text-ink-subtle">{{ auth()->user()->name }}</span>
-
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit"
-                            class="rounded-control px-3 py-1.5 text-sm font-medium text-ink-muted transition hover:bg-surface-sunken hover:text-ink">
-                        {{ __('common.logout') }}
-                    </button>
-                </form>
-            </div>
-        </div>
-    </header>
-
-    <main class="mx-auto max-w-app px-gutter py-section">
-        @yield('content')
-    </main>
+    {{-- ⌘K, over the same list of destinations the sidebar draws. --}}
+    <x-ui.command-palette :commands="\App\Support\Navigation::commands()" />
 
     {{-- Where a screen's confirmations land. Without it a save is silent. --}}
     <x-ui.toast />

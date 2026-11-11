@@ -14,6 +14,17 @@ return [
         'label' => 'Period',
         'custom' => 'Custom range',
         'applied' => ':from to :to',
+        'against' => 'against :from to :to',
+        'open' => 'open',
+    ],
+
+    /*
+    | The one widget that reads the period filter directly, and the first
+    | thing on the screen to do so.
+    */
+    'snapshot' => [
+        'title' => 'The chosen period',
+        'total' => 'Total spending',
     ],
 
     'mode' => [

@@ -1,0 +1,111 @@
+/*
+| The sidebar: wide or icons-only on a desktop, a drawer on a phone.
+|
+| Both states live on <html> as data attributes, because the inline script
+| in the head sets the collapsed one before the page is painted and the
+| stylesheet reads it from there. This file owns everything after that
+| first paint, and the markup needs no wiring: any button carrying
+| data-sidebar-toggle collapses the sidebar, any button carrying
+| data-sidebar-drawer-toggle opens the drawer, and the backdrop closes it.
+|
+| Only the collapsed preference is remembered. A drawer that was open when
+| somebody left a page should not be open when they come back to it — it
+| covers the page it was opened from.
+*/
+
+const STORAGE_KEY = 'sidebar';
+
+const root = document.documentElement;
+
+function collapsed() {
+    return root.dataset.sidebar === 'collapsed';
+}
+
+function announce() {
+    const open = !collapsed();
+
+    document.querySelectorAll('[data-sidebar-toggle]').forEach((button) => {
+        button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+
+    document.querySelectorAll('[data-sidebar-drawer-toggle]').forEach((button) => {
+        button.setAttribute('aria-expanded', drawerOpen() ? 'true' : 'false');
+    });
+
+    document.dispatchEvent(new CustomEvent('sidebar:changed', {
+        detail: { collapsed: collapsed(), drawer: drawerOpen() },
+    }));
+}
+
+/** Collapse the sidebar to icons, or open it back up. */
+export function collapse(next = !collapsed()) {
+    root.dataset.sidebar = next ? 'collapsed' : 'expanded';
+
+    try {
+        localStorage.setItem(STORAGE_KEY, next ? 'collapsed' : 'expanded');
+    } catch (error) {
+        // Storage can be blocked; the choice still holds for this page.
+    }
+
+    announce();
+}
+
+function drawerOpen() {
+    return root.dataset.sidebarDrawer === 'open';
+}
+
+/** Slide the sidebar in over the page, or send it back off-canvas. */
+export function drawer(next = !drawerOpen()) {
+    if (next) {
+        root.dataset.sidebarDrawer = 'open';
+    } else {
+        delete root.dataset.sidebarDrawer;
+    }
+
+    announce();
+}
+
+document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-sidebar-toggle]')) {
+        collapse();
+
+        return;
+    }
+
+    if (event.target.closest('[data-sidebar-drawer-toggle]')) {
+        drawer();
+
+        return;
+    }
+
+    if (event.target.closest('[data-sidebar-backdrop]')) {
+        drawer(false);
+
+        return;
+    }
+
+    // Following a link from the drawer leaves it covering the page it just
+    // took you to on anything that renders without a reload.
+    if (drawerOpen() && event.target.closest('[data-sidebar-panel] a[href]')) {
+        drawer(false);
+    }
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && drawerOpen()) {
+        drawer(false);
+
+        document.querySelector('[data-sidebar-drawer-toggle]')?.focus();
+    }
+});
+
+// A window wide enough for the sidebar to be furniture again has no drawer.
+window.matchMedia('(width >= 48rem)').addEventListener('change', (event) => {
+    if (event.matches && drawerOpen()) {
+        drawer(false);
+    }
+});
+
+window.sidebar = { collapse, drawer };
+
+announce();

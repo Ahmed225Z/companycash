@@ -91,16 +91,40 @@ test('the page never ships a preference it has not been told', function () {
     expect(Settings::get('default_theme'))->toBe('system');
 });
 
-test('only the theme module reads the stored preference', function () {
+/*
+| Anything kept in the browser belongs to exactly one module: the one that
+| writes it, announces it and is allowed to be asked about it. The theme is
+| theme.js's, the sidebar's width is sidebar.js's, and a component that
+| wanted to know either of them asks that module rather than the store.
+| A file that reaches into storage without owning a key, or that reads
+| somebody else's, is the thing this is here to catch.
+*/
+test('a stored preference has exactly one owner', function () {
+    $owners = [
+        'theme.js' => 'theme',
+        'sidebar.js' => 'sidebar',
+    ];
+
     $offenders = [];
 
     foreach (File::allFiles(resource_path('js')) as $file) {
-        if ($file->getFilename() === 'theme.js') {
+        $contents = $file->getContents();
+        $name = $file->getFilename();
+
+        if (! str_contains($contents, 'localStorage')) {
             continue;
         }
 
-        if (str_contains($file->getContents(), 'localStorage')) {
-            $offenders[] = $file->getFilename();
+        if (! array_key_exists($name, $owners)) {
+            $offenders[] = $name.' stores something nobody owns';
+
+            continue;
+        }
+
+        foreach ($owners as $owner => $key) {
+            if ($owner !== $name && str_contains($contents, "'".$key."'")) {
+                $offenders[] = $name.' reads '.$owner.'’s key';
+            }
         }
     }
 

@@ -19,13 +19,36 @@ return [
 
     // Section names: each one is both the page title and its nav label.
     'dashboard' => 'Dashboard',
-    'dashboard_placeholder' => 'The full dashboard with statistics and charts is built in phase P7.',
     'categories' => 'Categories',
     'expenses' => 'Expenses',
     'limits' => 'Limits',
     'reports' => 'Reports',
+    'import_export' => 'Import and export',
     'settings' => 'Settings',
     'trash' => 'Trash',
+
+    /*
+    | What the command palette matches on besides the label itself: the
+    | other word somebody might type, including the one in the other
+    | language. Nobody reads these; they are there to be searched.
+    */
+    'keywords' => [
+        'dashboard' => 'dashboard home overview الرئيسية لوحة',
+        'expenses' => 'expenses spending invoices المصروفات الصرف',
+        'categories' => 'categories tree sections البنود الشجرة',
+        'limits' => 'limits budget ceiling الحدود الميزانية',
+        'reports' => 'reports التقارير',
+        'data' => 'import export excel csv backup استيراد تصدير',
+        'settings' => 'settings preferences الإعدادات',
+        'trash' => 'trash deleted restore المحذوفات السلة',
+    ],
+
+    'navigation_group' => 'Go to',
+    'toggle_sidebar' => 'Show or hide the sidebar',
+    'collapse_sidebar' => 'Collapse the sidebar',
+    'search_everything' => 'Search…',
+    'key_command' => '⌘K',
+    'soon' => 'Soon',
 
     'close' => 'Close',
     'key_escape' => 'Esc',

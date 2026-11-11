@@ -6,6 +6,7 @@ use App\Domain\Expenses\Enums\DatePreset;
 use App\Support\Settings;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
+use Throwable;
 
 /**
  * A period to read spending over.
@@ -80,6 +81,69 @@ final readonly class DateRange
             DatePreset::AllTime => self::unbounded(),
             DatePreset::Custom => new self($on->copy()->startOfMonth(), $on->copy()->endOfMonth(), $preset),
         };
+    }
+
+    /**
+     * The period a query string is asking for.
+     *
+     * Everything the dashboard reads passes through here, so there is one
+     * answer to "what does ?period=last_month&from=…&to=… mean" rather
+     * than one per widget. Three rules, and they are all about refusing to
+     * trust the URL:
+     *
+     *  - a preset that is not one of the filters offered is not a preset,
+     *    and the default takes over. ?period=all_time on a screen that
+     *    never offers it is somebody trying it on;
+     *  - a custom period with neither end is not a custom period;
+     *  - a custom period with one end is read as open at the other, which
+     *    is what "since March" means.
+     */
+    public static function fromQuery(?string $preset, ?string $from = null, ?string $to = null): self
+    {
+        $chosen = DatePreset::tryFrom((string) $preset);
+
+        if ($chosen === null || ! in_array($chosen, DatePreset::filters(), true)) {
+            $chosen = DatePreset::ThisMonth;
+        }
+
+        if ($chosen !== DatePreset::Custom) {
+            return self::preset($chosen);
+        }
+
+        $start = self::parsed($from);
+        $end = self::parsed($to);
+
+        if ($start === null && $end === null) {
+            return self::preset(DatePreset::ThisMonth);
+        }
+
+        if ($start !== null && $end !== null) {
+            return self::custom($start, $end);
+        }
+
+        return new self($start, $end, DatePreset::Custom);
+    }
+
+    /**
+     * A date from the query string, or nothing at all.
+     *
+     * A date that cannot be read is treated as a date that was not given,
+     * because the alternative is a parse error on the way in from a URL
+     * anybody can type into.
+     */
+    private static function parsed(?string $value): ?Carbon
+    {
+        $value = trim((string) $value);
+
+        if ($value === '') {
+            return null;
+        }
+
+        try {
+            return self::day($value);
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     public function isUnbounded(): bool
