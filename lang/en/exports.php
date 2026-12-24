@@ -56,6 +56,8 @@ return [
             'unreadable' => 'This file is not a backup this system can read.',
             'format' => 'This backup was written in format :found; this version reads format :expected.',
             'missing_category' => 'The backup refers to category :id, which is not in it.',
+            'missing_row' => 'The backup refers to row :id of :table, which is not in it.',
+            'missing_ledger' => 'This backup was written before the income module, and this system has income movements standing on the accounts it would replace — so the restore is refused before a single row is touched.',
         ],
     ],
 

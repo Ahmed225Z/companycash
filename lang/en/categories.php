@@ -19,6 +19,7 @@ return [
         'icon' => 'Icon',
         'color' => 'Colour',
         'type' => 'Type',
+        'default_department' => 'Default department',
         'parent' => 'Parent category',
         'min_limit' => 'Minimum limit',
         'max_limit' => 'Maximum limit',
@@ -34,6 +35,7 @@ return [
         'limits' => 'Passing the maximum is a warning only; it never blocks an expense from being saved.',
         'limit_includes_children' => 'When on, the limit applies to the category and everything beneath it.',
         'parent' => 'Leave empty to make this a top-level category.',
+        'default_department' => 'Filled in on every expense recorded against this category — and still editable on the expense itself.',
         'is_active' => 'An inactive category is hidden when filing new expenses; its existing ones are kept.',
     ],
 
@@ -86,6 +88,10 @@ return [
         'rollup' => 'Cumulative',
         'own' => 'Direct',
         'no_limit' => 'No limit',
+        // The two categories another module posts to (P12.4).
+        'system' => 'System',
+        'system_hint' => 'Written by the system itself — the receivables and the capital screens.',
+        'system_locked' => 'Kept by the system',
         'limit_usage' => ':spent of :max — :period limit',
         'expand' => 'Expand ":name"',
         'collapse' => 'Collapse ":name"',
@@ -128,5 +134,6 @@ return [
         'too_deep' => 'The category tree allows at most :max levels.',
         'subtree_too_deep' => 'Moving ":name" here would pass the :max level limit, because it has sub-categories of its own.',
         'foreign_sibling' => 'Categories under different parents cannot be reordered in one go.',
+        'system_category' => '":name" is a system category: it is written by the system itself, so it cannot be renamed, moved or deleted.',
     ],
 ];

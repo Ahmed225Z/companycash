@@ -4,7 +4,6 @@ namespace App\Domain\Expenses\Queries;
 
 use App\Domain\Expenses\DTOs\DateRange;
 use App\Domain\Expenses\Enums\DatePreset;
-use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Models\Expense;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,8 +42,24 @@ final readonly class ExpenseQuery
         'category' => 'asc',
         'title' => 'asc',
         'beneficiary' => 'asc',
-        'payment_method' => 'asc',
+        'account' => 'asc',
         'amount' => 'desc',
+    ];
+
+    /**
+     * The two sorts that are a name on another table, and the column each
+     * one hangs off.
+     *
+     * Both are sorted by the name in the language being read, so neither
+     * can be an ORDER BY on a column of this table. Written as a map
+     * because there are two of them now: the category it is filed under
+     * and the account it came out of (D-077).
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    private const JOINED_SORTS = [
+        'category' => ['expense_categories', 'expense_category_id'],
+        'account' => ['accounts', 'account_id'],
     ];
 
     public function __construct(
@@ -52,7 +67,8 @@ final readonly class ExpenseQuery
         public string $search = '',
         public ?int $categoryId = null,
         public bool $withChildren = true,
-        public ?PaymentMethod $method = null,
+        public ?int $departmentId = null,
+        public ?int $accountId = null,
         public string $beneficiary = '',
         public ?string $amountFrom = null,
         public ?string $amountTo = null,
@@ -74,6 +90,8 @@ final readonly class ExpenseQuery
         $string = fn (string $key): string => trim((string) ($values[$key] ?? ''));
 
         $category = $string('category');
+        $department = $string('department');
+        $account = $string('account');
         $sort = $string('sort');
 
         return new self(
@@ -81,7 +99,8 @@ final readonly class ExpenseQuery
             search: $string('search'),
             categoryId: ctype_digit($category) ? (int) $category : null,
             withChildren: (bool) ($values['withChildren'] ?? true),
-            method: PaymentMethod::tryFrom($string('method')),
+            departmentId: ctype_digit($department) ? (int) $department : null,
+            accountId: ctype_digit($account) ? (int) $account : null,
             beneficiary: $string('beneficiary'),
             amountFrom: self::amount($string('amountFrom')),
             amountTo: self::amount($string('amountTo')),
@@ -113,8 +132,17 @@ final readonly class ExpenseQuery
                 : $query->forCategory($this->categoryId);
         }
 
-        if ($this->method !== null) {
-            $query->where('payment_method', $this->method->value);
+        // The team, not the branch of the tree: an expense filed under
+        // "subscriptions" for the photographer answers a filter on
+        // photography, which is the whole reason the column exists.
+        if ($this->departmentId !== null) {
+            $query->forDepartment($this->departmentId);
+        }
+
+        // Where the money came out of. The account is the expense's own
+        // column, so this reads the same way the department does.
+        if ($this->accountId !== null) {
+            $query->forAccount($this->accountId);
         }
 
         if ($this->beneficiary !== '') {
@@ -150,10 +178,12 @@ final readonly class ExpenseQuery
     /**
      * The same query, in the order that was asked for.
      *
-     * Sorting by category means sorting by its name in the language being
-     * read, which is one join — the only one. Every sort ends with the id
-     * so that rows sharing a date or an amount keep a stable order from
-     * page to page instead of drifting between queries.
+     * Sorting by category or by account means sorting by a name on
+     * another table in the language being read, which is one join — never
+     * more, because only one of the two can be asked for at a time. Every
+     * sort ends with the id so that rows sharing a date or an amount keep
+     * a stable order from page to page instead of drifting between
+     * queries.
      *
      * @return Builder<Expense>
      */
@@ -161,19 +191,14 @@ final readonly class ExpenseQuery
     {
         $query = $this->builder();
 
-        if ($this->sort === 'category') {
+        if (array_key_exists($this->sort, self::JOINED_SORTS)) {
+            [$table, $column] = self::JOINED_SORTS[$this->sort];
+
             return $query
                 ->select('expenses.*')
-                ->leftJoin(
-                    'expense_categories',
-                    'expense_categories.id',
-                    '=',
-                    'expenses.expense_category_id'
-                )
+                ->leftJoin($table, $table.'.id', '=', 'expenses.'.$column)
                 ->orderBy(
-                    app()->getLocale() === 'ar'
-                        ? 'expense_categories.name_ar'
-                        : 'expense_categories.name_en',
+                    $table.'.'.(app()->getLocale() === 'ar' ? 'name_ar' : 'name_en'),
                     $this->direction
                 )
                 ->orderBy('expenses.id', 'desc');
@@ -211,7 +236,8 @@ final readonly class ExpenseQuery
     {
         return $this->search !== ''
             || $this->categoryId !== null
-            || $this->method !== null
+            || $this->departmentId !== null
+            || $this->accountId !== null
             || $this->beneficiary !== ''
             || $this->amountFrom !== null
             || $this->amountTo !== null

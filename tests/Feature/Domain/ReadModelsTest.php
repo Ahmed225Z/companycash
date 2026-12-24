@@ -9,7 +9,6 @@ use App\Domain\Expenses\Enums\DatePreset;
 use App\Domain\Expenses\Enums\ExpenseType;
 use App\Domain\Expenses\Enums\LimitPeriod;
 use App\Domain\Expenses\Enums\LimitStatus;
-use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Enums\TrendSpan;
 use App\Domain\Expenses\Models\CategoryLimitOverride;
 use App\Domain\Expenses\Models\Expense;
@@ -19,6 +18,7 @@ use App\Domain\Expenses\Services\AnalyticsService;
 use App\Domain\Expenses\Services\CategoryTreeService;
 use App\Domain\Expenses\Services\ExpenseCalculator;
 use App\Domain\Expenses\Services\LimitChecker;
+use App\Domain\Treasury\Enums\AccountType;
 use Illuminate\Support\Carbon;
 
 /*
@@ -173,7 +173,7 @@ test('only the shortest trend is drawn a day at a time', function () {
 });
 
 test('every enum a form has to offer comes out as value and label', function () {
-    foreach ([PaymentMethod::class, ExpenseType::class, LimitPeriod::class] as $enum) {
+    foreach ([AccountType::class, ExpenseType::class, LimitPeriod::class] as $enum) {
         $options = $enum::options();
 
         expect($options)->toHaveCount(count($enum::cases()));
@@ -206,7 +206,7 @@ test('a filter says whether anything but the period is narrowing it', function (
 
     expect((new ExpenseQuery($month->range, search: 'فاتورة'))->narrowed())->toBeTrue()
         ->and((new ExpenseQuery($month->range, categoryId: 1))->narrowed())->toBeTrue()
-        ->and((new ExpenseQuery($month->range, method: PaymentMethod::cases()[0]))->narrowed())->toBeTrue()
+        ->and((new ExpenseQuery($month->range, accountId: 1))->narrowed())->toBeTrue()
         ->and((new ExpenseQuery($month->range, beneficiary: 'أحمد'))->narrowed())->toBeTrue()
         ->and((new ExpenseQuery($month->range, amountFrom: '100'))->narrowed())->toBeTrue()
         ->and((new ExpenseQuery($month->range, amountTo: '100'))->narrowed())->toBeTrue()

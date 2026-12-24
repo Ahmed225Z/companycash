@@ -19,8 +19,11 @@ test('every support table exists with its documented columns', function () {
     ]))->toBeTrue();
 
     expect(Schema::hasColumns('activity_logs', [
-        'id', 'user_id', 'action', 'subject_type', 'subject_id', 'changes', 'ip',
-    ]))->toBeTrue();
+        'id', 'user_id', 'action', 'subject_type', 'subject_id',
+        // The two values and the why, as §12 asks for them (P12.2).
+        'old_values', 'new_values', 'reason', 'ip',
+    ]))->toBeTrue()
+        ->and(Schema::hasColumn('activity_logs', 'changes'))->toBeFalse();
 });
 
 test('an override raises a category limit for one period only', function () {
@@ -117,7 +120,8 @@ test('an activity entry records who changed what', function () {
         'action' => 'updated',
         'subject_type' => 'expense_category',
         'subject_id' => $category,
-        'changes' => json_encode(['max_limit' => ['from' => 10000, 'to' => 12000]]),
+        'old_values' => json_encode(['max_limit' => 10000]),
+        'new_values' => json_encode(['max_limit' => 12000]),
         'ip' => '192.168.1.10',
     ]);
 
@@ -125,7 +129,8 @@ test('an activity entry records who changed what', function () {
 
     expect($entry->action)->toBe('updated')
         ->and((int) $entry->subject_id)->toBe($category)
-        ->and(json_decode($entry->changes, true))->toBe(['max_limit' => ['from' => 10000, 'to' => 12000]]);
+        ->and(json_decode($entry->old_values, true))->toBe(['max_limit' => 10000])
+        ->and(json_decode($entry->new_values, true))->toBe(['max_limit' => 12000]);
 
     // Exports and imports are not tied to a single row.
     DB::table('activity_logs')->insert(['action' => 'exported']);

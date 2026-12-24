@@ -4,8 +4,10 @@ namespace App\Livewire\Expenses;
 
 use App\Domain\Expenses\Actions\CreateExpense;
 use App\Domain\Expenses\Exceptions\ExpenseException;
+use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\CategoryTreeService;
+use App\Domain\Periods\Exceptions\PeriodException;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Attributes\On;
@@ -65,12 +67,22 @@ class QuickAdd extends Component
 
     public function add(CreateExpense $create): void
     {
+        $this->authorize('create', Expense::class);
+
         $this->normalise();
 
         $data = $this->validate();
 
         try {
             $result = $create->handle($data);
+        } catch (PeriodException $exception) {
+            // Three fields and no reason among them: a closed month is
+            // the drawer's to write in, one link away.
+            $this->addError('spent_at', $exception->needsReason
+                ? __('periods.errors.use_full_form')
+                : $exception->getMessage());
+
+            return;
         } catch (ExpenseException $exception) {
             $this->addError('amount', $exception->getMessage());
 
@@ -110,7 +122,12 @@ class QuickAdd extends Component
             : 'livewire.expenses.quick-add-card', [
                 // Active categories only: a quick entry is a new expense, and
                 // a stopped category is one nothing new should go against.
+                // Nor a system category: those hold what the receivables
+                // and the capital screens post, and a cost somebody paid
+                // out of capital is an ordinary expense with the box
+                // ticked, not a row filed in the system band (P12.4).
                 'categories' => $tree->flat(onlyActive: true)
+                    ->reject(fn (ExpenseCategory $category) => $category->is_system)
                     ->mapWithKeys(fn (ExpenseCategory $category) => [
                         $category->getKey() => str_repeat('— ', $category->depth).$category->name,
                     ])

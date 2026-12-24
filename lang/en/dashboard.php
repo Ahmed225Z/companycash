@@ -62,7 +62,7 @@ return [
         'level_total' => 'Total at this level',
         'payments' => '{0} no payments|{1} one payment|[2,*] :count payments',
         'heatmap' => 'Daily spending heatmap',
-        'payment_methods' => 'Payment methods',
+        'accounts' => 'Spending by account',
         'weekdays' => 'Spending by day of the week',
         'breakdown' => 'A category and its sub-categories',
     ],

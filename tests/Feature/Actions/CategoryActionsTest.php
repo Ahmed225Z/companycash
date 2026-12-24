@@ -70,9 +70,16 @@ test('an edit records only what moved', function () {
 
     $logged = DB::table('activity_logs')->where('action', 'updated')->first();
 
+    $before = json_decode($logged->old_values, true);
+    $after = json_decode($logged->new_values, true);
+
     expect($category->fresh()->max_limit)->toBe('12000.00')
-        ->and(json_decode($logged->changes, true))->toHaveKey('max_limit')
-        ->and(json_decode($logged->changes, true))->not->toHaveKey('name_en');
+        ->and($after)->toHaveKey('max_limit')
+        ->and($after)->not->toHaveKey('name_en')
+        // The two columns carry the same fields: the pair is the two of
+        // them read together (D-074).
+        ->and($before)->toBe(['max_limit' => '10000.00'])
+        ->and($after['max_limit'])->toBe('12000.00');
 });
 
 test('an edit that changes nothing writes no log line', function () {

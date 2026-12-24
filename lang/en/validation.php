@@ -218,7 +218,7 @@ return [
         'amount' => 'amount',
         'currency' => 'currency',
         'spent_at' => 'date spent',
-        'payment_method' => 'payment method',
+        'account_id' => 'account',
         'reference' => 'reference',
         'beneficiary' => 'beneficiary',
         'notes' => 'notes',

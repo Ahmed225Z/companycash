@@ -20,12 +20,20 @@ return [
     // Section names: each one is both the page title and its nav label.
     'dashboard' => 'لوحة التحكم',
     'categories' => 'البنود',
+    'income' => 'الدخل',
     'expenses' => 'المصروفات',
+    'clients' => 'العملاء',
+    'base_data' => 'البيانات الأساسية',
+    'employees' => 'الموظفون',
     'limits' => 'الحدود',
     'reports' => 'التقارير',
+    'periods' => 'قفل الشهور',
     'import_export' => 'استيراد وتصدير',
+    'users' => 'المستخدمون',
+    'audit' => 'سجل التعديلات',
     'settings' => 'الإعدادات',
     'trash' => 'سلة المهملات',
+    'account' => 'حسابي',
 
     /*
     | What the command palette matches on besides the label itself: the
@@ -34,13 +42,21 @@ return [
     */
     'keywords' => [
         'dashboard' => 'dashboard home الرئيسية الإحصائيات',
+        'income' => 'income revenue collections الدخل التحصيل الإيرادات',
         'expenses' => 'expenses spending المصروفات الصرف فواتير',
+        'clients' => 'clients customers العملاء عميل الشركات',
+        'base_data' => 'base data services currencies rates البيانات الأساسية الخدمات العملات أسعار الصرف',
+        'employees' => 'employees staff payroll salary commission الموظفين الموظفون المرتبات العمولة',
         'categories' => 'categories tree البنود الشجرة الأقسام',
         'limits' => 'limits budget الحدود الميزانية التجاوز',
         'reports' => 'reports التقارير تقرير',
+        'periods' => 'periods months lock close قفل الشهر الشهور فتح مراجعة',
         'data' => 'import export excel csv استيراد تصدير نسخة احتياطية',
         'settings' => 'settings الإعدادات الضبط',
         'trash' => 'trash deleted restore المحذوفات السلة استعادة',
+        'users' => 'users accounts roles permissions المستخدمين الصلاحيات الأدوار',
+        'audit' => 'audit log trail history السجل التعديلات المراجعة من غيّر',
+        'account' => 'account profile password language حسابي كلمة المرور اللغة',
     ],
 
     'navigation_group' => 'تنقّل',
@@ -102,6 +118,7 @@ return [
         'save' => 'حفظ',
         'save_and_new' => 'حفظ وإضافة آخر',
         'cancel' => 'إلغاء',
+        'edit' => 'تعديل',
         'delete' => 'حذف',
         'restore' => 'استعادة',
         'reset' => 'إعادة الضبط',

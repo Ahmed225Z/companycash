@@ -10,9 +10,13 @@ test('the table exists with every documented column', function () {
 
     expect(Schema::hasColumns('expenses', [
         'id', 'expense_category_id', 'title', 'amount', 'currency', 'spent_at',
-        'payment_method', 'reference', 'beneficiary', 'notes', 'attachment_path',
+        'account_id', 'reference', 'beneficiary', 'notes', 'attachment_path',
         'created_by', 'updated_by', 'created_at', 'updated_at', 'deleted_at',
     ]))->toBeTrue();
+
+    // And the one P12.5 replaced it with is gone, not left beside it: two
+    // columns saying where the money came from is one of them lying.
+    expect(Schema::hasColumn('expenses', 'payment_method'))->toBeFalse();
 });
 
 test('a new expense defaults to Egyptian pounds and no attribution', function () {
@@ -22,7 +26,6 @@ test('a new expense defaults to Egyptian pounds and no attribution', function ()
 
     expect($expense->currency)->toBe('EGP')
         ->and($expense->title)->toBeNull()
-        ->and($expense->payment_method)->toBeNull()
         ->and($expense->beneficiary)->toBeNull()
         ->and($expense->attachment_path)->toBeNull()
         ->and($expense->created_by)->toBeNull()
@@ -78,7 +81,9 @@ test('spending is indexed by category and date', function () {
 
     expect($indexed)->toContain('expense_category_id,spent_at')
         ->and($indexed)->toContain('spent_at')
-        ->and($indexed)->toContain('beneficiary');
+        ->and($indexed)->toContain('beneficiary')
+        // The reading a balance per account is summed over (P12.5).
+        ->and($indexed)->toContain('account_id,spent_at');
 });
 
 test('expenses are grouped by the date the money was spent', function () {

@@ -10,6 +10,7 @@ use App\Domain\Expenses\DTOs\LimitReport;
 use App\Domain\Expenses\Enums\DatePreset;
 use App\Domain\Expenses\Enums\ExpenseType;
 use App\Domain\Expenses\Enums\LimitStatus;
+use App\Domain\Expenses\Exceptions\CategoryException;
 use App\Domain\Expenses\Exceptions\TreeException;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\AnalyticsService;
@@ -241,7 +242,7 @@ class Tree extends Component
 
                 app(ReorderCategories::class)->handle($order);
             });
-        } catch (TreeException $exception) {
+        } catch (TreeException|CategoryException $exception) {
             $this->refuse($exception);
 
             return;
@@ -359,7 +360,7 @@ class Tree extends Component
      * one place that decides what a legal tree looks like, and one wording
      * for each way of getting it wrong.
      */
-    private function refuse(TreeException $exception): void
+    private function refuse(TreeException|CategoryException $exception): void
     {
         $this->dispatch('toast', message: $exception->getMessage(), variant: 'danger');
     }

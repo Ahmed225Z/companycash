@@ -27,9 +27,10 @@ return [
         'category' => 'البند',
         'group_by' => 'التجميع حسب',
         'group_by_category' => 'البند',
+        'group_by_department' => 'القسم',
         'group_by_month' => 'الشهر',
         'group_by_year' => 'السنة',
-        'group_by_payment_method' => 'طريقة الدفع',
+        'group_by_account' => 'الحساب',
         'group_by_beneficiary' => 'المستفيد',
     ],
 

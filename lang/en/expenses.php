@@ -14,7 +14,7 @@ return [
         'category' => 'Category',
         'description' => 'Description',
         'beneficiary' => 'Beneficiary',
-        'payment_method' => 'Payment method',
+        'account' => 'Account',
         'amount' => 'Amount',
     ],
 
@@ -31,11 +31,14 @@ return [
 
     'fields' => [
         'category' => 'Category',
+        'department' => 'Department',
+        'department_from_category' => 'From the category',
         'title' => 'Description',
         'amount' => 'Amount',
         'currency' => 'Currency',
         'spent_at' => 'Date spent',
-        'payment_method' => 'Payment method',
+        'account' => 'Account',
+        'is_capital_funded' => 'Paid out of capital',
         'reference' => 'Reference',
         'beneficiary' => 'Beneficiary',
         'notes' => 'Notes',
@@ -46,7 +49,10 @@ return [
         'title' => 'Optional — a short line to tell this expense apart in the table.',
         'beneficiary' => 'Who the money went to — this is what the advances ranking reports on.',
         'reference' => 'Invoice, receipt or transfer number.',
+        'account' => 'Which safe or account the money came out of — the default one is already chosen.',
         'spent_at' => 'The day the money actually left; every statistic is grouped by it.',
+        'department' => 'Comes down from the category — change it where this expense was for another team.',
+        'is_capital_funded' => 'Paid by an owner or a partner directly rather than out of company money. It still counts as an expense; the net position of the company is what tells the two apart.',
     ],
 
     /*
@@ -104,8 +110,9 @@ return [
         'search' => 'Search description, reference or beneficiary…',
         'period' => 'Period',
         'category' => 'Category',
+        'department' => 'Department',
         'include_children' => 'Include sub-categories',
-        'payment_method' => 'Payment method',
+        'account' => 'Account',
         'beneficiary' => 'Beneficiary',
         'amount_from' => 'Amount from',
         'amount_to' => 'Amount to',
@@ -129,5 +136,8 @@ return [
     'errors' => [
         'non_positive_amount' => 'An expense amount must be greater than zero.',
         'missing_category' => 'An expense must be filed under a category.',
+        'missing_department' => 'There is no department to file this expense under — none is defined.',
+        'missing_account' => 'There is no account to pay this expense from — none is defined.',
+        'system_generated' => 'This expense was raised by the system and cannot be edited or deleted by hand — change the decision behind it instead.',
     ],
 ];

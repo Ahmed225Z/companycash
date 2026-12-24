@@ -2,6 +2,7 @@
 
 namespace App\Domain\Expenses\Actions;
 
+use App\Domain\Expenses\Exceptions\CategoryException;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\CategoryTreeService;
 use App\Support\ActivityLogger;
@@ -23,7 +24,7 @@ class CreateCategory
      */
     public const FIELDS = [
         'name_ar', 'name_en', 'slug', 'code', 'description', 'icon', 'color',
-        'type', 'min_limit', 'max_limit', 'limit_period',
+        'type', 'default_department_id', 'min_limit', 'max_limit', 'limit_period',
         'limit_includes_children', 'is_active', 'sort_order',
     ];
 
@@ -34,9 +35,19 @@ class CreateCategory
 
     /**
      * @param  array<string, mixed>  $attributes
+     *
+     * @throws CategoryException
      */
     public function handle(array $attributes, ?ExpenseCategory $parent = null): ExpenseCategory
     {
+        // is_system is not in FIELDS, so nothing here can make one; and
+        // nothing can be hung underneath one either, which is what makes
+        // "the system band holds exactly two categories" true of the
+        // importer and the form alike.
+        if ($parent?->is_system) {
+            throw CategoryException::systemCategory($parent);
+        }
+
         $attributes = Arr::only($attributes, self::FIELDS);
         $attributes['slug'] = $this->slug($attributes);
 
@@ -44,10 +55,7 @@ class CreateCategory
 
         $this->tree->place($category, $parent);
 
-        $this->log->record('created', $category, [
-            'name' => ['from' => null, 'to' => $category->name_ar],
-            'parent_id' => ['from' => null, 'to' => $category->parent_id],
-        ]);
+        $this->log->record('created', $category, $this->log->arriving($category));
 
         return $category;
     }

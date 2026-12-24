@@ -2,6 +2,7 @@
 
 namespace App\Domain\Expenses\Actions;
 
+use App\Domain\Expenses\Exceptions\CategoryException;
 use App\Domain\Expenses\Exceptions\TrashException;
 use App\Domain\Expenses\Models\CategoryLimitOverride;
 use App\Domain\Expenses\Models\Expense;
@@ -67,8 +68,16 @@ class PurgeCategory
         return $reasons;
     }
 
+    /**
+     * @throws CategoryException
+     * @throws TrashException
+     */
     public function handle(ExpenseCategory $category): void
     {
+        if ($category->is_system) {
+            throw CategoryException::systemCategory($category);
+        }
+
         foreach ($this->blockers($category) as $reason) {
             throw $reason === 'branch'
                 ? TrashException::categoryHasBranch()
@@ -77,7 +86,7 @@ class PurgeCategory
 
         DB::transaction(function () use ($category): void {
             $this->log->record('deleted', $category, [
-                'name' => ['from' => $category->name_ar, 'to' => null],
+                ...$this->log->departing($category),
                 'permanent' => ['from' => false, 'to' => true],
             ]);
 

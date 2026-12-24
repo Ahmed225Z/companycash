@@ -119,6 +119,14 @@
                                     {{ Format::date($row->spent_at, 'short') }}
                                 </span>
                             @endif
+
+                            @if ($active === 'income')
+                                <span class="block text-caption text-ink-muted" data-numeric>
+                                    {{ money($row->amount, $row->currency) }}
+                                    ·
+                                    {{ Format::date($row->collected_at, 'short') }}
+                                </span>
+                            @endif
                         </x-ui.table.cell>
 
                         <x-ui.table.cell :class="$columns['deleted']" :numeric="true" align="start">
@@ -190,6 +198,30 @@
             @endif
         </x-ui.tabs.panel>
     </x-ui.tabs>
+
+    {{-- Why, before a row returns to a closed month (P12.11) ---------- --}}
+    <x-ui.modal :name="\App\Livewire\Trash\Bin::RESTORE_DIALOG"
+                :title="__('periods.restore.title')"
+                :description="__('periods.restore.description')"
+                size="md">
+        <x-ui.textarea id="trash-restore-reason"
+                       :label="__('periods.reason.label')"
+                       :hint="__('periods.reason.hint')"
+                       :rows="2"
+                       :required="true"
+                       :error="$errors->first('reason')"
+                       wire:model="reason" />
+
+        <x-slot:footer>
+            <x-ui.button variant="ghost" data-dialog-close>
+                {{ __('common.actions.cancel') }}
+            </x-ui.button>
+
+            <x-ui.button icon="rotate-ccw" wire:click="confirmRestore" wire:loading.attr="disabled">
+                {{ __('common.actions.restore') }}
+            </x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
 
     {{-- The question asked twice ------------------------------------- --}}
     <x-ui.modal :name="\App\Livewire\Trash\Bin::DIALOG"

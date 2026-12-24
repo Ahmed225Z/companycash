@@ -20,8 +20,8 @@ use App\Support\Money;
  * One period, grouped one way, with a row per group.
  *
  * This is the one piece of code that groups a period and totals it, and
- * the five groupings behind it are five readings the dashboard already
- * has — so the monthly report and the trend chart cannot disagree about
+ * the groupings behind it are readings the analytics already has, so
+ * the monthly report and the trend chart cannot disagree about
  * what March cost. Nothing is recalculated on the way through: the
  * amounts are the analytics' own, down to the share (D-067).
  *
@@ -89,9 +89,10 @@ final readonly class GroupedSheet implements SheetBuilder
     {
         return match ($this->by) {
             Grouping::Category => $this->categories(),
+            Grouping::Department => $this->departments(),
             Grouping::Month => $this->months(),
             Grouping::Year => $this->years(),
-            Grouping::PaymentMethod => $this->paymentMethods(),
+            Grouping::Account => $this->accounts(),
             Grouping::Beneficiary => $this->beneficiaries(),
         };
     }
@@ -169,12 +170,36 @@ final readonly class GroupedSheet implements SheetBuilder
     }
 
     /**
+     * One row per team that spent anything in the period.
+     *
+     * Unlike the beneficiaries below, these rows come to the period's
+     * own total: every expense carries a department, which is what P12.3
+     * put in the schema rather than left to whoever filled the form.
+     *
      * @return list<array<string, mixed>>
      */
-    private function paymentMethods(): array
+    private function departments(): array
     {
         return app(AnalyticsService::class)->patterns()
-            ->paymentMethods($this->range)
+            ->departments($this->range)
+            ->slices
+            ->map(fn (BreakdownSlice $slice) => $this->group(
+                label: $slice->label,
+                value: $slice->value,
+                count: $slice->count,
+                share: $slice->share,
+            ))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function accounts(): array
+    {
+        return app(AnalyticsService::class)->patterns()
+            ->accounts($this->range)
             ->slices
             ->map(fn (BreakdownSlice $slice) => $this->group(
                 label: $slice->label,

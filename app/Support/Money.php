@@ -65,6 +65,20 @@ class Money
     }
 
     /**
+     * To the nearest pound, half a pound up: 4,696.80 is 4,697.00 and
+     * 2,512.50 is 2,513.00 — the user's own answer for the figures the
+     * income engine works out (D-083). Half rounds away from zero on both
+     * sides, so a refund rounds the way its charge did.
+     */
+    public static function toPound(int|float|string|null $amount): string
+    {
+        $amount = self::of($amount);
+        $half = str_starts_with($amount, '-') ? '-0.5' : '0.5';
+
+        return bcadd(bcadd($amount, $half, 0), '0', self::SCALE);
+    }
+
+    /**
      * Divide, returning zero rather than an error when the divisor is zero —
      * an average over nothing is nothing, not a crash on the dashboard.
      */

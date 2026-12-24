@@ -150,7 +150,7 @@ test('a grouping of the period adds up to the period', function () {
 
     // The three groupings that cover every expense in the period. The
     // beneficiaries are deliberately not among them — see below.
-    foreach ([Grouping::Category, Grouping::Month, Grouping::PaymentMethod] as $grouping) {
+    foreach ([Grouping::Category, Grouping::Month, Grouping::Account] as $grouping) {
         $sheet = (new GroupedSheet($range, $grouping))->sheet();
 
         $column = array_search('total', $sheet->keys(), true);

@@ -27,9 +27,10 @@ return [
         'category' => 'Category',
         'group_by' => 'Group by',
         'group_by_category' => 'Category',
+        'group_by_department' => 'Department',
         'group_by_month' => 'Month',
         'group_by_year' => 'Year',
-        'group_by_payment_method' => 'Payment method',
+        'group_by_account' => 'Account',
         'group_by_beneficiary' => 'Beneficiary',
     ],
 

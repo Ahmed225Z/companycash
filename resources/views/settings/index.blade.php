@@ -16,5 +16,18 @@
         </div>
 
         <livewire:settings.panel />
+
+        {{-- The rates and the thresholds, which are timelines and not
+             values: §2's seventh principle, and §15-4 as a card. They are
+             apart from the settings above because the difference is
+             real — a value replaces the old one, and a dated rate leaves
+             it where it was (P12.8). --}}
+        <livewire:settings.dated />
+
+        {{-- The places the money sits (§3-5). On this screen and not in
+             the sidebar: the permission matrix has no row for the
+             accounts, so they belong with the settings and the tree —
+             see App\Livewire\Treasury\Accounts. --}}
+        <livewire:treasury.accounts />
     </div>
 @endsection

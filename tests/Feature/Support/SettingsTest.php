@@ -74,7 +74,11 @@ test('a value explicitly cleared stays cleared', function () {
 test('the seeder writes every known setting', function () {
     $this->seed(SettingsSeeder::class);
 
-    expect(DB::table('settings')->count())->toBe(count(Settings::DEFAULTS));
+    // The plain ones only: a dated setting has no row in this table at
+    // all, and its default answers every date until a line is recorded
+    // (P12.8).
+    expect(DB::table('settings')->count())->toBe(count(Settings::plain()))
+        ->and(DB::table('settings_history')->count())->toBe(0);
 
     foreach (Settings::DEFAULTS as $key => $value) {
         expect(setting($key))->toBe($value);

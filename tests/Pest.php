@@ -64,11 +64,48 @@ function insertCategory(array $attributes = []): int
 
 function insertExpense(array $attributes = []): int
 {
+    $category = $attributes['expense_category_id'] ?? insertCategory();
+
     return DB::table('expenses')->insertGetId(array_merge([
-        'expense_category_id' => $attributes['expense_category_id'] ?? insertCategory(),
+        'expense_category_id' => $category,
+        // The column is NOT NULL since P12.3, and these rows go in behind
+        // the action that fills it — so the action's rule is kept by hand:
+        // the category's department, or the shared one.
+        'department_id' => sharedDepartmentFor($category),
+        // And the account, NOT NULL since P12.5, by the same rule the
+        // action keeps: the default one.
+        'account_id' => defaultAccountId(),
         'amount' => 1250.00,
         'spent_at' => '2026-10-01',
     ], $attributes));
+}
+
+/**
+ * The department a raw row should carry: what the category suggests, or
+ * the shared one. The same answer Department::forCategory gives, read
+ * through the query builder for the schema phases that have no models.
+ */
+function sharedDepartmentFor(?int $category = null): ?int
+{
+    $suggested = $category === null
+        ? null
+        : DB::table('expense_categories')->where('id', $category)->value('default_department_id');
+
+    return $suggested
+        ?? DB::table('departments')->where('is_shared', true)->value('id')
+        ?? DB::table('departments')->orderBy('id')->value('id');
+}
+
+/**
+ * The account a raw row should come out of: the default one.
+ *
+ * The same answer Account::default() gives, read through the query
+ * builder for the schema phases that have no models.
+ */
+function defaultAccountId(): ?int
+{
+    return DB::table('accounts')->where('is_default', true)->value('id')
+        ?? DB::table('accounts')->orderBy('id')->value('id');
 }
 
 /**

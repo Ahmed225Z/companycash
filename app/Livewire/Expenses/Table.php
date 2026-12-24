@@ -5,12 +5,14 @@ namespace App\Livewire\Expenses;
 use App\Domain\Expenses\Actions\RestoreExpense;
 use App\Domain\Expenses\DTOs\LimitReport;
 use App\Domain\Expenses\Enums\DatePreset;
-use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Queries\ExpenseQuery;
 use App\Domain\Expenses\Services\CategoryTreeService;
 use App\Domain\Expenses\Services\LimitChecker;
+use App\Domain\Organization\Models\Department;
+use App\Domain\Periods\Exceptions\PeriodException;
+use App\Domain\Treasury\Models\Account;
 use App\Exports\SheetBuilder;
 use App\Exports\Sheets\ExpensesSheet;
 use App\Livewire\Concerns\ExportsData;
@@ -92,8 +94,25 @@ class Table extends Component
     #[Url(except: true)]
     public bool $withChildren = true;
 
+    /**
+     * Which team's spending to read.
+     *
+     * Beside the category rather than inside it: the two answer different
+     * questions, and the interesting readings are the ones that cross —
+     * what the photography team spent on subscriptions.
+     */
     #[Url(except: '')]
-    public string $method = '';
+    public string $department = '';
+
+    /**
+     * Which account's spending to read: the safe, a bank, the wallet.
+     *
+     * This was the payment method until P12.5. The filter reads the same
+     * way it always did and now answers a question it could not before —
+     * everything that left the bank this month (D-077).
+     */
+    #[Url(except: '')]
+    public string $account = '';
 
     #[Url(except: '')]
     public string $beneficiary = '';
@@ -123,8 +142,8 @@ class Table extends Component
      * @var list<string>
      */
     private const FILTERS = [
-        'search', 'period', 'from', 'to', 'category',
-        'withChildren', 'method', 'beneficiary', 'amountFrom', 'amountTo',
+        'search', 'period', 'from', 'to', 'category', 'department',
+        'withChildren', 'account', 'beneficiary', 'amountFrom', 'amountTo',
         'perPage',
     ];
 
@@ -179,7 +198,19 @@ class Table extends Component
             return;
         }
 
-        $action->handle($expense);
+        // Undoing a delete is the same permission as the delete was, and
+        // the same window: whoever could not have deleted this one has
+        // nothing to undo (ExpensePolicy).
+        $this->authorize('restore', $expense);
+
+        try {
+            $action->handle($expense);
+        } catch (PeriodException $exception) {
+            // The month was closed while the banner was still up.
+            $this->dispatch('toast', message: $exception->getMessage(), variant: 'danger');
+
+            return;
+        }
 
         // The banner that offered the undo is the thing that just went
         // away, so without this the screen answers the click with nothing.
@@ -229,8 +260,9 @@ class Table extends Component
         $this->from = '';
         $this->to = '';
         $this->category = '';
+        $this->department = '';
         $this->withChildren = true;
-        $this->method = '';
+        $this->account = '';
         $this->beneficiary = '';
         $this->amountFrom = '';
         $this->amountTo = '';
@@ -260,8 +292,9 @@ class Table extends Component
             'to' => $this->to,
             'search' => $this->search,
             'category' => $this->category,
+            'department' => $this->department,
             'withChildren' => $this->withChildren,
-            'method' => $this->method,
+            'account' => $this->account,
             'beneficiary' => $this->beneficiary,
             'amountFrom' => $this->amountFrom,
             'amountTo' => $this->amountTo,
@@ -294,7 +327,16 @@ class Table extends Component
             // by a beneficiary and a month is actually after.
             'total' => $this->sum(),
             'categories' => $this->categoryOptions($categories),
-            'methods' => PaymentMethod::options(),
+            // One list for the filter and for the name on each row: nine
+            // rows read once, which is what keeps a department on every
+            // line from being a query per line.
+            'departments' => $this->departmentOptions(),
+            // Every account, switched-off ones included: a filter that
+            // hid a closed bank account could not find the spending that
+            // went out of it, which is the reason the row is still there.
+            'accounts' => Account::query()->ordered()->get()
+                ->mapWithKeys(fn (Account $account) => [$account->getKey() => $account->name])
+                ->all(),
             'beneficiaries' => $this->beneficiaryOptions(),
             'periods' => $this->periodOptions(),
             'perPages' => $this->perPageOptions(),
@@ -429,6 +471,24 @@ class Table extends Component
             ->mapWithKeys(fn (ExpenseCategory $category) => [
                 $category->getKey() => str_repeat('— ', $category->depth).$category->name,
             ])
+            ->all();
+    }
+
+    /**
+     * The teams, in the order they are read in.
+     *
+     * All nine of them, whether or not they have spending in the period:
+     * a filter that only offers the departments that spent something
+     * cannot be used to find out that one spent nothing.
+     *
+     * @return array<int, string>
+     */
+    private function departmentOptions(): array
+    {
+        return Department::query()
+            ->ordered()
+            ->get()
+            ->mapWithKeys(fn (Department $department) => [$department->getKey() => $department->name])
             ->all();
     }
 

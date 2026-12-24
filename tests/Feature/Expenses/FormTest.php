@@ -1,9 +1,9 @@
 <?php
 
 use App\Domain\Expenses\Enums\ExpenseType;
-use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Domain\Treasury\Models\Account;
 use App\Livewire\Categories\Tree;
 use App\Livewire\Expenses\DeleteDialog;
 use App\Livewire\Expenses\Form;
@@ -32,6 +32,11 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     app()->setLocale('ar');
+
+    // Recording an expense is a permission since P12.1, and the forms
+    // below ask for it before they write anything: a manager drives them
+    // here, which is what every one of these tests meant all along.
+    $this->actingAs(User::factory()->create());
 });
 
 /**
@@ -67,7 +72,7 @@ test('an expense is recorded with the fields the form collected', function () {
         ->set('spent_at', '2026-10-20')
         ->set('title', 'سلفة أكتوبر')
         ->set('beneficiary', 'أحمد أشرف')
-        ->set('payment_method', PaymentMethod::Cash->value)
+        ->set('account_id', (string) Account::query()->where('slug', 'cash')->value('id'))
         ->set('reference', 'RC-1200')
         ->set('notes', 'سلفة على حساب المرتب')
         ->call('save')
@@ -82,7 +87,7 @@ test('an expense is recorded with the fields the form collected', function () {
         ->and($expense->spent_at->toDateString())->toBe('2026-10-20')
         ->and($expense->title)->toBe('سلفة أكتوبر')
         ->and($expense->beneficiary)->toBe('أحمد أشرف')
-        ->and($expense->payment_method)->toBe(PaymentMethod::Cash)
+        ->and($expense->account->slug)->toBe('cash')
         ->and($expense->reference)->toBe('RC-1200')
         // The action's business, not the form's — but an expense with no
         // currency is not saved at all.
@@ -221,7 +226,7 @@ test('save and add another keeps what a run of receipts shares and clears the re
         ->call('create', $tree['ahmed']->id)
         ->set('spent_at', '2026-10-20')
         ->set('beneficiary', 'أحمد أشرف')
-        ->set('payment_method', PaymentMethod::Cash->value)
+        ->set('account_id', (string) Account::query()->where('slug', 'bank')->value('id'))
         ->set('amount', '300')
         ->set('reference', 'RC-1')
         ->call('saveAndNew')
@@ -231,7 +236,8 @@ test('save and add another keeps what a run of receipts shares and clears the re
         ->assertSet('expense_category_id', (string) $tree['ahmed']->id)
         ->assertSet('spent_at', '2026-10-20')
         ->assertSet('beneficiary', 'أحمد أشرف')
-        ->assertSet('payment_method', PaymentMethod::Cash->value)
+        // The account is one of the things a run of receipts shares.
+        ->assertSet('account_id', (string) Account::query()->where('slug', 'bank')->value('id'))
         ->assertSet('amount', null)
         ->assertSet('reference', null)
         // And the next one is a new expense, not an edit of the first.
@@ -354,11 +360,22 @@ test('an attachment is read through the login and nowhere else', function () {
 
     $expense = Expense::sole();
 
+    // Signed out on purpose: the form above needed somebody signed in to
+    // record the expense at all (P12.1), and the claim here is about what
+    // a stranger gets.
+    auth()->logout();
+
     $this->get(route('expenses.attachment', $expense->id))->assertRedirect(route('login'));
 
     $this->actingAs(User::factory()->create())
         ->get(route('expenses.attachment', $expense->id))
         ->assertOk();
+
+    // And a salesperson is not "somebody signed in" for this: a receipt
+    // is part of a movement, and movements are not theirs to read.
+    $this->actingAs(User::factory()->sales()->create())
+        ->get(route('expenses.attachment', $expense->id))
+        ->assertForbidden();
 });
 
 test('an expense with no attachment has nothing to serve', function () {

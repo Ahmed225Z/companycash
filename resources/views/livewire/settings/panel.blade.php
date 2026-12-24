@@ -148,19 +148,16 @@
     </form>
 
     {{--
-        What belongs to the person rather than to the system.
+        What belongs to the person rather than to the system used to be a
+        card down here: one field, the language this browser reads in.
 
-        One control, and the language is the right one to be here: the
-        switch writes the session, so it changes what this browser reads
-        without touching the language the system opens in for everybody
-        else. The appearance is not here, because it is not a personal
-        override — the switch in the topbar writes the very setting above,
-        and drawing one value as two controls on one screen is how two
-        controls come to disagree (D-068).
+        It moved to its own screen with P12.1. This one is row 8 of the
+        permission matrix and opens for the manager alone, so a card
+        every account needs could not stay on it — the accountant and the
+        salesperson would have had no way to reach their own language
+        (D-073). The appearance is still not a personal override: the
+        switch in the topbar writes the system setting above, and drawing
+        one value as two controls is how two controls come to disagree
+        (D-068).
     --}}
-    <x-ui.card :title="__('settings.account.title')" icon="user">
-        <x-ui.field :label="__('settings.account.language')">
-            <x-language-switcher />
-        </x-ui.field>
-    </x-ui.card>
 </div>

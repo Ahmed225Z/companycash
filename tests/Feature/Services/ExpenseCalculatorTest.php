@@ -77,6 +77,8 @@ test('a thousand small amounts do not drift', function () {
 
     $rows = collect(range(1, 1000))->map(fn () => [
         'expense_category_id' => $category->id,
+        'department_id' => sharedDepartmentFor($category->id),
+        'account_id' => defaultAccountId(),
         'amount' => 0.07,
         'currency' => 'EGP',
         'spent_at' => '2026-10-01',

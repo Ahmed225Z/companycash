@@ -245,6 +245,16 @@
                             @endif
                         </span>
 
+                        @if ($category->is_system)
+                            {{-- Written by the receivables and the capital
+                                 screens, so the row's verbs are not offered
+                                 below. The badge is why. --}}
+                            <x-ui.badge size="sm" variant="neutral"
+                                        :title="__('categories.tree.system_hint')">
+                                {{ __('categories.tree.system') }}
+                            </x-ui.badge>
+                        @endif
+
                         @unless ($category->is_active)
                             <x-ui.badge size="sm" variant="neutral">
                                 {{ __('common.labels.inactive') }}
@@ -294,6 +304,16 @@
                          button of its own: it is how a tree grows, and the
                          parent is already decided by the row it sits on. --}}
                     <div class="flex items-center justify-end gap-0.5">
+                        @if ($category->is_system)
+                            {{-- Nothing here. A system category is named,
+                                 placed and kept by the module that writes
+                                 into it, and the actions refuse all three
+                                 (CategoryException) — so the menu that
+                                 offered them is not drawn at all. --}}
+                            <span class="pe-2 text-caption text-ink-subtle">
+                                {{ __('categories.tree.system_locked') }}
+                            </span>
+                        @else
                         @if ($category->depth < ExpenseCategory::MAX_DEPTH)
                             <button type="button"
                                     wire:click="$dispatch('category-create', { parent: {{ $category->id }} })"
@@ -333,6 +353,7 @@
                                 {{ __('common.actions.delete') }}
                             </x-ui.dropdown-item>
                         </x-ui.dropdown>
+                        @endif
                     </div>
                 </x-ui.table.cell>
             </x-ui.table.row>

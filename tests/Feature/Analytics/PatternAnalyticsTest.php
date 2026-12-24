@@ -4,10 +4,10 @@ use App\Domain\Expenses\DTOs\DateRange;
 use App\Domain\Expenses\DTOs\HeatmapDay;
 use App\Domain\Expenses\Enums\DatePreset;
 use App\Domain\Expenses\Enums\ExpenseType;
-use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\AnalyticsService;
+use App\Domain\Treasury\Models\Account;
 use Illuminate\Support\Carbon;
 
 beforeEach(function () {
@@ -22,13 +22,15 @@ afterEach(function () {
     Carbon::setTestNow();
 });
 
-function paid(float $amount, string $on, ?PaymentMethod $method = null): Expense
+function paid(float $amount, string $on, ?string $account = null): Expense
 {
     return Expense::factory()
         ->for_(test()->category)
         ->of($amount)
         ->on($on)
-        ->create(['payment_method' => $method]);
+        ->create($account === null ? [] : [
+            'account_id' => Account::query()->where('slug', $account)->value('id'),
+        ]);
 }
 
 test('the heaviest day of the period is named', function () {
@@ -152,29 +154,43 @@ test('sparklines can be limited to the top level', function () {
         ->and($trends->first()->points)->toHaveCount(3);
 });
 
-test('spending is split by how it was paid', function () {
-    paid(4000, '2026-10-02', PaymentMethod::Bank);
-    paid(3500, '2026-10-03', PaymentMethod::Card);
-    paid(2500, '2026-10-04', PaymentMethod::Card);
+test('spending is split by the account it left from', function () {
+    $bank = Account::query()->where('slug', 'bank')->firstOrFail();
+    $card = Account::query()->where('slug', 'card')->firstOrFail();
 
-    $breakdown = $this->patterns->paymentMethods($this->month);
+    paid(4000, '2026-10-02', 'bank');
+    paid(3500, '2026-10-03', 'card');
+    paid(2500, '2026-10-04', 'card');
+
+    $breakdown = $this->patterns->accounts($this->month);
 
     expect($breakdown->total)->toBe('10000.00')
-        ->and($breakdown->slices->first()->key)->toBe('card')
+        ->and($breakdown->slices->first()->key)->toBe((string) $card->getKey())
+        ->and($breakdown->slices->first()->label)->toBe($card->name)
         ->and($breakdown->slices->first()->value)->toBe('6000.00')
         ->and($breakdown->slices->first()->count)->toBe(2)
         ->and($breakdown->slices->first()->share)->toBe(60.0)
-        ->and($breakdown->slices->last()->key)->toBe('bank');
+        ->and($breakdown->slices->last()->key)->toBe((string) $bank->getKey());
 });
 
-test('spending recorded without a method still adds up', function () {
-    paid(1000, '2026-10-02', PaymentMethod::Cash);
+test('an expense that named no account is read against the default one', function () {
+    /*
+    | There is no "unrecorded" row any more, and that is the point of
+    | P12.5: the column is NOT NULL and CreateExpense fills in the default
+    | account, so every figure in this breakdown belongs to a place the
+    | money actually was (D-077).
+    */
+    $cash = Account::query()->where('is_default', true)->firstOrFail();
+
+    paid(1000, '2026-10-02', 'cash');
     paid(4000, '2026-10-03', null);
 
-    $breakdown = $this->patterns->paymentMethods($this->month);
+    $breakdown = $this->patterns->accounts($this->month);
 
     expect($breakdown->total)->toBe('5000.00')
-        ->and($breakdown->slices->pluck('key')->all())->toBe(['unspecified', 'cash']);
+        ->and($breakdown->slices)->toHaveCount(1)
+        ->and($breakdown->slices->first()->key)->toBe((string) $cash->getKey())
+        ->and($breakdown->slices->first()->value)->toBe('5000.00');
 });
 
 test('spending is split by the kind of category it came from', function () {

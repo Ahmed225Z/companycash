@@ -114,6 +114,20 @@
                     @endif
                 </x-ui.field>
 
+                {{-- The team this was spent for. It comes down from the
+                     category above it the moment one is chosen, and it
+                     stays open: the category knows where its spending
+                     usually belongs, the person recording the movement
+                     knows where this one did. --}}
+                <x-ui.select id="expense-form-department"
+                             :label="__('expenses.fields.department')"
+                             :options="$departments"
+                             :selected="$department_id"
+                             :hint="__('expenses.hints.department')"
+                             :placeholder="__('expenses.fields.department_from_category')"
+                             :error="$errors->first('department_id')"
+                             wire:model="department_id" />
+
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-ui.money-input id="expense-amount"
                                       :label="__('expenses.fields.amount')"
@@ -126,8 +140,20 @@
                                       :required="true"
                                       :hint="__('expenses.hints.spent_at')"
                                       :error="$errors->first('spent_at')"
-                                      wire:model="spent_at" />
+                                      wire:model.live="spent_at" />
                 </div>
+
+                {{-- Asked for only over a closed month, and only of whoever may
+                     change one: everybody else is refused at the date. --}}
+                @if ($asksReason)
+                    <x-ui.textarea id="expense-form-reason"
+                                   :label="__('periods.reason.label')"
+                                   :hint="__('periods.reason.hint')"
+                                   :rows="2"
+                                   :required="true"
+                                   :error="$errors->first('reason')"
+                                   wire:model="reason" />
+                @endif
 
                 <x-ui.input id="expense-title"
                             :label="__('expenses.fields.title')"
@@ -143,19 +169,23 @@
                 </legend>
 
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <x-ui.input id="expense-beneficiary"
+                    <x-ui.input id="expense-form-beneficiary"
                                 :label="__('expenses.fields.beneficiary')"
                                 :hint="__('expenses.hints.beneficiary')"
                                 :error="$errors->first('beneficiary')"
                                 wire:model="beneficiary" />
 
-                    <x-ui.select id="expense-payment-method"
-                                 :label="__('expenses.fields.payment_method')"
-                                 :options="$methods"
-                                 :selected="$payment_method"
-                                 :placeholder="__('common.labels.none')"
-                                 :error="$errors->first('payment_method')"
-                                 wire:model="payment_method" />
+                    {{-- Where the money came out of. It opens on the
+                         default account rather than on "none": every
+                         expense comes out of somewhere, and the system
+                         already knows where it would put this one. --}}
+                    <x-ui.select id="expense-form-account"
+                                 :label="__('expenses.fields.account')"
+                                 :options="$accounts"
+                                 :selected="$account_id"
+                                 :hint="__('expenses.hints.account')"
+                                 :error="$errors->first('account_id')"
+                                 wire:model="account_id" />
                 </div>
 
                 <x-ui.input id="expense-reference"
@@ -163,6 +193,15 @@
                             :hint="__('expenses.hints.reference')"
                             :error="$errors->first('reference')"
                             wire:model="reference" />
+
+                {{-- Paid out of capital rather than out of the company's
+                     own money (§8). The expense counts here either way —
+                     this is what lets the company's net position tell the
+                     two apart. --}}
+                <x-ui.toggle id="expense-capital-funded"
+                             :label="__('expenses.fields.is_capital_funded')"
+                             :description="__('expenses.hints.is_capital_funded')"
+                             wire:model="is_capital_funded" />
 
                 <x-ui.textarea id="expense-notes"
                                :label="__('expenses.fields.notes')"
@@ -226,7 +265,7 @@
 
             @unless ($editing)
                 {{-- The button that makes a stack of receipts bearable:
-                     the category, the day, the method and the beneficiary
+                     the category, the day, the account and the beneficiary
                      stay, and the figure is asked for again. --}}
                 <x-ui.button variant="secondary"
                              icon="plus"

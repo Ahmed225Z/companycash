@@ -6,13 +6,13 @@ use App\Backups\Shape;
 use App\Domain\Expenses\DTOs\CategoryTotal;
 use App\Domain\Expenses\DTOs\DateRange;
 use App\Domain\Expenses\Enums\ExpenseType;
-use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Models\CategoryLimitOverride;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Queries\ExpenseQuery;
 use App\Domain\Expenses\Services\AnalyticsService;
 use App\Domain\Expenses\Services\CategoryTreeService;
+use App\Domain\Treasury\Models\Account;
 use App\Exports\CategoryNames;
 use App\Exports\ExportFormat;
 use App\Exports\Sheet;
@@ -127,30 +127,30 @@ function roundTripLedger(): array
     Expense::factory()->for_($rent)->on('2026-08-01')->of(12_000)->create([
         'title' => 'إيجار أغسطس، المقر',
         'beneficiary' => 'شركة "النيل" للعقارات',
-        'payment_method' => PaymentMethod::Bank,
+        'account_id' => Account::query()->where('slug', 'bank')->value('id'),
         'reference' => 'TR-8801',
         'notes' => 'محوّل من حساب البنك',
     ]);
 
     Expense::factory()->for_($power)->on('2026-08-14')->of(1_250.75)->create([
         'title' => 'كهرباء أغسطس',
-        'payment_method' => PaymentMethod::Cash,
+        'account_id' => Account::query()->where('slug', 'cash')->value('id'),
     ]);
 
     Expense::factory()->for_($ahmed)->on('2026-09-02')->of(2_500)->create([
         'title' => 'سلفة',
         'beneficiary' => 'أحمد أشرف',
-        'payment_method' => PaymentMethod::Wallet,
+        'account_id' => Account::query()->where('slug', 'wallet')->value('id'),
     ]);
 
     Expense::factory()->for_($trip)->on('2026-09-18')->of(3_333.33)->create([
         'title' => 'سفر الإسكندرية',
-        'payment_method' => PaymentMethod::Card,
+        'account_id' => Account::query()->where('slug', 'card')->value('id'),
         'reference' => 'INV-12/2026',
     ]);
 
     Expense::factory()->for_($advances)->on('2026-10-05')->of(900.10)->create([
-        'payment_method' => PaymentMethod::Other,
+        'account_id' => Account::query()->where('slug', 'instapay')->value('id'),
     ]);
 
     // Two rows no sheet carries: a receipt is a file on the private disk,
@@ -293,7 +293,7 @@ function ledgerRows(): array
         'category' => $names->path($expense->expense_category_id),
         'title' => $expense->title,
         'beneficiary' => $expense->beneficiary,
-        'payment_method' => $expense->payment_method?->value,
+        'account' => $expense->account?->name,
         'reference' => $expense->reference,
         'amount' => Money::of($expense->amount),
         'currency' => $expense->currency,
@@ -539,7 +539,7 @@ test('the workbook is a document, and its totals row is not an expense', functio
         // The refused row is the footer, and the sum that was sitting in
         // its amount column did not become an expense.
         ->and($outcome->failures[0]->cells['spent_at'])->toBe($sheet->totals[0])
-        ->and((new ExpenseQuery(DateRange::unbounded()))->total())->toBe($sheet->totals[6]);
+        ->and((new ExpenseQuery(DateRange::unbounded()))->total())->toBe($sheet->totals[7]);
 });
 
 test('what the sheet leaves behind is what the backup is for', function () {

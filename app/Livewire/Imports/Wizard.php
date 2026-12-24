@@ -271,10 +271,15 @@ class Wizard extends Component
 
         $this->result = [
             'kind' => 'backup',
+            'accounts' => $summary->accounts,
             'categories' => $summary->categories,
             'expenses' => $summary->expenses,
             'overrides' => $summary->limitOverrides,
             'settings' => $summary->settings,
+            // The income side arrives in the same file from P12.9: a
+            // collection points at a client, so they travel together.
+            'clients' => $summary->clients,
+            'income' => $summary->incomeEntries,
         ];
 
         $this->step = self::DONE;

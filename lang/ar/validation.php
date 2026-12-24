@@ -204,7 +204,7 @@ return [
         'amount' => 'القيمة',
         'currency' => 'العملة',
         'spent_at' => 'تاريخ الصرف',
-        'payment_method' => 'طريقة الدفع',
+        'account_id' => 'الحساب',
         'reference' => 'المرجع',
         'beneficiary' => 'المستفيد',
         'notes' => 'الملاحظات',

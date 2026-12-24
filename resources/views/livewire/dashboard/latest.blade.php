@@ -24,7 +24,7 @@
         'date' => 'md:w-32',
         'description' => '',
         'beneficiary' => 'md:hidden lg:table-cell lg:w-40',
-        'method' => 'md:w-36',
+        'account' => 'md:w-36',
         'amount' => 'md:w-36',
         'actions' => 'md:w-12',
     ];
@@ -68,8 +68,8 @@
                 {{ __('expenses.columns.beneficiary') }}
             </x-ui.table.column>
 
-            <x-ui.table.column :class="$columns['method']">
-                {{ __('expenses.columns.payment_method') }}
+            <x-ui.table.column :class="$columns['account']">
+                {{ __('expenses.columns.account') }}
             </x-ui.table.column>
 
             <x-ui.table.column :class="$columns['amount']" align="end" :numeric="true">
@@ -112,10 +112,10 @@
                     {{ $expense->beneficiary }}
                 </x-ui.table.cell>
 
-                <x-ui.table.cell :class="$columns['method']">
-                    @if ($expense->payment_method !== null)
+                <x-ui.table.cell :class="$columns['account']">
+                    @if ($expense->account !== null)
                         <x-ui.badge size="sm" variant="neutral">
-                            {{ $expense->payment_method->label() }}
+                            {{ $expense->account->name }}
                         </x-ui.badge>
                     @endif
                 </x-ui.table.cell>

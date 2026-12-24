@@ -50,6 +50,7 @@ class RestoreCategory
             }
 
             $this->log->record('restored', $category, [
+                ...$this->log->arriving($category),
                 'descendants_restored' => ['from' => null, 'to' => $restored],
                 'promoted_to_root' => ['from' => null, 'to' => $promoted],
             ]);

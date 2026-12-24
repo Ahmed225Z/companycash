@@ -7,6 +7,8 @@ use App\Domain\Expenses\Exceptions\TrashException;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\LimitChecker;
+use App\Domain\Periods\Exceptions\PeriodException;
+use App\Domain\Periods\Services\PeriodGuard;
 use App\Support\ActivityLogger;
 
 /**
@@ -25,9 +27,14 @@ class RestoreExpense
     public function __construct(
         private readonly LimitChecker $limits,
         private readonly ActivityLogger $log,
+        private readonly PeriodGuard $periods,
     ) {}
 
-    public function handle(Expense $expense): ExpenseSaveResult
+    /**
+     * @throws TrashException
+     * @throws PeriodException where the month is closed and no reason was given
+     */
+    public function handle(Expense $expense, ?string $reason = null): ExpenseSaveResult
     {
         $category = ExpenseCategory::withTrashed()->find($expense->expense_category_id);
 
@@ -35,11 +42,11 @@ class RestoreExpense
             throw TrashException::categoryTrashed();
         }
 
+        $this->periods->check($reason, $expense->spent_at);
+
         $expense->restore();
 
-        $this->log->record('restored', $expense, [
-            'amount' => ['from' => null, 'to' => $expense->amount],
-        ]);
+        $this->log->record('restored', $expense, $this->log->arriving($expense), $reason);
 
         return new ExpenseSaveResult(
             expense: $expense,

@@ -1,8 +1,8 @@
 <?php
 
-use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Domain\Treasury\Models\Account;
 use App\Models\User;
 use App\Support\AnalyticsCache;
 use Illuminate\Support\Carbon;
@@ -23,10 +23,12 @@ test('an expense knows its category and who touched it', function () {
 });
 
 test('values come back in the type they were saved as', function () {
+    $bank = Account::query()->where('slug', 'bank')->firstOrFail();
+
     $expense = Expense::factory()->create([
         'amount' => 1250.5,
         'spent_at' => '2026-10-05',
-        'payment_method' => PaymentMethod::Bank,
+        'account_id' => $bank->getKey(),
     ]);
 
     $expense->refresh();
@@ -34,7 +36,8 @@ test('values come back in the type they were saved as', function () {
     expect($expense->amount)->toBe('1250.50')
         ->and($expense->spent_at)->toBeInstanceOf(Carbon::class)
         ->and($expense->spent_at->toDateString())->toBe('2026-10-05')
-        ->and($expense->payment_method)->toBe(PaymentMethod::Bank);
+        // A relation now, where it used to be an enum on the row (P12.5).
+        ->and($expense->account->is($bank))->toBeTrue();
 });
 
 test('a period covers both of its end days', function () {

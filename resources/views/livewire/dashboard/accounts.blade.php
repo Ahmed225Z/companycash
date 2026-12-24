@@ -1,5 +1,5 @@
 <div>
-    <x-ui.card :title="__('dashboard.charts.payment_methods')"
+    <x-ui.card :title="__('dashboard.charts.accounts')"
                :subtitle="$range->label()"
                icon="banknote"
                class="h-full">
@@ -37,7 +37,7 @@
 
             <ul class="mt-2 space-y-2">
                 @foreach ($rows as $row)
-                    <li wire:key="method-{{ $row['key'] }}" class="flex items-baseline justify-between gap-3">
+                    <li wire:key="account-{{ $row['key'] }}" class="flex items-baseline justify-between gap-3">
                         <span class="min-w-0 truncate text-body text-ink">{{ $row['label'] }}</span>
 
                         <span class="shrink-0 text-caption text-ink-subtle" data-numeric>

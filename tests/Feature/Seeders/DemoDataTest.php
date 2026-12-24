@@ -8,12 +8,20 @@ use Database\Seeders\ExpenseCategorySeeder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 
-test('the tree is wide enough and no deeper than three levels', function () {
+test('the tree is the twelve bands of Appendix B and nothing deeper than their lines', function () {
+    /*
+     * The shape is the specification's, not a shape that happens to fit:
+     * twelve bands, a line for everything underneath, and two levels —
+     * Appendix B has no third one. The system still allows three
+     * (MAX_DEPTH), which is what a company that wants to break a line
+     * down further uses.
+     */
     $this->seed(ExpenseCategorySeeder::class);
 
-    expect(ExpenseCategory::query()->roots()->count())->toBeGreaterThanOrEqual(12)
-        ->and(ExpenseCategory::query()->where('depth', '>', 0)->count())->toBeGreaterThanOrEqual(20)
-        ->and(ExpenseCategory::query()->max('depth'))->toBe(ExpenseCategory::MAX_DEPTH);
+    expect(ExpenseCategory::query()->roots()->count())->toBe(12)
+        ->and(ExpenseCategory::query()->where('depth', '>', 0)->count())->toBe(45)
+        ->and(ExpenseCategory::query()->max('depth'))->toBe(1)
+        ->and(ExpenseCategory::query()->max('depth'))->toBeLessThanOrEqual(ExpenseCategory::MAX_DEPTH);
 });
 
 test('advances are broken down per person', function () {
@@ -26,15 +34,27 @@ test('advances are broken down per person', function () {
         ->toBe(['أحمد أشرف', 'حسام', 'منة', 'كريم', 'شريف']);
 });
 
-test('the Claude subscription sits three levels down', function () {
+test('every band keeps the department Appendix B writes beside it, and its lines inherit it', function () {
+    /*
+     * The department is in the specification's own table — "(استضافة)"
+     * beside the servers band — so it is on the node rather than in a map
+     * somewhere else, and a line that names none reads its band.
+     */
     $this->seed(ExpenseCategorySeeder::class);
 
-    $claude = ExpenseCategory::query()->where('name_en', 'Claude')->firstOrFail();
+    $slug = fn (string $slug) => ExpenseCategory::query()->where('slug', $slug)->firstOrFail();
 
-    expect($claude->depth)->toBe(2)
-        ->and($claude->parent->name_en)->toBe('AI tools')
-        ->and($claude->parent->parent->name_en)->toBe('Subscriptions')
-        ->and($claude->type)->toBe(ExpenseType::Subscription);
+    expect($slug('servers-hosting')->defaultDepartment->slug)->toBe('hosting')
+        ->and($slug('servers-hosting-whmcs')->defaultDepartment->slug)->toBe('hosting')
+        ->and($slug('place-cost-electricity')->defaultDepartment->slug)->toBe('shared')
+        // Salaries are filed by employee, so the band names no department
+        // and each line names its own team (§3-7 until P12.7).
+        ->and($slug('salaries')->default_department_id)->toBeNull()
+        ->and($slug('salaries-engineering')->defaultDepartment->slug)->toBe('programming')
+        ->and($slug('salaries-sales')->defaultDepartment->slug)->toBe('sales-marketing')
+        // And the advances, the same way: a person, not a team.
+        ->and($slug('advances-hossam')->default_department_id)->toBeNull()
+        ->and($slug('servers-hosting')->type)->toBe(ExpenseType::Subscription);
 });
 
 test('every category has its own slug and its tree columns filled in', function () {

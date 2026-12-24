@@ -2,6 +2,7 @@
 
 namespace App\Domain\Expenses\Actions;
 
+use App\Domain\Expenses\Exceptions\CategoryException;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Support\ActivityLogger;
 use Illuminate\Support\Arr;
@@ -15,9 +16,15 @@ class UpdateCategory
 
     /**
      * @param  array<string, mixed>  $attributes
+     *
+     * @throws CategoryException
      */
     public function handle(ExpenseCategory $category, array $attributes): ExpenseCategory
     {
+        if ($category->is_system) {
+            throw CategoryException::systemCategory($category);
+        }
+
         $category->fill(Arr::only($attributes, CreateCategory::FIELDS));
 
         $changes = $this->log->pendingChanges($category);

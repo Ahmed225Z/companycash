@@ -123,6 +123,27 @@ class Format
     }
 
     /**
+     * The currencies this system knows, as a <select> reads them.
+     *
+     * One owner for the pairing of a code with its name, because three
+     * screens ask for it now — a client's usual currency, a recorded
+     * exchange rate, and the income movement in P12.10 — and a list
+     * assembled per screen is a list that stops agreeing.
+     *
+     * @return array<string, string>
+     */
+    public static function currencyOptions(): array
+    {
+        $options = [];
+
+        foreach (Settings::currencies() as $code) {
+            $options[$code] = self::currencySymbol($code).' — '.$code;
+        }
+
+        return $options;
+    }
+
+    /**
      * A grouped figure: 1234.5 with two decimals is `1,234.50`.
      *
      * The separators stay Latin in both languages. Only the digits follow

@@ -59,3 +59,13 @@ test('a share of a limit reads as a percentage', function () {
         ->and(Money::percentOf('3333.33', '10000.00'))->toBe(33.33)
         ->and(Money::percentOf('500.00', '0'))->toBe(0.0);
 });
+
+test('a figure goes to the nearest pound, half a pound up (D-083)', function () {
+    expect(Money::toPound('4696.80'))->toBe('4697.00')
+        ->and(Money::toPound('2512.50'))->toBe('2513.00')
+        ->and(Money::toPound('2512.49'))->toBe('2512.00')
+        ->and(Money::toPound('587.10'))->toBe('587.00')
+        ->and(Money::toPound('4738'))->toBe('4738.00')
+        ->and(Money::toPound('-2.50'))->toBe('-3.00')
+        ->and(Money::toPound(null))->toBe('0.00');
+});

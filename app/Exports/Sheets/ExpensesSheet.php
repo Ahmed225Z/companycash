@@ -5,6 +5,8 @@ namespace App\Exports\Sheets;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Queries\ExpenseQuery;
 use App\Domain\Expenses\Services\CategoryTreeService;
+use App\Domain\Organization\Models\Department;
+use App\Domain\Treasury\Models\Account;
 use App\Exports\CategoryNames;
 use App\Exports\Column;
 use App\Exports\Dataset;
@@ -40,6 +42,19 @@ final readonly class ExpensesSheet implements SheetBuilder
     public function sheet(): Sheet
     {
         $names = CategoryNames::read(app(CategoryTreeService::class));
+        // Nine rows, read once for the whole file: a name per line
+        // would be a query per line, and this file may hold a hundred
+        // thousand of them.
+        $departments = Department::query()
+            ->get()
+            ->mapWithKeys(fn (Department $department) => [$department->getKey() => $department->name]);
+
+        // And the accounts the same way, for the same reason: reaching
+        // for the relation inside the loop below would cost one query per
+        // line of the file.
+        $accounts = Account::query()
+            ->get()
+            ->mapWithKeys(fn (Account $account) => [$account->getKey() => $account->name]);
 
         $rows = [];
 
@@ -48,9 +63,10 @@ final readonly class ExpensesSheet implements SheetBuilder
             $rows[] = [
                 $expense->spent_at->toDateString(),
                 $names->path($expense->expense_category_id),
+                (string) ($departments[$expense->department_id] ?? ''),
                 (string) $expense->title,
                 (string) $expense->beneficiary,
-                $expense->payment_method?->label() ?? '',
+                (string) ($accounts[$expense->account_id] ?? ''),
                 (string) $expense->reference,
                 Money::of($expense->amount),
                 (string) $expense->currency,
@@ -81,9 +97,10 @@ final readonly class ExpensesSheet implements SheetBuilder
         return [
             Column::date('spent_at', __('expenses.fields.spent_at')),
             Column::text('category', __('expenses.fields.category')),
+            Column::text('department', __('expenses.fields.department')),
             Column::text('title', __('expenses.fields.title')),
             Column::text('beneficiary', __('expenses.fields.beneficiary')),
-            Column::text('payment_method', __('expenses.fields.payment_method')),
+            Column::text('account', __('expenses.fields.account')),
             Column::text('reference', __('expenses.fields.reference')),
             Column::money('amount', __('expenses.fields.amount')),
             Column::text('currency', __('expenses.fields.currency')),

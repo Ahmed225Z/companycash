@@ -2,9 +2,9 @@
 
 use App\Backups\Backup;
 use App\Domain\Expenses\Enums\ExpenseType;
-use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Domain\Treasury\Models\Account;
 use App\Exports\Column;
 use App\Exports\Dataset;
 use App\Exports\ExportFormat;
@@ -23,6 +23,7 @@ use App\Imports\Template;
 use App\Livewire\Imports\Wizard;
 use App\Models\User;
 use App\Support\Money;
+use Database\Seeders\ExpenseCategorySeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -427,18 +428,26 @@ test('a path deeper than the tree allows is refused rather than flattened', func
         ->and($preview->failures[0]->reason())->toContain('أ > ب > ج > د');
 });
 
-test('a date, a figure and a method are read however the file writes them', function () {
+test('a date, a figure and an account are read however the file writes them', function () {
     importTree();
+
+    $bank = Account::query()->where('slug', 'bank')->firstOrFail();
+    $cash = Account::query()->where('slug', 'cash')->firstOrFail();
 
     $table = readCsv(csvFile([
         arabicHeadings(),
         // Day-first, Arabic-Indic digits with a thousands separator, and a
-        // currency symbol in the cell.
-        importRow(['spent_at' => '05/10/2026', 'category' => 'الإيجار', 'amount' => '١٢,٥٠٠٫٥٠ ج.م', 'payment_method' => 'تحويل بنكي']),
+        // currency symbol in the cell — and the account by the payment
+        // method word a sheet exported before P12.5 carries, which each
+        // account still answers to (Account::LEGACY_METHODS).
+        importRow(['spent_at' => '05/10/2026', 'category' => 'الإيجار', 'amount' => '١٢,٥٠٠٫٥٠ ج.م', 'account' => 'تحويل بنكي']),
         // An Excel serial — what a date column looks like in a CSV saved
-        // out of Excel with no format on it — and the method by the name
-        // the table stores rather than by the word on screen.
-        importRow(['spent_at' => '46295', 'category' => 'الإيجار', 'amount' => '1200', 'payment_method' => 'Cash']),
+        // out of Excel with no format on it — and the account by its slug
+        // rather than by the name on screen.
+        importRow(['spent_at' => '46295', 'category' => 'الإيجار', 'amount' => '1200', 'account' => 'cash']),
+        // And by the name it is actually called, which is what a file this
+        // system exported today writes.
+        importRow(['spent_at' => '2026-09-15', 'category' => 'الإيجار', 'amount' => '500', 'account' => $bank->name_ar]),
     ]));
 
     $preview = app(Importer::class)->preview($table, Mapping::guess($table), createMissing: false);
@@ -446,25 +455,44 @@ test('a date, a figure and a method are read however the file writes them', func
     expect($preview->invalid)->toBe(0)
         ->and($preview->sample[0]->attributes['spent_at'])->toBe('2026-10-05')
         ->and($preview->sample[0]->attributes['amount'])->toBe('12500.50')
-        ->and($preview->sample[0]->attributes['payment_method'])->toBe(PaymentMethod::Bank->value)
+        ->and($preview->sample[0]->attributes['account_id'])->toBe($bank->getKey())
         ->and($preview->sample[1]->attributes['spent_at'])->toBe('2026-09-30')
-        ->and($preview->sample[1]->attributes['payment_method'])->toBe(PaymentMethod::Cash->value);
+        ->and($preview->sample[1]->attributes['account_id'])->toBe($cash->getKey())
+        ->and($preview->sample[2]->attributes['account_id'])->toBe($bank->getKey());
 });
 
-test('a figure that is not greater than zero is refused, and so is a method nobody knows', function () {
+test('a figure that is not greater than zero is refused, and so is an account nobody has', function () {
     importTree();
 
     $table = readCsv(csvFile([
         arabicHeadings(),
         importRow(['spent_at' => '2026-10-01', 'category' => 'الإيجار', 'amount' => '0']),
         importRow(['spent_at' => '2026-10-02', 'category' => 'الإيجار', 'amount' => '(900)']),
-        importRow(['spent_at' => '2026-10-03', 'category' => 'الإيجار', 'amount' => '900', 'payment_method' => 'شيك']),
+        importRow(['spent_at' => '2026-10-03', 'category' => 'الإيجار', 'amount' => '900', 'account' => 'شيك']),
     ]));
 
     $preview = app(Importer::class)->preview($table, Mapping::guess($table), createMissing: false);
 
     expect($preview->invalid)->toBe(3)
         ->and($preview->failures[2]->reason())->toContain('شيك');
+});
+
+test('a row that names no account at all lands on the default one', function () {
+    importTree();
+
+    $default = Account::query()->where('is_default', true)->firstOrFail();
+
+    $table = readCsv(csvFile([
+        arabicHeadings(),
+        importRow(['spent_at' => '2026-10-04', 'category' => 'الإيجار', 'amount' => '750']),
+    ]));
+
+    $result = app(Importer::class)->import($table, Mapping::guess($table), false, ImportMode::AllOrNothing, 'a.csv');
+
+    expect($result->imported)->toBe(1)
+        // Nothing written in the cell means nothing decided, and
+        // CreateExpense answers it the way it answers the form.
+        ->and(Expense::sole()->account_id)->toBe($default->getKey());
 });
 
 test('a semicolon-separated file is the same file', function () {
@@ -730,4 +758,49 @@ test('the import is reached from the data screen', function () {
         ->assertOk()
         ->assertSeeLivewire(Wizard::class)
         ->assertSee(__('imports.title'));
+});
+
+test('Appendix B is a tree the import tool reads, by a path or by a single name', function () {
+    /*
+     * The second half of P12.4's acceptance criterion: the tree seeds and
+     * imports with the tool that is already here. Nothing is created —
+     * `createMissing: false` — so every row that lands is a row whose
+     * category the resolver found in Appendix B by what the file calls
+     * it: the arrow path the exports write, and a bare name where only
+     * one category in the tree answers to it.
+     *
+     * And each expense arrives with the department of the band it was
+     * filed under, which is P12.3's rule reading the new tree.
+     */
+    $this->seed(ExpenseCategorySeeder::class);
+
+    $table = readCsv(csvFile([
+        arabicHeadings(),
+        importRow(['spent_at' => '2026-10-01', 'category' => 'تكلفة المكان > كهربا', 'amount' => '9000']),
+        importRow(['spent_at' => '2026-10-02', 'category' => 'نثريات', 'amount' => '600']),
+        importRow(['spent_at' => '2026-10-03', 'category' => 'مرتبات برمجة', 'amount' => '125000']),
+        importRow(['spent_at' => '2026-10-04', 'category' => 'سيرفرات واستضافة > WHMCS', 'amount' => '1200']),
+    ]));
+
+    $before = ExpenseCategory::count();
+
+    $outcome = app(Importer::class)->import(
+        $table,
+        Mapping::guess($table),
+        createMissing: false,
+        mode: ImportMode::AllOrNothing,
+        fileName: 'expenses.csv',
+    );
+
+    $filedUnder = fn (string $slug) => Expense::query()
+        ->whereRelation('category', 'slug', $slug)
+        ->sole();
+
+    expect($outcome->imported)->toBe(4)
+        ->and($outcome->rolledBack)->toBeFalse()
+        ->and(ExpenseCategory::count())->toBe($before)
+        ->and($filedUnder('place-cost-electricity')->department->slug)->toBe('shared')
+        ->and($filedUnder('administrative-expenses-sundries')->amount)->toBe('600.00')
+        ->and($filedUnder('salaries-engineering')->department->slug)->toBe('programming')
+        ->and($filedUnder('servers-hosting-whmcs')->department->slug)->toBe('hosting');
 });

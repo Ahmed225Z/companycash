@@ -5,6 +5,7 @@ namespace App\Domain\Expenses\Actions;
 use App\Domain\Expenses\DTOs\CategoryDeletionImpact;
 use App\Domain\Expenses\DTOs\CategoryDeletionResult;
 use App\Domain\Expenses\Enums\CategoryDeletionStrategy;
+use App\Domain\Expenses\Exceptions\CategoryException;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\CategoryTreeService;
@@ -41,10 +42,17 @@ class DeleteCategory
         );
     }
 
+    /**
+     * @throws CategoryException
+     */
     public function handle(
         ExpenseCategory $category,
         CategoryDeletionStrategy $strategy = CategoryDeletionStrategy::PromoteChildren,
     ): CategoryDeletionResult {
+        if ($category->is_system) {
+            throw CategoryException::systemCategory($category);
+        }
+
         $impact = $this->impact($category);
 
         return DB::transaction(function () use ($category, $strategy, $impact): CategoryDeletionResult {
@@ -72,6 +80,7 @@ class DeleteCategory
                     // child swept along with its parent was deleted by
                     // somebody too.
                     $this->log->record('deleted', $descendant, [
+                        ...$this->log->departing($descendant),
                         'with_parent' => ['from' => null, 'to' => $category->getKey()],
                     ]);
                 }
@@ -83,6 +92,7 @@ class DeleteCategory
             $category->delete();
 
             $this->log->record('deleted', $category, [
+                ...$this->log->departing($category),
                 'strategy' => ['from' => null, 'to' => $strategy->value],
                 'categories_deleted' => ['from' => null, 'to' => $deleted],
             ]);

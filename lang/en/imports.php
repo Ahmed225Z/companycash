@@ -57,7 +57,7 @@ return [
         'spent_at' => 'Any common spelling of a date, including what Excel writes.',
         'category' => 'A path, written with an arrow — for example "Advances > Ahmed Ashraf".',
         'amount' => 'Digits with or without separators; a currency symbol in the cell is ignored.',
-        'payment_method' => 'Cash, bank, card, wallet or other — in either language.',
+        'account' => 'The name of the account it was paid from — the safe, the bank, the card or the wallet, in either language. Empty means the default account.',
     ],
 
     'preview' => [
@@ -107,7 +107,7 @@ return [
         'categories' => 'Categories created',
         'rolled_back_why' => 'A row could not be imported and the whole file was set to be all or nothing, so everything it had written was undone.',
         'partial_why' => 'The refused rows are listed below, and the file of reasons has every one of them.',
-        'restored_counts' => ':categories categories, :expenses expenses, :overrides limit overrides and :settings settings were put back.',
+        'restored_counts' => ':accounts accounts, :categories categories, :expenses expenses, :overrides limit overrides, :settings settings, :clients clients and :income income movements were put back.',
         'again' => 'Import another file',
     ],
 
@@ -131,9 +131,10 @@ return [
         'unmapped' => 'Choose the column holding :field.',
         'missing' => ':field is empty',
         'bad_date' => 'the date :value cannot be read',
+        'closed_month' => 'the date :value is in a closed month — open the month first, or record the movement on screen with a reason',
         'bad_amount' => 'the amount :value is not a number',
         'not_positive' => 'the amount :value is not greater than zero',
-        'bad_method' => 'the payment method :value is not one this system knows',
+        'bad_account' => 'the account :value is not one of this system’s accounts',
         'unknown_category' => 'there is no category :path, and creating what is missing is turned off',
         'ambiguous_category' => 'more than one category is called :name — write the path to the one meant',
         'too_deep' => ':path is deeper than the :max levels a category tree holds',

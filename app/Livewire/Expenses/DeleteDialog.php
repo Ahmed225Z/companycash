@@ -5,6 +5,9 @@ namespace App\Livewire\Expenses;
 use App\Domain\Expenses\Actions\DeleteExpense;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Domain\Periods\Exceptions\PeriodException;
+use App\Domain\Periods\Services\PeriodGuard;
+use App\Support\ActivityLogger;
 use Illuminate\View\View;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -27,10 +30,19 @@ class DeleteDialog extends Component
 
     public ?int $expenseId = null;
 
+    /** Why, where the month is closed (P12.11). */
+    public string $reason = '';
+
     #[On('expense-delete')]
     public function confirm(int $expense): void
     {
-        $this->expenseId = Expense::findOrFail($expense)->getKey();
+        $model = Expense::findOrFail($expense);
+
+        $this->authorize('delete', $model);
+
+        $this->expenseId = $model->getKey();
+        $this->reason = '';
+        $this->resetValidation();
 
         $this->dispatch('dialog-open', name: self::DIALOG);
     }
@@ -39,15 +51,32 @@ class DeleteDialog extends Component
     {
         $expense = Expense::findOrFail($this->expenseId);
 
-        $action->handle($expense);
+        $this->authorize('delete', $expense);
+
+        $this->validate(['reason' => ['nullable', 'string', 'max:'.ActivityLogger::REASON_LIMIT]]);
+
+        try {
+            $action->handle($expense, $this->reason);
+        } catch (PeriodException $exception) {
+            $this->addError('reason', $exception->getMessage());
+
+            return;
+        }
 
         $this->expenseId = null;
+        $this->reason = '';
 
         // Two events, two audiences: the figures anywhere on the page are
         // now wrong, and the table in particular is where the way back
         // belongs — see Table::deleted().
         $this->dispatch('expenses-changed');
-        $this->dispatch('expense-deleted', expense: $expense->getKey());
+
+        // No one-click undo over a closed month: coming back is an edit
+        // of it too and needs its own reason, which the trash asks for.
+        if (! PeriodGuard::asksReason($expense->spent_at)) {
+            $this->dispatch('expense-deleted', expense: $expense->getKey());
+        }
+
         $this->dispatch('dialog-close', name: self::DIALOG);
     }
 
@@ -57,6 +86,7 @@ class DeleteDialog extends Component
 
         return view('livewire.expenses.delete-dialog', [
             'expense' => $expense,
+            'asksReason' => PeriodGuard::asksReason($expense?->spent_at),
             'category' => $expense === null
                 ? null
                 : ExpenseCategory::find($expense->expense_category_id),

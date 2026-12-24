@@ -27,7 +27,7 @@ class PurgeExpense
         // Read before the row goes, so the trail carries the figure rather
         // than a dangling id.
         $this->log->record('deleted', $expense, [
-            'amount' => ['from' => $expense->amount, 'to' => null],
+            ...$this->log->departing($expense),
             'permanent' => ['from' => false, 'to' => true],
         ]);
 

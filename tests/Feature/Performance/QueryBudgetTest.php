@@ -4,6 +4,8 @@ use App\Domain\Expenses\Enums\ExpenseType;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\ExpenseCalculator;
+use App\Domain\Organization\Models\Department;
+use App\Domain\Treasury\Models\Account;
 use App\Livewire\Dashboard\Subscriptions;
 use App\Models\User;
 use App\Support\AnalyticsCache;
@@ -81,19 +83,30 @@ function spending(int $count): void
 {
     $categories = ExpenseCategory::query()
         ->whereDoesntHave('children')
-        ->pluck('id')
+        ->pluck('default_department_id', 'id')
         ->all();
+
+    $ids = array_keys($categories);
+    $shared = Department::shared()?->getKey();
+
+    // The five the schema plants, so the spending spreads over all of
+    // them the way the demo's does.
+    $accounts = Account::query()->orderBy('id')->pluck('id')->all();
 
     $day = today()->subMonthsNoOverflow(17)->startOfMonth();
     $rows = [];
 
     for ($i = 0; $i < $count; $i++) {
+        $category = $ids[$i % count($ids)];
+
         $rows[] = [
-            'expense_category_id' => $categories[$i % count($categories)],
+            'expense_category_id' => $category,
+            // Behind the action, so the action's rule is kept by hand.
+            'department_id' => $categories[$category] ?? $shared,
             'amount' => 100 + ($i % 9000),
             'currency' => 'EGP',
             'spent_at' => $day->copy()->addDays($i % 530)->toDateString(),
-            'payment_method' => ['cash', 'bank', 'card', 'wallet', 'other'][$i % 5],
+            'account_id' => $accounts[$i % count($accounts)],
             'beneficiary' => $i % 3 === 0 ? 'Vendor '.($i % 40) : null,
             'created_at' => now(),
             'updated_at' => now(),
@@ -258,7 +271,7 @@ it('stops answering from the request once the figures have changed', function ()
      * expense moves the next reader onto a new key rather than onto the
      * total from a moment ago.
      */
-    $category = ExpenseCategory::query()->where('slug', 'electricity')->firstOrFail();
+    $category = ExpenseCategory::query()->where('slug', 'place-cost-electricity')->firstOrFail();
     $calculator = app(ExpenseCalculator::class);
 
     Expense::factory()->for_($category)->of(1000)->on(today())->create();

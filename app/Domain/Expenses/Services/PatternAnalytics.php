@@ -12,9 +12,10 @@ use App\Domain\Expenses\DTOs\SubscriptionRow;
 use App\Domain\Expenses\DTOs\SubscriptionsDigest;
 use App\Domain\Expenses\Enums\DatePreset;
 use App\Domain\Expenses\Enums\ExpenseType;
-use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Domain\Organization\Models\Department;
+use App\Domain\Treasury\Models\Account;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -200,37 +201,74 @@ class PatternAnalytics
     }
 
     /**
-     * How the money was paid.
+     * How much left each account.
+     *
+     * This was the payment method split until P12.5, and the change is
+     * more than a rename: the rows are the accounts the company actually
+     * has, so the figures here are one side of the balance §10 asks for —
+     * what went out of the safe, out of each bank, out of the wallet.
+     * What goes *in* is the income module's (P12.9), and the two meet in
+     * the balance report in P12.13.
+     *
+     * No "unspecified" row any more, and none is possible: the column is
+     * NOT NULL and the default account is the answer when nobody says
+     * (D-077). Only the accounts the period actually holds, which is the
+     * same reading as the departments below — an account that paid for
+     * nothing this month is not a zero on the chart.
      */
-    public function paymentMethods(DateRange $range): Breakdown
+    public function accounts(DateRange $range): Breakdown
     {
-        return $this->analytics->remember('patterns.payment_methods.'.$range->key(), function () use ($range) {
-            $totals = $this->groupedTotals($range, 'payment_method');
-
+        return $this->analytics->remember('patterns.accounts.'.$range->key(), function () use ($range) {
+            $totals = $this->groupedTotals($range, 'account_id');
             $rows = [];
 
-            foreach (PaymentMethod::cases() as $method) {
-                $row = $totals->get($method->value);
+            foreach (Account::query()->ordered()->get() as $account) {
+                $row = $totals->get((string) $account->getKey());
 
                 if ($row === null) {
                     continue;
                 }
 
-                $rows[$method->value] = [
-                    'label' => $method->label(),
+                $rows[(string) $account->getKey()] = [
+                    'label' => $account->name,
                     'value' => Money::of($row->total),
                     'count' => (int) $row->payments,
                 ];
             }
 
-            // Expenses recorded without a method still have to add up.
-            $unspecified = $totals->get('');
+            return Breakdown::of($rows);
+        });
+    }
 
-            if ($unspecified !== null) {
-                $rows['unspecified'] = [
-                    'label' => __('enums.payment_method.other'),
-                    'value' => Money::of($unspecified->total),
-                    'count' => (int) $unspecified->payments,
+    /**
+     * How the spending splits across the teams it was spent for.
+     *
+     * Read off the column on the expense and not through the category:
+     * an expense filed under subscriptions for the photographer belongs
+     * to photography, and the whole reason the column exists is that the
+     * category cannot say so. This is the reading the profit per
+     * department in P14.4 subtracts from (D-075).
+     *
+     * Every department the period holds, biggest first, and only those:
+     * a team that spent nothing is not a slice of a pie.
+     */
+    public function departments(DateRange $range): Breakdown
+    {
+        return $this->analytics->remember('patterns.departments.'.$range->key(), function () use ($range) {
+            $totals = $this->groupedTotals($range, 'department_id');
+            $rows = [];
+
+            foreach (Department::query()->ordered()->get() as $department) {
+                $row = $totals->get((string) $department->getKey());
+
+                if ($row === null) {
+                    continue;
+                }
+
+                $rows[(string) $department->getKey()] = [
+                    'label' => $department->name,
+                    'value' => Money::of($row->total),
+                    'count' => (int) $row->payments,
                 ];
             }
 

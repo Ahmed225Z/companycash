@@ -13,7 +13,9 @@ test('guests can view the login page', function () {
 test('the login page is not reachable once signed in', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('login'))
-        ->assertRedirect(route('dashboard'));
+        // The front door rather than the dashboard: which screen is this
+        // person's first one is the matrix's answer (P12.1).
+        ->assertRedirect(route('home'));
 });
 
 test('users can authenticate with valid credentials', function () {
@@ -25,7 +27,7 @@ test('users can authenticate with valid credentials', function () {
     $this->post(route('login'), [
         'email' => 'ahmed@xtreme.local',
         'password' => 'correct-horse-battery',
-    ])->assertRedirect(route('dashboard'));
+    ])->assertRedirect(route('home'));
 
     expect(auth()->id())->toBe($user->id);
 });
@@ -89,10 +91,27 @@ test('guests are sent to the login page', function () {
     $this->get(route('dashboard'))->assertRedirect(route('login'));
 });
 
-test('the root url leads to the dashboard', function () {
+test('the root url leads to wherever this person starts', function () {
     $this->actingAs(User::factory()->create())
         ->get('/')
-        ->assertRedirect('/dashboard');
+        ->assertRedirect(route('dashboard'));
+});
+
+test('an account that was switched off is told so rather than let in', function () {
+    User::factory()->inactive()->create([
+        'email' => 'left@xtreme.local',
+        'password' => Hash::make('correct-horse-battery'),
+    ]);
+
+    $this->from(route('login'))
+        ->post(route('login'), [
+            'email' => 'left@xtreme.local',
+            'password' => 'correct-horse-battery',
+        ])
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors(['email' => __('auth.inactive')]);
+
+    expect(auth()->check())->toBeFalse();
 });
 
 test('self-registration is not available', function () {
@@ -106,7 +125,7 @@ test('the seeded administrator can sign in', function () {
     $this->post(route('login'), [
         'email' => AdminUserSeeder::EMAIL,
         'password' => AdminUserSeeder::PASSWORD,
-    ])->assertRedirect(route('dashboard'));
+    ])->assertRedirect(route('home'));
 
     expect(auth()->user()->email)->toBe(AdminUserSeeder::EMAIL);
 });

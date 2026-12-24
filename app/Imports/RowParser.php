@@ -2,6 +2,8 @@
 
 namespace App\Imports;
 
+use App\Domain\Periods\Models\PeriodLock;
+use App\Domain\Treasury\Models\Account;
 use App\Support\Money;
 
 /**
@@ -38,7 +40,7 @@ final readonly class RowParser
 
         $date = $this->date($cells[Field::SpentAt->value], $errors);
         $amount = $this->amount($cells[Field::Amount->value], $errors);
-        $method = $this->method($cells[Field::PaymentMethod->value], $errors);
+        $account = $this->account($cells[Field::Account->value], $errors);
 
         $path = $cells[Field::Category->value] === '' ? null : $cells[Field::Category->value];
         $category = $this->category($path, $createMissing, $write, $errors);
@@ -51,7 +53,7 @@ final readonly class RowParser
                 'amount' => $amount,
                 'currency' => $this->currency($cells[Field::Currency->value]),
                 'spent_at' => $date,
-                'payment_method' => $method,
+                'account_id' => $account,
                 'reference' => $this->text($cells[Field::Reference->value]),
                 'beneficiary' => $this->text($cells[Field::Beneficiary->value]),
                 'notes' => $this->text($cells[Field::Notes->value]),
@@ -78,6 +80,13 @@ final readonly class RowParser
 
         if ($date === null) {
             $errors[] = __('imports.errors.bad_date', ['value' => $cell]);
+        }
+
+        // Read here so the preview says it, and for everybody: the
+        // manager may write in a closed month, but only with a reason for
+        // each movement, and a file has nowhere to put one (P12.11).
+        if (PeriodLock::covers($date)) {
+            $errors[] = __('imports.errors.closed_month', ['value' => $cell]);
         }
 
         return $date;
@@ -116,23 +125,33 @@ final readonly class RowParser
     /**
      * @param  list<string>  $errors
      */
-    private function method(string $cell, array &$errors): ?string
+    private function account(string $cell, array &$errors): ?int
     {
+        // Nothing written means nothing decided, and CreateExpense fills
+        // in the default account — the same reading as the currency
+        // below and as the department the category suggests.
         if ($cell === '') {
             return null;
         }
 
-        $method = Value::option($cell, Field::paymentMethods());
+        $account = Value::option($cell, Account::importAliases());
 
-        if ($method === null) {
-            // Refused rather than dropped. The column exists because
-            // somebody reconciles cash against the bank, and an expense
-            // whose method quietly became "nothing recorded" is a figure
-            // that will not add up in a report nobody is looking at yet.
-            $errors[] = __('imports.errors.bad_method', ['value' => $cell]);
+        if ($account === null) {
+            /*
+             * Refused rather than quietly dropped onto the default. The
+             * column says where the money came from, and an account
+             * nobody here has is a figure that will not add up in the
+             * balance report — so the row goes back to the reader with
+             * the word it could not place. A file exported before P12.5
+             * still lands, because each account also answers to the
+             * payment method words it inherited (Account::LEGACY_METHODS).
+             */
+            $errors[] = __('imports.errors.bad_account', ['value' => $cell]);
+
+            return null;
         }
 
-        return $method;
+        return (int) $account;
     }
 
     /**

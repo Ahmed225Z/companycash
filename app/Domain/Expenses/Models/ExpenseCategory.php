@@ -5,6 +5,7 @@ namespace App\Domain\Expenses\Models;
 use App\Domain\Expenses\Enums\ExpenseType;
 use App\Domain\Expenses\Enums\LimitPeriod;
 use App\Domain\Expenses\Observers\ExpenseCategoryObserver;
+use App\Domain\Organization\Models\Department;
 use Database\Factories\ExpenseCategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -46,6 +47,8 @@ class ExpenseCategory extends Model
         'icon',
         'color',
         'type',
+        'is_system',
+        'default_department_id',
         'min_limit',
         'max_limit',
         'limit_period',
@@ -67,6 +70,7 @@ class ExpenseCategory extends Model
             'min_limit' => 'decimal:2',
             'max_limit' => 'decimal:2',
             'limit_includes_children' => 'boolean',
+            'is_system' => 'boolean',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
             'depth' => 'integer',
@@ -81,6 +85,18 @@ class ExpenseCategory extends Model
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    /**
+     * Where spending on this category usually belongs.
+     *
+     * A suggestion and not a rule: the expense carries the department it
+     * was actually for, and this is what it starts out holding. Absent
+     * where nobody has decided — then the shared department answers.
+     */
+    public function defaultDepartment(): BelongsTo
+    {
+        return $this->belongsTo(Department::class, 'default_department_id');
     }
 
     public function children(): HasMany

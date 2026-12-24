@@ -2,8 +2,6 @@
 
 namespace App\Imports;
 
-use App\Domain\Expenses\Enums\PaymentMethod;
-
 /**
  * What a column in an imported file can be.
  *
@@ -30,7 +28,7 @@ enum Field: string
     case Category = 'category';
     case Title = 'title';
     case Beneficiary = 'beneficiary';
-    case PaymentMethod = 'payment_method';
+    case Account = 'account';
     case Reference = 'reference';
     case Amount = 'amount';
     case Currency = 'currency';
@@ -58,7 +56,7 @@ enum Field: string
     public function hint(): ?string
     {
         return match ($this) {
-            self::SpentAt, self::Category, self::Amount, self::PaymentMethod => __('imports.hints.'.$this->value),
+            self::SpentAt, self::Category, self::Amount, self::Account => __('imports.hints.'.$this->value),
             default => null,
         };
     }
@@ -107,38 +105,19 @@ enum Field: string
     {
         return match ($this) {
             self::SpentAt => ['date', 'التاريخ', 'تاريخ', 'day', 'تاريخ المصروف', 'expense date'],
-            self::Category => ['البند', 'الفئة', 'التصنيف', 'بند', 'category path', 'account', 'الحساب'],
+            // "account" and "الحساب" used to be on this line, from the
+            // days when a chart of accounts and a category tree were the
+            // same idea. They moved to self::Account in P12.5, where
+            // they now mean what they say — one heading cannot map two
+            // columns, and the account is the one a file actually names.
+            self::Category => ['البند', 'الفئة', 'التصنيف', 'بند', 'category path'],
             self::Title => ['description', 'البيان', 'الوصف', 'details', 'التفاصيل', 'item', 'الصنف'],
             self::Beneficiary => ['الجهة', 'المورد', 'vendor', 'supplier', 'paid to', 'الاسم'],
-            self::PaymentMethod => ['payment', 'method', 'الدفع', 'وسيلة الدفع', 'نوع الدفع'],
+            self::Account => ['الحساب', 'payment method', 'payment', 'method', 'الدفع', 'وسيلة الدفع', 'طريقة الدفع', 'نوع الدفع'],
             self::Reference => ['ref', 'invoice', 'الفاتورة', 'رقم الفاتورة', 'receipt', 'document'],
             self::Amount => ['المبلغ', 'القيمة', 'value', 'total', 'الإجمالي', 'debit', 'مدين'],
             self::Currency => ['عملة', 'curr'],
             self::Notes => ['notes', 'ملاحظات', 'comment', 'تعليق', 'remarks'],
         };
-    }
-
-    /**
-     * The payment methods as the importer accepts them: every stored
-     * value, with the words both languages print for it.
-     *
-     * Both languages and not the one being read, for the reason the
-     * aliases give — the file was written somewhere else, and `cash`,
-     * `Cash` and `نقدي` are one method.
-     *
-     * @return array<string, list<string>>
-     */
-    public static function paymentMethods(): array
-    {
-        $options = [];
-
-        foreach (PaymentMethod::cases() as $method) {
-            $options[$method->value] = [
-                __('enums.payment_method.'.$method->value, [], 'ar'),
-                __('enums.payment_method.'.$method->value, [], 'en'),
-            ];
-        }
-
-        return $options;
     }
 }

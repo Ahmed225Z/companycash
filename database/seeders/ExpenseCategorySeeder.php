@@ -4,97 +4,254 @@ namespace Database\Seeders;
 
 use App\Domain\Expenses\Enums\ExpenseType;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Domain\Organization\Models\Department;
 use Illuminate\Database\Seeder;
 
 /**
- * The category tree a company like Xtreme actually runs on.
+ * The category tree the specification names: Appendix B, verbatim.
  *
- * This is starting data rather than demo data: the structure is what the
- * accountant would have built by hand on day one. Spending limits are left
- * off here — DemoExpenseSeeder sets them once there is history to measure
- * them against.
+ * This is no longer a tree somebody invented to look plausible. The
+ * twelve bands and the lines beneath them are the ones the SRS lists for
+ * Xtreme (ملحق ب), and the department in brackets beside each band is in
+ * the specification too — which is why the department now sits on the
+ * node that names it rather than in a separate map off to one side. The
+ * tree says where its own spending belongs.
+ *
+ * Two of the bands name no department, and that is the specification's
+ * answer rather than a gap: salaries and advances are filed "by
+ * employee", and nobody knows which team an employee was in until P12.7
+ * records it. A category with no department hands the question to the
+ * expense, which falls back to the shared department — so every expense
+ * still has one.
+ *
+ * The last band is not a band a person maintains. "بنود نظامية" holds
+ * the two categories other modules write into — a receivable written off
+ * (§7) and a cost paid out of capital (§8) — and they are marked
+ * `is_system`, which is what stops the categories screen from renaming,
+ * moving or deleting them.
+ *
+ * Spending limits are left off here: DemoExpenseSeeder sets them once
+ * there is history to measure them against.
  */
 class ExpenseCategorySeeder extends Seeder
 {
     /**
-     * Monthly spending profile per leaf: [minimum, maximum, payments per month].
+     * Appendix B.
+     *
+     * Each band carries its own presentation and type; the lines beneath
+     * inherit the type. `department` is the department's slug, or null
+     * where the specification says the department is the employee's.
+     * `profile` is the monthly spending shape DemoExpenseSeeder reads —
+     * [minimum, maximum, payments per month] — and only a leaf has one,
+     * because spending is always filed at the bottom of the tree.
+     *
+     * @var list<array<string, mixed>>
      */
     public const TREE = [
-        ['الكهرباء', 'Electricity', 'fixed', 'zap', '#F59E0B', [7000, 11500, 1]],
-        ['المياه', 'Water', 'fixed', 'droplet', '#38BDF8', [900, 1800, 1]],
-        ['الإيجار', 'Rent', 'fixed', 'building-2', '#6D5BFF', [45000, 45000, 1]],
-        ['رسوم حكومية', 'Government fees', 'fixed', 'landmark', '#94A3B8', [1500, 6000, 1]],
+        [
+            'ar' => 'المرتبات',
+            'en' => 'Salaries',
+            'type' => 'fixed',
+            'icon' => 'users',
+            'color' => '#8B5CF6',
+            // "حسب الموظف": the team is the employee's, not the band's.
+            'department' => null,
+            'children' => [
+                ['ar' => 'مرتبات برمجة', 'en' => 'Engineering', 'department' => 'programming', 'profile' => [120000, 135000, 1]],
+                ['ar' => 'مرتبات سوشيال', 'en' => 'Social media', 'department' => 'social-media', 'profile' => [45000, 52000, 1]],
+                ['ar' => 'مرتبات سيلز', 'en' => 'Sales', 'department' => 'sales-marketing', 'profile' => [38000, 46000, 1]],
+                ['ar' => 'مرتبات إدارة/HR', 'en' => 'Administration & HR', 'department' => 'administration', 'profile' => [38000, 42000, 1]],
+                ['ar' => 'عمالة ونظافة ومندوب', 'en' => 'Support staff', 'department' => 'shared', 'profile' => [9000, 13000, 1]],
+            ],
+        ],
 
-        ['الإنترنت والاتصالات', 'Internet & telecom', 'fixed', 'wifi', '#3B82F6', null, [
-            ['باقة الإنترنت', 'Internet line', [2200, 2200, 1]],
-            ['خطوط الموبايل', 'Mobile lines', [1400, 2600, 2]],
-        ]],
+        [
+            'ar' => 'سيرفرات واستضافة',
+            'en' => 'Servers & hosting',
+            'type' => 'subscription',
+            'icon' => 'database',
+            'color' => '#00D1B2',
+            'department' => 'hosting',
+            'children' => [
+                ['ar' => 'سيرفرات', 'en' => 'Servers', 'profile' => [3000, 6500, 2]],
+                ['ar' => 'WHMCS', 'en' => 'WHMCS', 'profile' => [1200, 1200, 1]],
+                ['ar' => 'دومينات الشركة', 'en' => 'Company domains', 'profile' => [300, 1800, 2]],
+            ],
+        ],
 
-        ['الاشتراكات', 'Subscriptions', 'subscription', 'credit-card', '#00D1B2', null, [
-            ['أدوات الذكاء الاصطناعي', 'AI tools', null, [
-                ['اشتراك Claude', 'Claude', [3400, 3400, 1]],
-                ['اشتراك ChatGPT', 'ChatGPT', [1200, 1200, 1]],
-            ]],
-            ['أدوات التطوير', 'Developer tools', null, [
-                ['اشتراك GitHub', 'GitHub', [2100, 2100, 1]],
-                ['اشتراك Figma', 'Figma', [1800, 1800, 1]],
-            ]],
-            ['خدمات سحابية', 'Cloud services', null, [
-                ['Google Workspace', 'Google Workspace', [2600, 2600, 1]],
-                ['استضافة وخوادم', 'Hosting & servers', [3000, 6500, 2]],
-            ]],
-        ]],
+        [
+            'ar' => 'أدوات برمجة',
+            'en' => 'Programming tools',
+            'type' => 'subscription',
+            'icon' => 'monitor',
+            'color' => '#6D5BFF',
+            'department' => 'programming',
+            'children' => [
+                ['ar' => 'WPML', 'en' => 'WPML', 'profile' => [900, 900, 1]],
+                ['ar' => 'Elementor', 'en' => 'Elementor', 'profile' => [1100, 1100, 1]],
+                ['ar' => 'ثيمات وبلجنات', 'en' => 'Themes & plugins', 'profile' => [500, 3500, 2]],
+            ],
+        ],
 
-        ['السلف', 'Advances', 'advance', 'hand-coins', '#EF4444', null, [
-            ['أحمد أشرف', 'Ahmed Ashraf', [2000, 9000, 2]],
-            ['حسام', 'Hossam', [1500, 7000, 2]],
-            ['منة', 'Menna', [1000, 5000, 1]],
-            ['كريم', 'Karim', [1000, 6000, 1]],
-            ['شريف', 'Sherif', [800, 4000, 1]],
-        ]],
+        [
+            'ar' => 'تسويق الشركة',
+            'en' => 'Company marketing',
+            'type' => 'variable',
+            'icon' => 'trending-up',
+            'color' => '#EC4899',
+            'department' => 'sales-marketing',
+            'children' => [
+                ['ar' => 'إعلانات اكستريم (فيسبوك/جوجل/لينكدإن)', 'en' => 'Xtreme ads', 'profile' => [8000, 26000, 3]],
+                ['ar' => 'يلو بيدجز', 'en' => 'Yellow Pages', 'profile' => [1500, 1500, 1]],
+                ['ar' => 'كروت ومطبوعات', 'en' => 'Cards & print', 'profile' => [600, 4000, 1]],
+                ['ar' => 'إعلانات صحف', 'en' => 'Newspaper ads', 'profile' => [2000, 9000, 1]],
+            ],
+        ],
 
-        ['المرتبات', 'Salaries', 'fixed', 'users', '#8B5CF6', null, [
-            ['فريق التطوير', 'Engineering', [120000, 135000, 1]],
-            ['فريق التسويق', 'Marketing team', [45000, 52000, 1]],
-            ['الإدارة', 'Administration', [38000, 42000, 1]],
-        ]],
+        [
+            'ar' => 'توظيف',
+            'en' => 'Recruitment',
+            'type' => 'variable',
+            'icon' => 'user-plus',
+            'color' => '#0EA5E9',
+            'department' => 'sales-marketing',
+            'children' => [
+                ['ar' => 'مواقع توظيف (وظف)', 'en' => 'Job boards', 'profile' => [1200, 4000, 1]],
+                ['ar' => 'إعلانات البحث عن موظفين', 'en' => 'Hiring ads', 'profile' => [800, 3500, 1]],
+            ],
+        ],
 
-        ['الصيانة', 'Maintenance', 'variable', 'wrench', '#F97316', null, [
-            ['صيانة الأجهزة', 'Equipment', [1200, 7000, 2]],
-            ['صيانة المقر', 'Premises', [800, 5500, 2]],
-        ]],
+        [
+            'ar' => 'عمولات ومكافآت سيلز',
+            'en' => 'Sales commissions & bonuses',
+            'type' => 'variable',
+            'icon' => 'banknote',
+            'color' => '#F59E0B',
+            'department' => 'sales-marketing',
+            'children' => [
+                ['ar' => 'عمولات', 'en' => 'Commissions', 'profile' => [6000, 22000, 2]],
+                ['ar' => 'مكافآت سيلز', 'en' => 'Sales bonuses', 'profile' => [2000, 9000, 1]],
+            ],
+        ],
 
-        ['المواصلات', 'Transport', 'variable', 'car', '#14B8A6', null, [
-            ['وقود', 'Fuel', [2500, 6000, 4]],
-            ['تاكسي وتطبيقات', 'Ride hailing', [900, 3500, 6]],
-        ]],
+        [
+            'ar' => 'مكافآت عامة',
+            'en' => 'General bonuses',
+            'type' => 'variable',
+            'icon' => 'tag',
+            'color' => '#A855F7',
+            'department' => 'shared',
+            'children' => [
+                // No profile: a yearly bonus paid every month of the demo
+                // history would be a yearly bonus nobody would believe.
+                ['ar' => 'مكافآت سنوية', 'en' => 'Annual bonuses'],
+                ['ar' => 'مكافآت مناسبات', 'en' => 'Occasion bonuses', 'profile' => [1000, 4000, 1]],
+            ],
+        ],
 
-        ['الضيافة', 'Hospitality', 'variable', 'coffee', '#A855F7', null, [
-            ['بوفيه المكتب', 'Office pantry', [1200, 3200, 4]],
-            ['ضيافة العملاء', 'Client hosting', [600, 4500, 2]],
-        ]],
+        [
+            'ar' => 'تكلفة المكان',
+            'en' => 'Place cost',
+            'type' => 'fixed',
+            'icon' => 'inbox',
+            'color' => '#3B82F6',
+            'department' => 'shared',
+            'children' => [
+                ['ar' => 'إيجار', 'en' => 'Rent', 'profile' => [45000, 45000, 1]],
+                ['ar' => 'صيانة عمارة', 'en' => 'Building maintenance', 'profile' => [800, 5500, 2]],
+                ['ar' => 'كهربا', 'en' => 'Electricity', 'profile' => [7000, 11500, 1]],
+                ['ar' => 'نت', 'en' => 'Internet', 'profile' => [2200, 2200, 1]],
+                ['ar' => 'نظافة', 'en' => 'Cleaning', 'profile' => [1200, 2500, 1]],
+                ['ar' => 'صيانة أجهزة وتكييف', 'en' => 'Devices & AC maintenance', 'profile' => [1200, 7000, 2]],
+                ['ar' => 'أثاث صغير', 'en' => 'Small furniture', 'profile' => [1500, 9000, 1]],
+            ],
+        ],
 
-        ['التسويق', 'Marketing', 'variable', 'megaphone', '#EC4899', null, [
-            ['إعلانات مدفوعة', 'Paid ads', [8000, 26000, 3]],
-            ['محتوى وتصميم', 'Content & design', [3000, 12000, 2]],
-        ]],
+        [
+            'ar' => 'مصاريف إدارية',
+            'en' => 'Administrative expenses',
+            'type' => 'variable',
+            'icon' => 'receipt',
+            'color' => '#14B8A6',
+            'department' => 'shared',
+            'children' => [
+                ['ar' => 'موبايل', 'en' => 'Mobile lines', 'profile' => [1400, 2600, 2]],
+                ['ar' => 'إيميلات', 'en' => 'Email', 'profile' => [900, 2600, 1]],
+                ['ar' => 'Zoho', 'en' => 'Zoho', 'profile' => [1500, 1500, 1]],
+                ['ar' => 'اشتراكات AI', 'en' => 'AI subscriptions', 'profile' => [3400, 5600, 2]],
+                ['ar' => 'نثريات', 'en' => 'Sundries', 'profile' => [500, 3500, 3]],
+                ['ar' => 'مواصلات', 'en' => 'Transport', 'profile' => [2500, 6000, 4]],
+                ['ar' => 'ضيافة', 'en' => 'Hospitality', 'profile' => [1200, 4500, 4]],
+            ],
+        ],
 
-        ['أدوات ومعدات', 'Tools & equipment', 'variable', 'hammer', '#0EA5E9', [1500, 14000, 2]],
-        ['متنوع', 'Miscellaneous', 'other', 'ellipsis', '#64748B', [500, 3500, 3]],
+        [
+            'ar' => 'ضرايب ورسوم الشركة',
+            'en' => 'Taxes & government fees',
+            'type' => 'fixed',
+            'icon' => 'file-text',
+            'color' => '#94A3B8',
+            'department' => 'shared',
+            'children' => [
+                ['ar' => 'ضريبة دخل', 'en' => 'Income tax', 'profile' => [6000, 18000, 1]],
+                // No profile: the register is renewed, not spent monthly.
+                ['ar' => 'سجل ضريبي', 'en' => 'Tax register'],
+                ['ar' => 'رسوم حكومية', 'en' => 'Government fees', 'profile' => [1500, 6000, 1]],
+            ],
+        ],
+
+        [
+            'ar' => 'السلف',
+            'en' => 'Advances',
+            'type' => 'advance',
+            'icon' => 'wallet',
+            'color' => '#EF4444',
+            // "باسم كل موظف", and the team is the employee's (P12.7).
+            'department' => null,
+            'children' => [
+                ['ar' => 'أحمد أشرف', 'en' => 'Ahmed Ashraf', 'profile' => [2000, 9000, 2]],
+                ['ar' => 'حسام', 'en' => 'Hossam', 'profile' => [1500, 7000, 2]],
+                ['ar' => 'منة', 'en' => 'Menna', 'profile' => [1000, 5000, 1]],
+                ['ar' => 'كريم', 'en' => 'Karim', 'profile' => [1000, 6000, 1]],
+                ['ar' => 'شريف', 'en' => 'Sherif', 'profile' => [800, 4000, 1]],
+            ],
+        ],
+
+        [
+            'ar' => 'بنود نظامية',
+            'en' => 'System categories',
+            'type' => 'other',
+            'icon' => 'shield-check',
+            'color' => '#64748B',
+            // Written by the receivables and capital screens, which name
+            // the client's or the asset's department as they go.
+            'department' => null,
+            'system' => true,
+            'children' => [
+                ['ar' => 'ديون معدومة', 'en' => 'Bad debts', 'system' => true],
+                ['ar' => 'مصروفات من رأس المال', 'en' => 'Capital-funded expenses', 'system' => true],
+            ],
+        ],
     ];
+
+    /**
+     * The departments by slug, read once rather than per category.
+     *
+     * @var array<string, int>
+     */
+    private array $departments = [];
 
     public function run(): void
     {
-        foreach (self::TREE as $index => $node) {
-            $this->createNode($node, null, $index);
+        $this->departments = Department::query()->pluck('id', 'slug')->all();
+
+        foreach (self::TREE as $order => $node) {
+            $this->createNode($node, null, $order);
         }
     }
 
     /**
-     * Monthly spending profile for every leaf, keyed by slug.
-     *
-     * Only leaves carry one: spending is always filed at the bottom of the
-     * tree, and the parents get their totals by rollup.
+     * Monthly spending profile for every leaf that has one, keyed by slug.
      *
      * @return array<string, array{int, int, int}>
      */
@@ -110,20 +267,29 @@ class ExpenseCategorySeeder extends Seeder
     }
 
     /**
-     * @param  array<int, mixed>  $node
+     * The slug a node would carry: its own, under its parent's.
+     *
+     * @param  array<string, mixed>  $node
+     */
+    public static function slugFor(array $node, ?string $parentSlug = null): string
+    {
+        $slug = str($node['en'])->slug()->toString();
+
+        return $parentSlug === null ? $slug : $parentSlug.'-'.$slug;
+    }
+
+    /**
+     * @param  array<string, mixed>  $node
      * @param  array<string, array{int, int, int}>  $profiles
      */
     private static function collectProfiles(array $node, ?string $parentSlug, array &$profiles): void
     {
-        $isRoot = $parentSlug === null;
-        $slug = ($isRoot ? '' : $parentSlug.'-').str($node[1])->slug()->toString();
-
-        $profile = $isRoot ? ($node[5] ?? null) : ($node[2] ?? null);
-        $children = $isRoot ? ($node[6] ?? []) : ($node[3] ?? []);
+        $slug = self::slugFor($node, $parentSlug);
+        $children = $node['children'] ?? [];
 
         if ($children === []) {
-            if ($profile !== null) {
-                $profiles[$slug] = $profile;
+            if (isset($node['profile'])) {
+                $profiles[$slug] = $node['profile'];
             }
 
             return;
@@ -135,42 +301,54 @@ class ExpenseCategorySeeder extends Seeder
     }
 
     /**
-     * @param  array<int, mixed>  $node
+     * @param  array<string, mixed>  $node
      */
     private function createNode(array $node, ?ExpenseCategory $parent, int $order, ?ExpenseType $inheritedType = null): void
     {
-        // Roots carry their own type and presentation; deeper nodes inherit them.
+        // Bands carry their own type and presentation; the lines beneath
+        // inherit the type and are drawn by the band above them.
         $isRoot = $parent === null;
-
-        [$nameAr, $nameEn] = $node;
-        $type = $isRoot ? ExpenseType::from($node[2]) : ($inheritedType ?? ExpenseType::Variable);
-        $icon = $isRoot ? $node[3] : null;
-        $color = $isRoot ? $node[4] : null;
-        $children = $isRoot ? ($node[6] ?? []) : ($node[3] ?? []);
 
         $category = ExpenseCategory::create([
             'parent_id' => $parent?->getKey(),
-            'name_ar' => $nameAr,
-            'name_en' => $nameEn,
-            'slug' => $this->slugFor($nameEn, $parent),
-            'icon' => $icon,
-            'color' => $color,
-            'type' => $type,
+            'name_ar' => $node['ar'],
+            'name_en' => $node['en'],
+            'slug' => self::slugFor($node, $parent?->slug),
+            'default_department_id' => $this->departmentFor($node, $parent),
+            'icon' => $isRoot ? $node['icon'] : null,
+            'color' => $isRoot ? $node['color'] : null,
+            'type' => $isRoot ? ExpenseType::from($node['type']) : ($inheritedType ?? ExpenseType::Variable),
+            'is_system' => $node['system'] ?? false,
             'is_active' => true,
             'sort_order' => $order,
-            'depth' => $parent === null ? 0 : $parent->depth + 1,
-            'path' => $parent === null ? '' : $parent->branch_path,
+            'depth' => $isRoot ? 0 : $parent->depth + 1,
+            'path' => $isRoot ? '' : $parent->branch_path,
         ]);
 
-        foreach ($children as $childOrder => $child) {
-            $this->createNode($child, $category, $childOrder, $type);
+        foreach ($node['children'] ?? [] as $childOrder => $child) {
+            $this->createNode($child, $category, $childOrder, $category->type);
         }
     }
 
-    private function slugFor(string $nameEn, ?ExpenseCategory $parent): string
+    /**
+     * Where this node's spending belongs: what Appendix B says beside it,
+     * and otherwise what the band above it says.
+     *
+     * A node whose band names none — salaries and advances, filed by
+     * employee — gets none, which is the honest answer rather than a
+     * wrong one. Department::forCategory then hands the expense the
+     * shared department until P12.7 can name the employee's.
+     *
+     * @param  array<string, mixed>  $node
+     */
+    private function departmentFor(array $node, ?ExpenseCategory $parent): ?int
     {
-        $slug = str($nameEn)->slug()->toString();
+        if (array_key_exists('department', $node)) {
+            return $node['department'] === null
+                ? null
+                : ($this->departments[$node['department']] ?? null);
+        }
 
-        return $parent === null ? $slug : $parent->slug.'-'.$slug;
+        return $parent?->default_department_id;
     }
 }

@@ -250,6 +250,10 @@ test('the trail records each step against the expense', function () {
     $entries = DB::table('activity_logs')->where('subject_type', 'expense')->orderBy('id')->get();
 
     expect($entries->pluck('action')->all())->toBe(['created', 'updated', 'deleted', 'restored'])
-        ->and(json_decode($entries[1]->changes, true)['amount'])
-        ->toBe(['from' => '300.00', 'to' => '450.00']);
+        ->and(json_decode($entries[1]->old_values, true)['amount'])->toBe('300.00')
+        ->and(json_decode($entries[1]->new_values, true)['amount'])->toBe('450.00')
+        // The line a row arrives on carries the whole record, not the two
+        // fields the screen that wrote it happened to care about (P12.2).
+        ->and(json_decode($entries[0]->new_values, true))
+        ->toHaveKeys(['expense_category_id', 'amount', 'currency', 'spent_at']);
 });

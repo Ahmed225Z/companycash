@@ -6,6 +6,8 @@ use App\Domain\Expenses\Enums\ExpenseType;
 use App\Domain\Expenses\Enums\LimitPeriod;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Domain\Organization\Models\Department;
+use App\Domain\Treasury\Models\Account;
 use App\Models\User;
 use App\Support\AnalyticsCache;
 use App\Support\Settings;
@@ -27,22 +29,28 @@ class DemoExpenseSeeder extends Seeder
     public const MONTHS = 18;
 
     /**
+     * slug => id for the accounts, read once for the whole run.
+     *
+     * @var array<string, int>|null
+     */
+    private ?array $accountIds = null;
+
+    /**
      * The state each category should be in once seeding finishes, so every
      * warning in the system has something real to show.
      */
     public const CALIBRATION = [
-        'electricity' => 'exceeded',
-        'hospitality' => 'exceeded',
+        'place-cost' => 'exceeded',
+        'administrative-expenses' => 'exceeded',
         'advances' => 'exceeded',
-        'transport' => 'near',
-        'marketing' => 'near',
-        'maintenance' => 'under_min',
-        'subscriptions' => 'normal',
-        'rent' => 'normal',
+        'company-marketing' => 'near',
+        'sales-commissions-bonuses' => 'near',
+        'recruitment' => 'under_min',
         'salaries' => 'normal',
-        'water' => 'normal',
-        'internet-telecom' => 'normal',
-        'tools-equipment' => 'normal',
+        'servers-hosting' => 'normal',
+        'programming-tools' => 'normal',
+        'general-bonuses' => 'normal',
+        'taxes-government-fees' => 'normal',
     ];
 
     public function run(): void
@@ -67,6 +75,11 @@ class DemoExpenseSeeder extends Seeder
         $author = User::query()->value('id');
         $today = today();
         $rows = [];
+
+        // These rows go in behind the action, so the rule the action
+        // keeps has to be kept here too: the category's department, or
+        // the shared one where it has none.
+        $shared = Department::shared()?->getKey();
 
         /*
          * Which months each category has already been seeded for.
@@ -135,11 +148,12 @@ class DemoExpenseSeeder extends Seeder
 
                     $rows[] = [
                         'expense_category_id' => $category->id,
+                        'department_id' => $category->default_department_id ?? $shared,
                         'title' => $this->titleFor($category, $month),
                         'amount' => $amount,
                         'currency' => 'EGP',
                         'spent_at' => $month->copy()->setDay($day)->toDateString(),
-                        'payment_method' => $this->paymentMethodFor($category),
+                        'account_id' => $this->accountFor($category),
                         'reference' => $this->referenceFor($category, $month, $index),
                         'beneficiary' => $this->beneficiaryFor($category),
                         'notes' => null,
@@ -200,8 +214,10 @@ class DemoExpenseSeeder extends Seeder
         }
 
         // One yearly limit, so the period logic has real data behind it.
+        // Government fees are the honest place for it: they are paid once
+        // or twice a year, not every month.
         ExpenseCategory::query()
-            ->where('slug', 'government-fees')
+            ->where('slug', 'taxes-government-fees-government-fees')
             ->update(['limit_period' => LimitPeriod::Yearly, 'max_limit' => 60000]);
     }
 
@@ -252,14 +268,52 @@ class DemoExpenseSeeder extends Seeder
             : null;
     }
 
-    private function paymentMethodFor(ExpenseCategory $category): string
+    /**
+     * Which account this category's spending comes out of.
+     *
+     * The same shape the payment method had before P12.5 — subscriptions
+     * on the card, the fixed bills out of the bank, an advance out of the
+     * safe — because the demo is meant to look like a company's own
+     * habits. Read through the slug map so a renamed account still lands
+     * (accounts() below), and falling back to the default rather than
+     * failing: the figures are the point of this seeder, not the account.
+     */
+    private function accountFor(ExpenseCategory $category): int
     {
-        return match ($category->type) {
+        $slug = match ($category->type) {
             ExpenseType::Subscription => 'card',
             ExpenseType::Fixed => 'bank',
             ExpenseType::Advance => 'cash',
             default => ['cash', 'card', 'wallet', 'bank'][random_int(0, 3)],
         };
+
+        $accounts = $this->accounts();
+
+        return (int) ($accounts[$slug] ?? $accounts['__default']);
+    }
+
+    /**
+     * slug => id for every account, read once, with the default under a
+     * key no slug can collide with.
+     *
+     * @return array<string, int>
+     */
+    private function accounts(): array
+    {
+        if ($this->accountIds !== null) {
+            return $this->accountIds;
+        }
+
+        $accounts = Account::query()->get(['id', 'slug', 'is_default']);
+
+        $map = $accounts
+            ->mapWithKeys(fn (Account $account) => [$account->slug => $account->getKey()])
+            ->all();
+
+        $map['__default'] = $accounts->firstWhere('is_default', true)?->getKey()
+            ?? $accounts->first()?->getKey();
+
+        return $this->accountIds = $map;
     }
 
     private function referenceFor(ExpenseCategory $category, Carbon $month, int $index): ?string

@@ -39,7 +39,7 @@ final class Backup
      */
     public const FORMAT = 1;
 
-    /** How many expenses are read, and written, at a time. */
+    /** How many rows of a ledger are read, and written, at a time. */
     private const CHUNK = 500;
 
     private const JSON = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
@@ -82,12 +82,42 @@ final class Backup
         // not [], which is a different thing to whoever reads it back.
         $write($this->member('settings', (object) Settings::all()).',');
 
+        // Before the categories, in the order a restore puts them back.
+        $write($this->member('accounts', $this->accounts()).',');
         $write($this->member('categories', $this->categories()).',');
         $write($this->member('limit_overrides', $this->overrides()).',');
 
         $write('"expenses":[');
-        $this->expenses($write);
-        $write(']}');
+        $this->stream('expenses', $write);
+        $write('],');
+
+        /*
+         * The income side (P12.9): its base data first, then the ledger
+         * that points at it, in the order a restore puts them back. The
+         * five lists are small — six services, seven kinds of cost, a
+         * channel each — and the clients are hundreds at most, so those
+         * are read whole; the collections and their cost lines grow with
+         * every month, so they are streamed like the expenses.
+         */
+        foreach (['client_sources', 'services', 'direct_cost_types', 'direct_cost_type_service', 'clients', 'exchange_rates'] as $table) {
+            $write($this->member(Shape::key($table), $this->rows($table)).',');
+        }
+
+        $write('"income_entries":[');
+        $this->stream('income_entries', $write);
+        $write('],');
+
+        $write('"income_direct_costs":[');
+        $this->stream('income_direct_costs', $write);
+        $write('],');
+
+        $write($this->member('period_locks', $this->rows('period_locks')).',');
+
+        // The dated rates last, because they belong to the rows above
+        // them: a service's tax, and the company's own multipliers.
+        $write($this->member('settings_history', $this->rows('settings_history')));
+
+        $write('}');
     }
 
     /**
@@ -101,6 +131,37 @@ final class Backup
     public function fileName(): string
     {
         return 'companycash-backup-'.now()->format('Ymd-His').'.json';
+    }
+
+    /**
+     * One table, read whole, in the shape the format keeps it in.
+     *
+     * For the lists that are bounded by what the company sells and who it
+     * sells to. What is not bounded is streamed instead.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function rows(string $table): array
+    {
+        return DB::table($table)
+            ->orderBy('id')
+            ->get(Shape::columns($table))
+            ->map(fn (object $row) => Shape::read($table, $row))
+            ->all();
+    }
+
+    /**
+     * The accounts, as rows.
+     *
+     * Five of them on a new installation and however many the manager has
+     * added since — which is exactly why they are in the file at all (see
+     * Shape::TABLES).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function accounts(): array
+    {
+        return $this->rows('accounts');
     }
 
     /**
@@ -146,28 +207,28 @@ final class Backup
      */
     private function overrides(): array
     {
-        return DB::table('category_limit_overrides')
-            ->orderBy('id')
-            ->get(Shape::columns('category_limit_overrides'))
-            ->map(fn (object $row) => Shape::read('category_limit_overrides', $row))
-            ->all();
+        return $this->rows('category_limit_overrides');
     }
 
     /**
-     * The expenses, written straight through.
+     * A ledger table, written straight through.
+     *
+     * The expenses, the collections and their cost lines: the three that
+     * grow with every month the company trades, and the reason this class
+     * never assembles the document in memory.
      *
      * @param  callable(string): void  $write
      */
-    private function expenses(callable $write): void
+    private function stream(string $table, callable $write): void
     {
         $separator = '';
 
-        DB::table('expenses')
-            ->select(Shape::columns('expenses'))
+        DB::table($table)
+            ->select(Shape::columns($table))
             ->orderBy('id')
-            ->chunk(self::CHUNK, function (Collection $rows) use ($write, &$separator) {
+            ->chunk(self::CHUNK, function (Collection $rows) use ($table, $write, &$separator) {
                 foreach ($rows as $row) {
-                    $write($separator.$this->encode(Shape::read('expenses', $row)));
+                    $write($separator.$this->encode(Shape::read($table, $row)));
 
                     $separator = ',';
                 }

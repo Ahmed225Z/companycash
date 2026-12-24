@@ -36,6 +36,10 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     app()->setLocale('ar');
+
+    // The two tests here that save through the expense form need the
+    // permission to record one (P12.1).
+    $this->actingAs(User::factory()->create());
 });
 
 /**

@@ -51,6 +51,19 @@
                                  wire:model="type" />
                 </div>
 
+                {{-- The team this category's spending usually belongs to.
+                     What the expense form fills itself in with, and what
+                     the branches underneath inherit when they are
+                     created. Left empty, the shared department answers. --}}
+                <x-ui.select id="category-department"
+                             :label="__('categories.fields.default_department')"
+                             :options="$departments"
+                             :selected="$default_department_id"
+                             :hint="__('categories.hints.default_department')"
+                             :placeholder="__('common.labels.none')"
+                             :error="$errors->first('default_department_id')"
+                             wire:model="default_department_id" />
+
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-ui.input id="category-code"
                                 :label="__('categories.fields.code')"

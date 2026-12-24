@@ -58,6 +58,27 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        /*
+         * An account that has been switched off is told so, rather than
+         * being told its password is wrong. This is an internal system
+         * where the manager is the one who switched it off and the person
+         * standing in front of it is an employee who needs to know which
+         * of the two problems they have — and the form is rate-limited
+         * either way, so a wrong guess still costs the same.
+         *
+         * Checked after the password, not instead of it: the message only
+         * reaches somebody who proved the account is theirs.
+         */
+        if (Auth::user()?->is_active !== true) {
+            Auth::guard('web')->logout();
+
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => __('auth.inactive'),
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

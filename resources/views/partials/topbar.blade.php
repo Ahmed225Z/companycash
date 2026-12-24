@@ -39,11 +39,21 @@
         </div>
 
         <div class="flex shrink-0 items-center gap-2">
-            <livewire:limits.bell />
+            {{-- Both of these are the company's money in the corner of
+                 every screen: the bell counts categories over their
+                 limit, and the tray hands over a file of figures. So
+                 they belong to whoever reads the financial reports, and
+                 to nobody else — a salesperson signed in would otherwise
+                 carry the company's overspending around in their top bar
+                 while being allowed none of the screens behind it
+                 (D-073). --}}
+            @can('reports.financial')
+                <livewire:limits.bell />
 
-            {{-- Shows itself only when an export is being built or is
-                 waiting to be collected. --}}
-            <livewire:exports.tray />
+                {{-- Shows itself only when an export is being built or is
+                     waiting to be collected. --}}
+                <livewire:exports.tray />
+            @endcan
 
             {{-- The language and the appearance are a desktop bar's to
                  show. On a phone they are two segmented controls — 217px
@@ -87,6 +97,14 @@
                         <x-theme-switcher />
                     </div>
                 </div>
+
+                {{-- The person's own screen. Here as well as in the
+                     sidebar because this menu is where somebody looks for
+                     themselves, and it is the one destination that is not
+                     about the company's money (D-073). --}}
+                <x-ui.dropdown-item :href="route('account.index')" icon="user">
+                    {{ __('common.account') }}
+                </x-ui.dropdown-item>
 
                 {{-- Signing out is a POST, so it is a form rather than a
                      dropdown-item: that component writes its own type and

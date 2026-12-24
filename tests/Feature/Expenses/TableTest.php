@@ -1,9 +1,9 @@
 <?php
 
 use App\Domain\Expenses\Enums\DatePreset;
-use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Domain\Treasury\Models\Account;
 use App\Livewire\Expenses\Table;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +24,14 @@ use Livewire\Livewire;
 */
 
 /**
+ * The id of the account with this slug — the five arrive with the schema.
+ */
+function accountId(string $slug): int
+{
+    return (int) Account::query()->where('slug', $slug)->value('id');
+}
+
+/**
  * Two branches, five expenses, three beneficiaries.
  *
  * @return array<string, mixed>
@@ -39,20 +47,20 @@ function expenseRows(): array
     // of a category can see this one from the rent row.
     $deep = Expense::factory()->for_($parking)->of(1200)->on(today())->create([
         'title' => 'إيجار الجراج',
-        'payment_method' => PaymentMethod::Bank,
+        'account_id' => accountId('bank'),
         'beneficiary' => 'حسام',
         'reference' => 'INV-5500',
     ]);
 
     $direct = Expense::factory()->for_($rent)->of(300)->on(today())->create([
         'title' => 'صيانة',
-        'payment_method' => PaymentMethod::Cash,
+        'account_id' => accountId('cash'),
         'beneficiary' => 'أحمد',
     ]);
 
     $ads = Expense::factory()->for_($marketing)->of(80)->on(today())->create([
-        'title' => 'إعلانات',
-        'payment_method' => PaymentMethod::Card,
+        'title' => 'حملة فيسبوك',
+        'account_id' => accountId('card'),
         'beneficiary' => 'وكالة النور',
     ]);
 
@@ -70,6 +78,31 @@ beforeEach(function () {
 
 test('the table is behind the login', function () {
     $this->get(route('expenses.index'))->assertRedirect(route('login'));
+});
+
+test('no two controls on the screen answer to the same id', function () {
+    /*
+    | The table and the drawer are on one page, and both of them have a
+    | category, an account and a beneficiary on them. A shared id makes
+    | the label point at the wrong control and makes every selector
+    | ambiguous — it was found by hand twice (the beneficiary in P12.4,
+    | the account in P12.5), so it is a test now.
+    */
+    expenseRows();
+
+    $html = $this->actingAs(User::factory()->create())
+        ->get(route('expenses.index'))
+        ->assertOk()
+        ->getContent();
+
+    preg_match_all('/\sid="([^"]+)"/', $html, $matches);
+
+    $duplicated = array_keys(array_filter(
+        array_count_values($matches[1]),
+        fn (int $count) => $count > 1,
+    ));
+
+    expect($duplicated)->toBe([]);
 });
 
 test('a signed-in reader gets the screen with the expenses on it', function () {
@@ -132,7 +165,7 @@ test('filtering by a parent category brings the spending filed under its childre
         ->set('category', (string) $rows['rent']->id)
         ->assertSee('إيجار الجراج')
         ->assertSee('صيانة')
-        ->assertDontSee('إعلانات');
+        ->assertDontSee('حملة فيسبوك');
 });
 
 test('a category filter can be told to stay on the category itself', function () {
@@ -145,24 +178,24 @@ test('a category filter can be told to stay on the category itself', function ()
         ->assertDontSee('إيجار الجراج');
 });
 
-test('the payment method, the beneficiary and the amount range each narrow the table', function () {
+test('the account, the beneficiary and the amount range each narrow the table', function () {
     expenseRows();
 
     Livewire::test(Table::class)
-        ->set('method', PaymentMethod::Cash->value)
+        ->set('account', (string) accountId('cash'))
         ->assertSee('صيانة')
-        ->assertDontSee('إعلانات')
-        ->set('method', '')
+        ->assertDontSee('حملة فيسبوك')
+        ->set('account', '')
         ->set('beneficiary', 'حسام')
         ->assertSee('إيجار الجراج')
         ->assertDontSee('صيانة')
         ->set('beneficiary', '')
         ->set('amountFrom', '1000')
         ->assertSee('إيجار الجراج')
-        ->assertDontSee('إعلانات')
+        ->assertDontSee('حملة فيسبوك')
         ->set('amountFrom', '')
         ->set('amountTo', '100')
-        ->assertSee('إعلانات')
+        ->assertSee('حملة فيسبوك')
         ->assertDontSee('إيجار الجراج');
 });
 
@@ -172,14 +205,14 @@ test('the search looks in the description, the reference and the beneficiary', f
     Livewire::test(Table::class)
         ->set('search', 'صيانة')
         ->assertSee('صيانة')
-        ->assertDontSee('إعلانات')
+        ->assertDontSee('حملة فيسبوك')
         // By reference...
         ->set('search', 'INV-5500')
         ->assertSee('إيجار الجراج')
         ->assertDontSee('صيانة')
         // ...and by who the money went to.
         ->set('search', 'وكالة')
-        ->assertSee('إعلانات')
+        ->assertSee('حملة فيسبوك')
         ->assertDontSee('صيانة');
 });
 
@@ -214,7 +247,7 @@ test('the table sorts on every column it offers, and turns around on a second cl
         // The same header again turns it around.
         ->call('sortBy', 'amount')
         ->assertSet('direction', 'asc')
-        ->assertViewHas('rows', fn ($rows) => $first($rows) === 'إعلانات')
+        ->assertViewHas('rows', fn ($rows) => $first($rows) === 'حملة فيسبوك')
         // Text opens alphabetically.
         ->call('sortBy', 'title')
         ->assertSet('direction', 'asc')
@@ -275,9 +308,9 @@ test('clearing the filters brings the whole month back', function () {
 
     Livewire::test(Table::class)
         ->set('search', 'صيانة')
-        ->assertDontSee('إعلانات')
+        ->assertDontSee('حملة فيسبوك')
         ->call('clearFilters')
-        ->assertSee('إعلانات')
+        ->assertSee('حملة فيسبوك')
         ->assertSet('search', '')
         ->assertSet('period', DatePreset::ThisMonth->value);
 });

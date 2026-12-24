@@ -225,7 +225,6 @@ test('every line in both languages has a reader', function () {
     $exempt = [
         // Written and kept on purpose, with the reason beside each one.
         'reports.filters.category',  // D-067 — the screen offers no category filter.
-        'settings.account.theme',    // D-068 — appearance is a system setting.
     ];
 
     $keys = [];

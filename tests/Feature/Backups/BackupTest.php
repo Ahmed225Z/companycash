@@ -4,10 +4,10 @@ use App\Backups\Backup;
 use App\Backups\InvalidBackup;
 use App\Backups\Restore;
 use App\Backups\Shape;
-use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Models\CategoryLimitOverride;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Domain\Treasury\Models\Account;
 use App\Models\User;
 use App\Support\Money;
 use App\Support\Settings;
@@ -97,7 +97,7 @@ function aCompanyWorthBackingUp(): void
 
     Expense::factory()->for_($ahmed)->on('2026-09-12')->of(1_500.25)->paidTo('أحمد أشرف')->create([
         'title' => 'سلفة',
-        'payment_method' => PaymentMethod::Cash,
+        'account_id' => Account::query()->where('slug', 'cash')->value('id'),
         'reference' => 'ADV-19',
         'notes' => 'على حساب الشهر',
         'created_by' => auth()->id(),

@@ -51,6 +51,8 @@ class Latest extends Component
     public function render(CategoryTreeService $tree): View
     {
         $rows = Expense::query()
+            // One query for the eight accounts rather than one per row.
+            ->with('account')
             ->orderByDesc('spent_at')
             ->orderByDesc('id')
             ->limit(self::SIZE)

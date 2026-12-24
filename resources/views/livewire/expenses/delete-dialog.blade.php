@@ -30,6 +30,16 @@
                 <p class="text-caption text-ink-subtle">
                     {{ __('expenses.messages.confirm_delete') }}
                 </p>
+
+                @if ($asksReason)
+                    <x-ui.textarea id="expense-delete-reason"
+                                   :label="__('periods.reason.label')"
+                                   :hint="__('periods.reason.hint')"
+                                   :rows="2"
+                                   :required="true"
+                                   :error="$errors->first('reason')"
+                                   wire:model="reason" />
+                @endif
             </div>
         @endif
 

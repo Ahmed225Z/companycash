@@ -314,10 +314,13 @@
             @if (($result['kind'] ?? '') === 'backup')
                 <x-ui.alert-banner variant="success" :title="__('imports.done.restored')">
                     {{ __('imports.done.restored_counts', [
+                        'accounts' => Format::number($result['accounts'] ?? 0),
                         'categories' => Format::number($result['categories']),
                         'expenses' => Format::number($result['expenses']),
                         'overrides' => Format::number($result['overrides']),
                         'settings' => Format::number($result['settings']),
+                        'clients' => Format::number($result['clients'] ?? 0),
+                        'income' => Format::number($result['income'] ?? 0),
                     ]) }}
                 </x-ui.alert-banner>
             @else

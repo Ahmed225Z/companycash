@@ -59,18 +59,48 @@ function withoutRoute(string $name): void
     app()->forgetInstance('url');
 }
 
+/*
+| Since P12.1 the map is read through the permission matrix: items() is
+| what the person signed in may open, and with nobody signed in that is
+| nothing at all. So these tests are read by somebody — a manager, who
+| sees the whole map — and the claims about the map itself (that it has
+| every destination, that each one has a screen) ask all() instead.
+*/
+beforeEach(function () {
+    $this->actingAs(User::factory()->create());
+});
+
 test('the sidebar names every destination the specification lists', function () {
-    $labels = array_column(Navigation::items(), 'key');
+    $labels = array_column(Navigation::all(), 'key');
 
     expect($labels)->toBe([
         'dashboard',
+        // The money coming in before the money going out (P12.10): row 1
+        // of §4 records both, and the ledger reads in that order.
+        'income',
         'expenses',
+        // Row 5 of §4, built in P12.6: the clients beside the expenses
+        // because both are where the movements are recorded, and the base
+        // data beside the tree because both are what they are recorded
+        // against.
+        'clients',
         'categories',
+        'base_data',
+        // The people the company pays (P12.7), after the lists the
+        // income is recorded against and before the figures: a hiring
+        // date and a salary are base data too, and the payroll that
+        // reads them is P14.
+        'employees',
         'limits',
         'reports',
+        // Closing a month comes after reading it (§4, P12.11).
+        'periods',
         'data',
+        'users',
+        'audit',
         'settings',
         'trash',
+        'account',
     ]);
 });
 
@@ -91,7 +121,7 @@ test('every destination the sidebar names has a screen behind it', function () {
     // pending now — which is why the two tests below hold the mechanism
     // against a router of their own rather than against whatever is
     // unbuilt.
-    foreach (Navigation::items() as $item) {
+    foreach (Navigation::all() as $item) {
         expect($item['available'])->toBeTrue()
             ->and($item['url'])->not->toBeNull();
     }

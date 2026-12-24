@@ -7,6 +7,10 @@ use App\Domain\Expenses\Exceptions\ExpenseException;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\LimitChecker;
+use App\Domain\Organization\Models\Department;
+use App\Domain\Periods\Exceptions\PeriodException;
+use App\Domain\Periods\Services\PeriodGuard;
+use App\Domain\Treasury\Models\Account;
 use App\Support\ActivityLogger;
 use App\Support\Money;
 use Illuminate\Support\Arr;
@@ -21,40 +25,77 @@ use Illuminate\Support\Facades\Auth;
  */
 class CreateExpense
 {
+    /**
+     * What may be handed to this action.
+     *
+     * `system_source` is on the list and on no screen: the receivables
+     * and the payroll run write expenses through this action like
+     * everything else, and the column is how the row says which decision
+     * raised it (§3-6). A form sends only what it validates, so nothing
+     * a person fills in can set it.
+     */
     public const FIELDS = [
-        'expense_category_id', 'title', 'amount', 'currency', 'spent_at',
-        'payment_method', 'reference', 'beneficiary', 'notes', 'attachment_path',
+        'expense_category_id', 'department_id', 'account_id', 'title', 'amount', 'currency',
+        'spent_at', 'is_capital_funded', 'system_source', 'reference', 'beneficiary',
+        'notes', 'attachment_path',
     ];
 
     public function __construct(
         private readonly LimitChecker $limits,
         private readonly ActivityLogger $log,
+        private readonly PeriodGuard $periods,
     ) {}
 
     /**
+     * A reason is asked for only where the day falls in a closed month:
+     * adding to its figures is as much an edit of it as changing one of
+     * them (P12.11).
+     *
      * @param  array<string, mixed>  $attributes
      *
      * @throws ExpenseException
+     * @throws PeriodException
      */
-    public function handle(array $attributes): ExpenseSaveResult
+    public function handle(array $attributes, ?string $reason = null): ExpenseSaveResult
     {
         $attributes = Arr::only($attributes, self::FIELDS);
 
         $this->validate($attributes);
+        $this->periods->check($reason, $attributes['spent_at'] ?? null);
 
         // The column has a default, but the model would read back null
         // until it is refetched — and this is where default_currency in
         // the settings actually takes effect.
         $attributes['currency'] ??= setting('default_currency', 'EGP');
 
+        // The department comes down from the category unless the movement
+        // named one — which is what makes "every expense has a
+        // department" true of the import and the restore as well as of
+        // the form, without any of them having to ask.
+        $attributes['department_id'] ??= Department::forCategory($attributes['expense_category_id']);
+
+        if ($attributes['department_id'] === null) {
+            throw ExpenseException::missingDepartment();
+        }
+
+        // And the account the same way: the default one is the system's
+        // answer to "nobody said where the money came from", so the file,
+        // the quick entry and the restore each get it without asking
+        // (Account::default).
+        $attributes['account_id'] ??= Account::default()?->getKey();
+
+        if ($attributes['account_id'] === null) {
+            throw ExpenseException::missingAccount();
+        }
+
         $expense = new Expense($attributes);
         $expense->created_by = Auth::id();
         $expense->save();
 
-        $this->log->record('created', $expense, [
-            'amount' => ['from' => null, 'to' => $expense->amount],
-            'expense_category_id' => ['from' => null, 'to' => $expense->expense_category_id],
-        ]);
+        // The whole record, not the two fields that interest this
+        // screen: the trail is read by somebody asking what was
+        // recorded, long after the screen has moved on (P12.2).
+        $this->log->record('created', $expense, $this->log->arriving($expense), $reason);
 
         return new ExpenseSaveResult(
             expense: $expense,

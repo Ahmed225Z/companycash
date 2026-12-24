@@ -101,7 +101,7 @@
              movers take the wider half because every row of theirs is a
              sentence — a category, where it was, where it is now. --}}
         <div class="col-span-12 md:col-span-6 xl:col-span-4">
-            <livewire:dashboard.methods />
+            <livewire:dashboard.accounts />
         </div>
 
         <div class="col-span-12 md:col-span-6 xl:col-span-8">

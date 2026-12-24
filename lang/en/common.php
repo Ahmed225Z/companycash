@@ -20,12 +20,20 @@ return [
     // Section names: each one is both the page title and its nav label.
     'dashboard' => 'Dashboard',
     'categories' => 'Categories',
+    'income' => 'Income',
     'expenses' => 'Expenses',
+    'clients' => 'Clients',
+    'base_data' => 'Base data',
+    'employees' => 'Employees',
     'limits' => 'Limits',
     'reports' => 'Reports',
+    'periods' => 'Month closing',
     'import_export' => 'Import and export',
+    'users' => 'Accounts',
+    'audit' => 'Change log',
     'settings' => 'Settings',
     'trash' => 'Trash',
+    'account' => 'My account',
 
     /*
     | What the command palette matches on besides the label itself: the
@@ -34,13 +42,21 @@ return [
     */
     'keywords' => [
         'dashboard' => 'dashboard home overview الرئيسية لوحة',
+        'income' => 'income revenue collections الدخل التحصيل',
         'expenses' => 'expenses spending invoices المصروفات الصرف',
+        'clients' => 'clients customers العملاء عميل',
+        'base_data' => 'base data services cost types sources currencies rates البيانات الأساسية الخدمات العملات',
+        'employees' => 'employees staff team payroll salary commission الموظفين الفريق المرتبات العمولة',
         'categories' => 'categories tree sections البنود الشجرة',
         'limits' => 'limits budget ceiling الحدود الميزانية',
         'reports' => 'reports التقارير',
+        'periods' => 'periods months lock close قفل الشهر الشهور',
         'data' => 'import export excel csv backup استيراد تصدير',
         'settings' => 'settings preferences الإعدادات',
         'trash' => 'trash deleted restore المحذوفات السلة',
+        'users' => 'users accounts roles permissions المستخدمين الصلاحيات الأدوار',
+        'audit' => 'audit log trail history changes السجل التعديلات المراجعة',
+        'account' => 'account profile password language حسابي كلمة المرور',
     ],
 
     'navigation_group' => 'Go to',
@@ -102,6 +118,7 @@ return [
         'save' => 'Save',
         'save_and_new' => 'Save and add another',
         'cancel' => 'Cancel',
+        'edit' => 'Edit',
         'delete' => 'Delete',
         'restore' => 'Restore',
         'reset' => 'Reset',

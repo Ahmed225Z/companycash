@@ -112,7 +112,7 @@ class Panel extends Component
      */
     public function restore(string $key): void
     {
-        if (! array_key_exists($key, Settings::DEFAULTS)) {
+        if (! array_key_exists($key, Settings::plain())) {
             return;
         }
 
@@ -129,7 +129,7 @@ class Panel extends Component
 
         $fields = [];
 
-        foreach (Settings::KINDS as $key => $kind) {
+        foreach (Settings::plain() as $key => $kind) {
             $fields[Settings::GROUPS[$key]][] = [
                 'key' => $key,
                 'kind' => $kind,
@@ -173,7 +173,7 @@ class Panel extends Component
             'max:'.CompanyMark::MAX_KILOBYTES,
         ]];
 
-        foreach (Settings::rules() as $key => $rule) {
+        foreach (Settings::plainRules() as $key => $rule) {
             $rules['values.'.$key] = $rule;
         }
 
@@ -187,7 +187,7 @@ class Panel extends Component
     {
         $names = ['logo' => __('settings.fields.company_logo')];
 
-        foreach (array_keys(Settings::rules()) as $key) {
+        foreach (array_keys(Settings::plainRules()) as $key) {
             $names['values.'.$key] = __('settings.fields.'.$key);
         }
 
@@ -199,7 +199,10 @@ class Panel extends Component
      */
     private function read(): void
     {
-        $values = Settings::effective();
+        // Only the plain ones. A dated setting is not a value this form
+        // can hold: it is changed from a day, against the timeline it
+        // already has, which is what the card below this one is for.
+        $values = array_intersect_key(Settings::effective(), Settings::plain());
 
         // An empty field is how "no ceiling" is typed, and how it comes
         // back from the browser; null is how it is kept.

@@ -4,6 +4,7 @@ namespace App\Imports;
 
 use App\Domain\Expenses\Actions\CreateExpense;
 use App\Domain\Expenses\Exceptions\ExpenseException;
+use App\Domain\Periods\Exceptions\PeriodException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -169,7 +170,7 @@ class Importer
 
         try {
             $this->expenses->handle($draft->attributes);
-        } catch (ExpenseException $exception) {
+        } catch (ExpenseException|PeriodException $exception) {
             $failures[] = new Draft(
                 number: $draft->number,
                 attributes: $draft->attributes,

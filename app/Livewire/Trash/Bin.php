@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Trash;
 
+use App\Domain\Access\Enums\Ability;
 use App\Domain\Expenses\Actions\PurgeCategory;
 use App\Domain\Expenses\Actions\PurgeExpense;
 use App\Domain\Expenses\Actions\RestoreCategory;
@@ -9,10 +10,18 @@ use App\Domain\Expenses\Actions\RestoreExpense;
 use App\Domain\Expenses\Exceptions\TrashException;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Domain\Income\Actions\PurgeIncome;
+use App\Domain\Income\Actions\RestoreIncome;
+use App\Domain\Income\Models\IncomeEntry;
+use App\Domain\Periods\Exceptions\PeriodException;
+use App\Domain\Periods\Models\PeriodLock;
+use App\Domain\Periods\Services\PeriodGuard;
 use App\Support\ActivityLogger;
 use App\Support\Format;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -41,6 +50,12 @@ use Livewire\WithPagination;
  * at by its spending and by its branch, so it can only be erased once
  * nothing points at it. Both are read a page at a time, up front, so the
  * button is already disabled with the reason beside it.
+ *
+ * The income tab (P12.10) is the expenses tab on the other side of the
+ * ledger: the same policy reading, the same thirty days, and no refusal
+ * of its own — the client, the service and the kinds of cost a deleted
+ * collection points at cannot leave while it is in here, so it can always
+ * come back, and it can always be erased.
  */
 class Bin extends Component
 {
@@ -48,8 +63,11 @@ class Bin extends Component
 
     public const DIALOG = 'trash-purge';
 
+    /** The dialog that asks why, before a row returns to a closed month. */
+    public const RESTORE_DIALOG = 'trash-restore';
+
     /** @var list<string> */
-    public const TABS = ['expenses', 'categories'];
+    public const TABS = ['expenses', 'income', 'categories'];
 
     public const PER_PAGE = 25;
 
@@ -78,6 +96,16 @@ class Bin extends Component
     public array $purging = [];
 
     /**
+     * What the open restore dialog is about to bring back.
+     *
+     * @var array<int, int>
+     */
+    public array $restoring = [];
+
+    /** Why, where one of them returns to a closed month (P12.11). */
+    public string $reason = '';
+
+    /**
      * The first of the two answers an erase needs.
      *
      * A dialog on its own is one click, and one click is how a row that
@@ -103,7 +131,7 @@ class Bin extends Component
      */
     public function restore(int $id): void
     {
-        $this->restoreMany([$id]);
+        $this->requestRestore([$id]);
     }
 
     /**
@@ -111,7 +139,24 @@ class Bin extends Component
      */
     public function restoreSelected(): void
     {
-        $this->restoreMany($this->selected);
+        $this->requestRestore($this->selected);
+    }
+
+    /**
+     * The restore the dialog was opened for, now that it has a reason.
+     */
+    public function confirmRestore(): void
+    {
+        $this->validate(['reason' => ['required', 'string', 'max:'.ActivityLogger::REASON_LIMIT]], [
+            'reason.required' => __('periods.errors.reason_missing'),
+        ]);
+
+        $this->dispatch('dialog-close', name: self::RESTORE_DIALOG);
+
+        $this->restoreMany($this->restoring, $this->reason);
+
+        $this->restoring = [];
+        $this->reason = '';
     }
 
     /**
@@ -149,7 +194,7 @@ class Bin extends Component
      * The acknowledgement is read again here rather than trusted to the
      * disabled button: the button is a courtesy, this is the rule.
      */
-    public function purge(PurgeExpense $expenses, PurgeCategory $categories): void
+    public function purge(PurgeExpense $expenses, PurgeCategory $categories, PurgeIncome $income): void
     {
         if (! $this->acknowledged || $this->purging === []) {
             return;
@@ -160,7 +205,7 @@ class Bin extends Component
 
         foreach ($this->purging as $id) {
             try {
-                $erased += $this->purgeOne((int) $id, $expenses, $categories) ? 1 : 0;
+                $erased += $this->purgeOne((int) $id, $expenses, $categories, $income) ? 1 : 0;
             } catch (TrashException $exception) {
                 $refused ??= $exception->getMessage();
             }
@@ -187,11 +232,14 @@ class Bin extends Component
 
         return view('livewire.trash.bin', [
             'rows' => $rows,
-            'meta' => $this->tabName() === 'expenses'
-                ? $this->expenseMeta($rows, $trail)
-                : $this->categoryMeta($rows, $trail),
+            'meta' => match ($this->tabName()) {
+                'expenses' => $this->expenseMeta($rows, $trail),
+                'income' => $this->incomeMeta($rows, $trail),
+                default => $this->categoryMeta($rows, $trail),
+            },
             'tabs' => [
                 'expenses' => __('common.expenses'),
+                'income' => __('common.income'),
                 'categories' => __('common.categories'),
             ],
             'active' => $this->tabName(),
@@ -206,13 +254,15 @@ class Bin extends Component
     /**
      * The page of deleted rows on screen, newest delete first.
      *
-     * @return LengthAwarePaginator<int, Expense|ExpenseCategory>
+     * @return LengthAwarePaginator<int, Model>
      */
     private function rows(): LengthAwarePaginator
     {
-        $query = $this->tabName() === 'expenses'
-            ? $this->trashedExpenses()
-            : $this->trashedCategories();
+        $query = match ($this->tabName()) {
+            'expenses' => $this->trashedExpenses(),
+            'income' => $this->trashedIncome(),
+            default => $this->trashedCategories(),
+        };
 
         return $query
             ->orderByDesc('deleted_at')
@@ -232,6 +282,23 @@ class Bin extends Component
                 ->where('title', 'like', $like)
                 ->orWhere('reference', 'like', $like)
                 ->orWhere('beneficiary', 'like', $like)
+            );
+        }
+
+        return $query;
+    }
+
+    /**
+     * @return Builder<IncomeEntry>
+     */
+    private function trashedIncome(): Builder
+    {
+        $query = IncomeEntry::onlyTrashed()->with('client');
+
+        if (($like = $this->like()) !== null) {
+            $query->where(fn (Builder $query) => $query
+                ->where('description', 'like', $like)
+                ->orWhereHas('client', fn (Builder $client) => $client->where('name', 'like', $like))
             );
         }
 
@@ -264,7 +331,7 @@ class Bin extends Component
      * is never held back from being erased — only from coming back while
      * its category is still in here.
      *
-     * @param  LengthAwarePaginator<int, Expense|ExpenseCategory>  $rows
+     * @param  LengthAwarePaginator<int, Model>  $rows
      * @return array<int, array<string, mixed>>
      */
     private function expenseMeta(LengthAwarePaginator $rows, ActivityLogger $trail): array
@@ -297,6 +364,34 @@ class Bin extends Component
     }
 
     /**
+     * What to print beside each deleted collection: the client, what it
+     * was for, and who sent it here. Both ways out are always open.
+     *
+     * @param  LengthAwarePaginator<int, Model>  $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function incomeMeta(LengthAwarePaginator $rows, ActivityLogger $trail): array
+    {
+        $names = $trail->deletedBy((new IncomeEntry)->getMorphClass(), $this->ids($rows));
+
+        $meta = [];
+
+        foreach ($rows as $entry) {
+            $meta[$entry->getKey()] = [
+                'title' => (string) $entry->client?->name,
+                'detail' => (string) $entry->description,
+                'deleted_at' => $entry->deleted_at,
+                'by' => $names[$entry->getKey()] ?? null,
+                'restorable' => true,
+                'erasable' => true,
+                'reasons' => [],
+            ];
+        }
+
+        return $meta;
+    }
+
+    /**
      * The same for a page of deleted categories.
      *
      * The two questions that decide whether one can be erased are asked
@@ -305,7 +400,7 @@ class Bin extends Component
      * the action itself uses, so the button and the action cannot come to
      * different conclusions.
      *
-     * @param  LengthAwarePaginator<int, Expense|ExpenseCategory>  $rows
+     * @param  LengthAwarePaginator<int, Model>  $rows
      * @return array<int, array<string, mixed>>
      */
     private function categoryMeta(LengthAwarePaginator $rows, ActivityLogger $trail): array
@@ -354,6 +449,44 @@ class Bin extends Component
     }
 
     /**
+     * Restore at once, or ask why first.
+     *
+     * One reason for everything ticked, and only where one of them needs
+     * it. Somebody who may not touch a closed month is not asked: their
+     * restore goes ahead and those rows are refused with a sentence.
+     *
+     * @param  array<int, int|string>  $ids
+     */
+    private function requestRestore(array $ids): void
+    {
+        if (! $this->returnsToClosedMonth($ids)) {
+            $this->restoreMany($ids);
+
+            return;
+        }
+
+        $this->restoring = array_map('intval', $ids);
+        $this->reason = '';
+        $this->resetValidation();
+
+        $this->dispatch('dialog-open', name: self::RESTORE_DIALOG);
+    }
+
+    /**
+     * @param  array<int, int|string>  $ids
+     */
+    private function returnsToClosedMonth(array $ids): bool
+    {
+        $dates = match ($this->tabName()) {
+            'expenses' => Expense::onlyTrashed()->whereIn('id', $ids)->pluck('spent_at'),
+            'income' => IncomeEntry::onlyTrashed()->whereIn('id', $ids)->pluck('collected_at'),
+            default => collect(),
+        };
+
+        return PeriodGuard::asksReason(...$dates->all());
+    }
+
+    /**
      * Put rows back, one at a time, and say what happened.
      *
      * A refusal stops that row and nothing else: restoring twelve things
@@ -362,15 +495,15 @@ class Bin extends Component
      *
      * @param  array<int, int|string>  $ids
      */
-    private function restoreMany(array $ids): void
+    private function restoreMany(array $ids, ?string $reason = null): void
     {
         $restored = 0;
         $refused = null;
 
         foreach ($ids as $id) {
             try {
-                $restored += $this->restoreOne((int) $id) ? 1 : 0;
-            } catch (TrashException $exception) {
+                $restored += $this->restoreOne((int) $id, $reason) ? 1 : 0;
+            } catch (TrashException|PeriodException $exception) {
                 $refused ??= $exception->getMessage();
             }
         }
@@ -385,8 +518,72 @@ class Bin extends Component
         ]));
     }
 
-    private function restoreOne(int $id): bool
+    /**
+     * Whether this person may touch this movement at all.
+     *
+     * The policy answers both halves of row 2 of the matrix: whoever may
+     * not edit movements is not here in the first place, and the
+     * accountant's thirty-day window is what refuses an old one. Raised
+     * as a refusal rather than thrown as a 403 — the screen lists
+     * everything deleted, so reaching a row outside the window is an
+     * ordinary thing to do and deserves a sentence (P12.1).
+     *
+     * @throws TrashException
+     * @throws PeriodException
+     */
+    private function guardExpense(Expense|IncomeEntry $expense, string $policy): void
     {
+        if (Gate::allows($policy, $expense)) {
+            return;
+        }
+
+        $day = $expense instanceof IncomeEntry ? $expense->collected_at : $expense->spent_at;
+
+        if ($policy === 'restore' && PeriodLock::covers($day)) {
+            throw PeriodException::closed($day);
+        }
+
+        $days = auth()->user()?->role?->modifyWindowDays();
+
+        throw $policy === 'restore' && $days !== null
+            ? TrashException::outsideWindow($days)
+            : TrashException::notPermitted();
+    }
+
+    /**
+     * The categories side of this screen is row 8 of the matrix — the
+     * tree belongs with the settings — so it is the manager's whichever
+     * direction a row is going.
+     *
+     * @throws TrashException
+     */
+    private function guardCategory(): void
+    {
+        if (Gate::denies(Ability::ManageSettings->value)) {
+            throw TrashException::notPermitted();
+        }
+    }
+
+    /**
+     * @throws TrashException
+     * @throws PeriodException
+     */
+    private function restoreOne(int $id, ?string $reason): bool
+    {
+        if ($this->tabName() === 'income') {
+            $entry = IncomeEntry::onlyTrashed()->find($id);
+
+            if ($entry === null) {
+                return false;
+            }
+
+            $this->guardExpense($entry, 'restore');
+
+            app(RestoreIncome::class)->handle($entry, $reason);
+
+            return true;
+        }
+
         if ($this->tabName() === 'expenses') {
             $expense = Expense::onlyTrashed()->find($id);
 
@@ -394,7 +591,9 @@ class Bin extends Component
                 return false;
             }
 
-            app(RestoreExpense::class)->handle($expense);
+            $this->guardExpense($expense, 'restore');
+
+            app(RestoreExpense::class)->handle($expense, $reason);
 
             return true;
         }
@@ -405,6 +604,8 @@ class Bin extends Component
             return false;
         }
 
+        $this->guardCategory();
+
         // With its branch: a category deleted together with what hung
         // under it comes back the same way, or it comes back hollow.
         app(RestoreCategory::class)->handle($category);
@@ -412,14 +613,33 @@ class Bin extends Component
         return true;
     }
 
-    private function purgeOne(int $id, PurgeExpense $expenses, PurgeCategory $categories): bool
+    private function purgeOne(int $id, PurgeExpense $expenses, PurgeCategory $categories, PurgeIncome $income): bool
     {
+        if ($this->tabName() === 'income') {
+            $entry = IncomeEntry::onlyTrashed()->find($id);
+
+            if ($entry === null) {
+                return false;
+            }
+
+            // The manager's alone, as with an expense (IncomeEntryPolicy).
+            $this->guardExpense($entry, 'forceDelete');
+
+            $income->handle($entry);
+
+            return true;
+        }
+
         if ($this->tabName() === 'expenses') {
             $expense = Expense::onlyTrashed()->find($id);
 
             if ($expense === null) {
                 return false;
             }
+
+            // Ending the only record that a row existed is not an edit,
+            // and it is not the accountant's — see ExpensePolicy.
+            $this->guardExpense($expense, 'forceDelete');
 
             $expenses->handle($expense);
 
@@ -431,6 +651,8 @@ class Bin extends Component
         if ($category === null) {
             return false;
         }
+
+        $this->guardCategory();
 
         $categories->handle($category);
 
@@ -453,6 +675,7 @@ class Bin extends Component
         // The totals, the warnings and the tree are all read again: money
         // that was out of the picture is back in it, or gone for good.
         $this->dispatch('expenses-changed');
+        $this->dispatch('income-changed');
         $this->dispatch('categories-changed');
     }
 
@@ -461,7 +684,7 @@ class Bin extends Component
      */
     private function blocked(int $id): bool
     {
-        if ($this->tabName() === 'expenses') {
+        if ($this->tabName() !== 'categories') {
             return false;
         }
 
@@ -473,7 +696,7 @@ class Bin extends Component
     /**
      * The ticked rows that are actually on screen.
      *
-     * @param  LengthAwarePaginator<int, Expense|ExpenseCategory>  $rows
+     * @param  LengthAwarePaginator<int, Model>  $rows
      * @return array<int, int>
      */
     private function ticked(LengthAwarePaginator $rows): array
@@ -487,14 +710,14 @@ class Bin extends Component
     /**
      * Of those, the ones an erase would actually take.
      *
-     * @param  LengthAwarePaginator<int, Expense|ExpenseCategory>  $rows
+     * @param  LengthAwarePaginator<int, Model>  $rows
      * @return array<int, int>
      */
     private function erasable(LengthAwarePaginator $rows): array
     {
         $ticked = $this->ticked($rows);
 
-        if ($this->tabName() === 'expenses' || $ticked === []) {
+        if ($this->tabName() !== 'categories' || $ticked === []) {
             return $ticked;
         }
 
@@ -514,7 +737,7 @@ class Bin extends Component
     }
 
     /**
-     * @param  LengthAwarePaginator<int, Expense|ExpenseCategory>  $rows
+     * @param  LengthAwarePaginator<int, Model>  $rows
      * @return array<int, int>
      */
     private function ids(LengthAwarePaginator $rows): array
@@ -535,7 +758,7 @@ class Bin extends Component
     }
 
     /**
-     * The tab being read — never anything but one of the two, since it
+     * The tab being read — never anything but one of the three, since it
      * arrives from the query string.
      */
     private function tabName(): string

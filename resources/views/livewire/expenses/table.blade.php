@@ -28,7 +28,7 @@
         'date' => 'md:w-32',
         'description' => '',
         'beneficiary' => 'md:hidden lg:table-cell lg:w-40',
-        'method' => 'md:w-36',
+        'account' => 'md:w-36',
         'amount' => 'md:w-36',
         'actions' => 'md:w-12',
     ];
@@ -79,13 +79,21 @@
                          :placeholder="__('common.labels.all')"
                          wire:model.live="category" />
 
-            <x-ui.select id="expense-method"
-                         class="w-40"
-                         :label="__('expenses.filters.payment_method')"
-                         :options="$methods"
-                         :selected="$method"
+            <x-ui.select id="expense-department"
+                         class="w-44"
+                         :label="__('expenses.filters.department')"
+                         :options="$departments"
+                         :selected="$department"
                          :placeholder="__('common.labels.all')"
-                         wire:model.live="method" />
+                         wire:model.live="department" />
+
+            <x-ui.select id="expense-account"
+                         class="w-40"
+                         :label="__('expenses.filters.account')"
+                         :options="$accounts"
+                         :selected="$account"
+                         :placeholder="__('common.labels.all')"
+                         wire:model.live="account" />
 
             @if (filled($beneficiaries))
                 <x-ui.select id="expense-beneficiary"
@@ -182,8 +190,8 @@
                 {{ __('expenses.columns.beneficiary') }}
             </x-ui.table.column>
 
-            <x-ui.table.column field="payment_method" :class="$columns['method']">
-                {{ __('expenses.columns.payment_method') }}
+            <x-ui.table.column field="account" :class="$columns['account']">
+                {{ __('expenses.columns.account') }}
             </x-ui.table.column>
 
             <x-ui.table.column field="amount" :class="$columns['amount']" align="end" :numeric="true">
@@ -226,8 +234,21 @@
                         @endif
                     </span>
 
-                    @if ($label['path'] !== '')
-                        <span class="block truncate text-caption text-ink-subtle">{{ $label['path'] }}</span>
+                    {{-- The branch above the category and the team the
+                         money was spent for, on one line: both say where
+                         a row belongs, and neither is worth a column of
+                         its own on a table that already has seven. --}}
+                    @php
+                        $filing = array_filter([
+                            $label['path'],
+                            $departments[$expense->department_id] ?? '',
+                        ]);
+                    @endphp
+
+                    @if ($filing !== [])
+                        <span class="block truncate text-caption text-ink-subtle">
+                            {{ implode(' · ', $filing) }}
+                        </span>
                     @endif
                 </x-ui.table.cell>
 
@@ -245,10 +266,13 @@
                     {{ $expense->beneficiary }}
                 </x-ui.table.cell>
 
-                <x-ui.table.cell :class="$columns['method']">
-                    @if ($expense->payment_method !== null)
+                {{-- Read off the list above rather than through the
+                     relation: a name per row would be a query per row,
+                     the same reason the departments are handed down. --}}
+                <x-ui.table.cell :class="$columns['account']">
+                    @if (filled($accounts[$expense->account_id] ?? null))
                         <x-ui.badge size="sm" variant="neutral">
-                            {{ $expense->payment_method->label() }}
+                            {{ $accounts[$expense->account_id] }}
                         </x-ui.badge>
                     @endif
                 </x-ui.table.cell>
@@ -268,16 +292,25 @@
                             <span class="sr-only">{{ __('common.labels.actions') }}</span>
                         </x-slot:trigger>
 
-                        <x-ui.dropdown-item icon="pencil"
-                                            wire:click="$dispatch('expense-edit', { expense: {{ $expense->id }} })">
-                            {{ __('expenses.actions.edit') }}
-                        </x-ui.dropdown-item>
+                        {{-- Row 2 of the permission matrix, read against
+                             this row: the accountant's window has an
+                             edge, and a movement on the far side of it
+                             has no edit button rather than one that
+                             answers with a refusal (D-073). --}}
+                        @can('update', $expense)
+                            <x-ui.dropdown-item icon="pencil"
+                                                wire:click="$dispatch('expense-edit', { expense: {{ $expense->id }} })">
+                                {{ __('expenses.actions.edit') }}
+                            </x-ui.dropdown-item>
+                        @endcan
 
-                        <x-ui.dropdown-item icon="trash-2"
-                                            variant="danger"
-                                            wire:click="$dispatch('expense-delete', { expense: {{ $expense->id }} })">
-                            {{ __('common.actions.delete') }}
-                        </x-ui.dropdown-item>
+                        @can('delete', $expense)
+                            <x-ui.dropdown-item icon="trash-2"
+                                                variant="danger"
+                                                wire:click="$dispatch('expense-delete', { expense: {{ $expense->id }} })">
+                                {{ __('common.actions.delete') }}
+                            </x-ui.dropdown-item>
+                        @endcan
                     </x-ui.dropdown>
                 </x-ui.table.cell>
             </x-ui.table.row>

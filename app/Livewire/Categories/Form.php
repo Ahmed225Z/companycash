@@ -7,9 +7,11 @@ use App\Domain\Expenses\Actions\MoveCategory;
 use App\Domain\Expenses\Actions\UpdateCategory;
 use App\Domain\Expenses\Enums\ExpenseType;
 use App\Domain\Expenses\Enums\LimitPeriod;
+use App\Domain\Expenses\Exceptions\CategoryException;
 use App\Domain\Expenses\Exceptions\TreeException;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\CategoryTreeService;
+use App\Domain\Organization\Models\Department;
 use App\Support\Icon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -50,6 +52,14 @@ class Form extends Component
 
     public string $type = 'variable';
 
+    /**
+     * Where spending on this category usually belongs.
+     *
+     * A suggestion the expense form fills itself in with, not a rule:
+     * every movement carries its own department and may disagree.
+     */
+    public ?string $default_department_id = null;
+
     public ?string $code = null;
 
     public ?string $description = null;
@@ -82,6 +92,12 @@ class Form extends Component
             // Utilities is whatever Utilities is. The parent's kind is the
             // likeliest answer, offered rather than imposed.
             $this->type = $model->type->value;
+
+            // And the same reading of the department: a branch belongs to
+            // the team its parent belongs to until somebody says otherwise.
+            $this->default_department_id = $model->default_department_id === null
+                ? null
+                : (string) $model->default_department_id;
         }
 
         $this->show();
@@ -92,6 +108,15 @@ class Form extends Component
     {
         $model = ExpenseCategory::findOrFail($category);
 
+        // The tree screen offers no edit on a system category, so this is
+        // a page that was open before one became system — answered with
+        // the refusal itself rather than an empty drawer.
+        if ($model->is_system) {
+            $this->toast(CategoryException::systemCategory($model)->getMessage(), 'warning');
+
+            return;
+        }
+
         $this->blank();
 
         $this->categoryId = $model->getKey();
@@ -99,6 +124,9 @@ class Form extends Component
         $this->name_ar = $model->name_ar;
         $this->name_en = $model->name_en;
         $this->type = $model->type->value;
+        $this->default_department_id = $model->default_department_id === null
+            ? null
+            : (string) $model->default_department_id;
         $this->code = $model->code;
         $this->description = $model->description;
         $this->icon = $model->icon;
@@ -143,8 +171,11 @@ class Form extends Component
 
                 return $update->handle($category, $data);
             });
-        } catch (TreeException $exception) {
+        } catch (TreeException|CategoryException $exception) {
             // The tree's own words, against the field that caused it.
+            // CategoryException lands here too: the only way to reach it
+            // from this form is a parent that is a system category, which
+            // is the same field.
             $this->addError('parent_id', $exception->getMessage());
 
             return;
@@ -165,6 +196,11 @@ class Form extends Component
         return view('livewire.categories.form', [
             'parents' => $this->parentOptions($tree),
             'types' => ExpenseType::options(),
+            'departments' => Department::query()
+                ->ordered()
+                ->get()
+                ->mapWithKeys(fn (Department $department) => [$department->getKey() => $department->name])
+                ->all(),
             'periods' => LimitPeriod::options(),
             'icons' => Icon::available(),
             'editing' => $this->categoryId !== null,
@@ -183,6 +219,9 @@ class Form extends Component
             'name_en' => ['nullable', 'string', 'max:150'],
             'parent_id' => ['nullable', 'integer', Rule::exists('expense_categories', 'id')],
             'type' => ['required', Rule::enum(ExpenseType::class)],
+            // Optional: a category that names no department hands the
+            // question to the expense, which falls back to the shared one.
+            'default_department_id' => ['nullable', 'integer', Rule::exists('departments', 'id')],
             // The unique index covers deleted rows too, so this check must.
             'code' => ['nullable', 'string', 'max:30', Rule::unique('expense_categories', 'code')->ignore($this->categoryId)],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -230,7 +269,10 @@ class Form extends Component
      *
      * A category cannot go inside itself or inside its own branch, and
      * nothing can hang off the third level — so those are not offered at
-     * all rather than offered and then refused.
+     * all rather than offered and then refused. A system category is the
+     * fourth of those: it is written by another module and its band holds
+     * exactly what that module posts to, so it is not a parent anybody
+     * may choose.
      *
      * @return array<int, string>
      */
@@ -247,6 +289,10 @@ class Form extends Component
 
         return $tree->flat()
             ->reject(function (ExpenseCategory $option) use ($category, $height): bool {
+                if ($option->is_system) {
+                    return true;
+                }
+
                 if ($option->depth + 1 + $height > ExpenseCategory::MAX_DEPTH) {
                     return true;
                 }
@@ -269,7 +315,7 @@ class Form extends Component
      */
     private function normalise(): void
     {
-        foreach (['parent_id', 'code', 'description', 'icon', 'color', 'min_limit', 'max_limit'] as $field) {
+        foreach (['parent_id', 'default_department_id', 'code', 'description', 'icon', 'color', 'min_limit', 'max_limit'] as $field) {
             if (is_string($this->{$field}) && trim($this->{$field}) === '') {
                 $this->{$field} = null;
             }

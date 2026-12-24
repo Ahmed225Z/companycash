@@ -8,8 +8,16 @@ namespace App\Reports;
  * A report is one period read along one dimension, and this is the list
  * of dimensions the system can read it along. Each one is a reading that
  * already exists somewhere on the dashboard — the ring of categories, the
- * trend by month, the payment methods, the beneficiaries — so a report is
- * never a new figure, only an existing one laid out as rows (D-067).
+ * trend by month, the accounts, the beneficiaries — so a report is never a
+ * new figure, only an existing one laid out as rows (D-067). The
+ * department joined them in P12.3: the reading is the analytics' own
+ * (PatternAnalytics::departments), and the profit per department in P14.4
+ * is built on it.
+ *
+ * The payment method became the account in P12.5, and the dimension went
+ * with it: "spending by account" is what a balance per account is read
+ * off, and it is the only one of these rows a report can show until the
+ * income arrives (D-077).
  *
  * Whether a dimension can say how many expenses are behind each row is
  * part of the dimension, not of the sheet: the two time dimensions are
@@ -20,9 +28,10 @@ namespace App\Reports;
 enum Grouping: string
 {
     case Category = 'category';
+    case Department = 'department';
     case Month = 'month';
     case Year = 'year';
-    case PaymentMethod = 'payment_method';
+    case Account = 'account';
     case Beneficiary = 'beneficiary';
 
     public function label(): string

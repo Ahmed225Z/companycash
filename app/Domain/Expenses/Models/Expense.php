@@ -2,8 +2,10 @@
 
 namespace App\Domain\Expenses\Models;
 
-use App\Domain\Expenses\Enums\PaymentMethod;
+use App\Domain\Expenses\Enums\SystemSource;
 use App\Domain\Expenses\Observers\ExpenseObserver;
+use App\Domain\Organization\Models\Department;
+use App\Domain\Treasury\Models\Account;
 use App\Models\User;
 use Database\Factories\ExpenseFactory;
 use DateTimeInterface;
@@ -43,11 +45,14 @@ class Expense extends Model
 
     protected $fillable = [
         'expense_category_id',
+        'department_id',
+        'account_id',
         'title',
         'amount',
         'currency',
         'spent_at',
-        'payment_method',
+        'is_capital_funded',
+        'system_source',
         'reference',
         'beneficiary',
         'notes',
@@ -63,7 +68,8 @@ class Expense extends Model
     {
         return [
             'amount' => 'decimal:2',
-            'payment_method' => PaymentMethod::class,
+            'is_capital_funded' => 'boolean',
+            'system_source' => SystemSource::class,
         ];
     }
 
@@ -93,6 +99,32 @@ class Expense extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(ExpenseCategory::class, 'expense_category_id');
+    }
+
+    /**
+     * The team this money was spent for.
+     *
+     * Never null. The category it is filed under suggests a department
+     * and CreateExpense fills it in, so the profit per department in
+     * P14.4 reads every expense there is rather than most of them.
+     */
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    /**
+     * Where the money came out of.
+     *
+     * Never null, which is what makes a balance per account a sum rather
+     * than a sum plus a caveat: an expense that names no account is money
+     * that left the company from nowhere. The payment method this
+     * replaced was a word on the row; this is a row the figures point at
+     * (D-077).
+     */
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(Account::class);
     }
 
     public function creator(): BelongsTo
@@ -133,6 +165,28 @@ class Expense extends Model
         return $query->whereIn(
             'expense_category_id',
             ExpenseCategory::query()->select('id')->inBranchOf($category)
+        );
+    }
+
+    /**
+     * Spending read for one team, whatever it was filed under.
+     */
+    public function scopeForDepartment(Builder $query, Department|int $department): Builder
+    {
+        return $query->where(
+            'department_id',
+            $department instanceof Department ? $department->getKey() : $department
+        );
+    }
+
+    /**
+     * Spending paid out of one account, whatever it was filed under.
+     */
+    public function scopeForAccount(Builder $query, Account|int $account): Builder
+    {
+        return $query->where(
+            'account_id',
+            $account instanceof Account ? $account->getKey() : $account
         );
     }
 

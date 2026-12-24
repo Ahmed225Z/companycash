@@ -94,7 +94,7 @@ test('an export taken with a month in force holds that month and adds up to what
     // One heading row and the two expenses of the month.
     expect($rows)->toHaveCount(3);
 
-    $amounts = array_column(array_slice($rows, 1), 6);
+    $amounts = array_column(array_slice($rows, 1), 7);
 
     expect(Money::sum($amounts))->toBe(Money::of(3_750.75))
         // The figure under the table, asked of the screen itself.
@@ -144,8 +144,8 @@ test('a date and an amount leave as themselves, not as something formatted', fun
      * database holds, which is what makes the round trip in P8.5 possible.
      */
     expect($row[0])->toBe(today()->toDateString())
-        ->and($row[6])->toBe('1200.00')
-        ->and($row[6])->not->toContain(',');
+        ->and($row[7])->toBe('1200.00')
+        ->and($row[7])->not->toContain(',');
 });
 
 test('a child category leaves with the branch above it written out', function () {
@@ -177,10 +177,10 @@ test('the workbook carries a totals row and the csv does not', function () {
 
     expect($rows)->toHaveCount(4)
         ->and(end($rows)[0])->toBe(__('exports.totals.rows', ['count' => 3]))
-        ->and(end($rows)[6])->toBe(3_000.0)
+        ->and(end($rows)[7])->toBe(3_000.0)
         // Row one is the heading, row five is the totals row under three.
         ->and(array_keys($workbook->styles(new Worksheet)))->toBe([1, 5])
-        ->and($workbook->columnFormats())->toHaveKey('G');
+        ->and($workbook->columnFormats())->toHaveKey('H');
 
     // While the CSV holds the headings and the three rows, and stops.
     expect(csvRows(exportedFile(Livewire::test(Table::class)->call('export', 'csv'))))->toHaveCount(4);

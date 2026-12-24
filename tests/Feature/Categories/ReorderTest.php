@@ -296,12 +296,17 @@ test('the trail gets a line for each row that ended up somewhere else', function
     $logged = DB::table('activity_logs')
         ->where('subject_type', 'expense_category')
         ->get()
-        ->mapWithKeys(fn (object $row) => [$row->subject_id => json_decode($row->changes, true)]);
+        ->mapWithKeys(fn (object $row) => [$row->subject_id => [
+            json_decode($row->old_values, true)['sort_order'],
+            json_decode($row->new_values, true)['sort_order'],
+        ]]);
 
+    // Where it came from, where it went — one field, read out of the two
+    // columns the line keeps it in (D-074).
     expect($logged)->toHaveCount(3)
-        ->and($logged[$tree['salaries']->id])->toBe(['sort_order' => ['from' => 2, 'to' => 0]])
-        ->and($logged[$tree['rent']->id])->toBe(['sort_order' => ['from' => 0, 'to' => 1]])
-        ->and($logged[$tree['marketing']->id])->toBe(['sort_order' => ['from' => 1, 'to' => 2]]);
+        ->and($logged[$tree['salaries']->id])->toBe([2, 0])
+        ->and($logged[$tree['rent']->id])->toBe([0, 1])
+        ->and($logged[$tree['marketing']->id])->toBe([1, 2]);
 });
 
 test('a drag that ends where it started writes nothing at all', function () {

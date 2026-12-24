@@ -1,12 +1,12 @@
 <?php
 
 use App\Domain\Expenses\Enums\DatePreset;
-use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\AnalyticsService;
+use App\Domain\Treasury\Models\Account;
+use App\Livewire\Dashboard\Accounts as AccountsPanel;
 use App\Livewire\Dashboard\Heatmap;
-use App\Livewire\Dashboard\Methods;
 use App\Livewire\Dashboard\Movers;
 use App\Livewire\Dashboard\Period;
 use App\Models\User;
@@ -263,41 +263,42 @@ test('the weekday totals are the grid’s other axis, over the same window', fun
 | How the money left.
 */
 
-test('the rings are the payment methods used, biggest first, and nothing else', function () {
+test('the rings are the accounts money left from, biggest first, and nothing else', function () {
     $category = ExpenseCategory::factory()->create();
 
-    $spend = fn (float $amount, ?PaymentMethod $method) => Expense::factory()
+    $bank = Account::query()->where('slug', 'bank')->firstOrFail();
+    $cash = Account::query()->where('slug', 'cash')->firstOrFail();
+    $wallet = Account::query()->where('slug', 'wallet')->firstOrFail();
+
+    $spend = fn (float $amount, ?Account $account) => Expense::factory()
         ->for_($category)
         ->of($amount)
         ->on(today())
-        ->create(['payment_method' => $method]);
+        ->create($account === null ? [] : ['account_id' => $account->getKey()]);
 
-    $spend(600, PaymentMethod::Bank);
-    $spend(300, PaymentMethod::Cash);
+    $spend(600, $bank);
+    $spend(300, $cash);
+    // Named no account at all, so it is the default one's — which is the
+    // cash box, so this adds to the ring above rather than making a third.
     $spend(100, null);
 
-    $view = Livewire::actingAs(User::factory()->create())->test(Methods::class);
+    $view = Livewire::actingAs(User::factory()->create())->test(AccountsPanel::class);
 
-    expect($view->viewData('labels'))->toBe([
-        PaymentMethod::Bank->label(),
-        PaymentMethod::Cash->label(),
-        __('enums.payment_method.other'),
-    ])
+    expect($view->viewData('labels'))->toBe([$bank->name, $cash->name])
         // A radial bar is drawn as a percentage, and the shares add up.
-        ->and($view->viewData('series'))->toBe([60.0, 30.0, 10.0])
+        ->and($view->viewData('series'))->toBe([60.0, 40.0])
         // The amounts behind them are written, not counted again.
         ->and($view->viewData('formatted'))->toBe([
             Format::money(600),
-            Format::money(300),
-            Format::money(100),
+            Format::money(400),
         ])
         ->and($view->viewData('total'))->toBe(Format::money(1000));
 
-    $view->assertSee(PaymentMethod::Bank->label())
+    $view->assertSee($bank->name)
         ->assertSee(Format::money(600))
         ->assertSee(Format::percent(60.0))
-        // A method nothing was paid with is not an empty ring.
-        ->assertDontSee(PaymentMethod::Wallet->label());
+        // An account nothing was paid out of is not an empty ring.
+        ->assertDontSee($wallet->name);
 });
 
 test('a period with nothing in it says so instead of drawing empty rings', function () {
@@ -305,7 +306,7 @@ test('a period with nothing in it says so instead of drawing empty rings', funct
 
     Livewire::actingAs(User::factory()->create())
         ->withQueryParams(['period' => DatePreset::Yesterday->value])
-        ->test(Methods::class)
+        ->test(AccountsPanel::class)
         ->assertSee(__('dashboard.empty.no_data'))
         ->assertDontSee('data-chart', false);
 });
@@ -440,7 +441,7 @@ test('the three widgets follow the announcement instead of a reload', function (
     $month = today()->copy()->subMonthNoOverflow();
 
     Livewire::actingAs($user)
-        ->test(Methods::class)
+        ->test(AccountsPanel::class)
         ->dispatch(Period::EVENT, preset: DatePreset::LastMonth->value, start: '', end: '')
         ->assertViewHas('total', Format::money(
             patternsTotal($month->copy()->startOfMonth(), $month->copy()->endOfMonth())
@@ -473,7 +474,7 @@ test('a link opens the three of them on the period it was sent with', function (
 
     Livewire::actingAs(User::factory()->create())
         ->withQueryParams($query)
-        ->test(Methods::class)
+        ->test(AccountsPanel::class)
         ->assertViewHas('total', Format::money(
             patternsTotal($month->copy()->startOfMonth(), $month->copy()->endOfMonth())
         ));
@@ -491,7 +492,7 @@ test('the three widgets cost the same number of queries however much has been sp
         DB::connection()->enableQueryLog();
 
         Livewire::test(Heatmap::class);
-        Livewire::test(Methods::class);
+        Livewire::test(AccountsPanel::class);
         Livewire::test(Movers::class);
 
         $queries = count(DB::connection()->getQueryLog());

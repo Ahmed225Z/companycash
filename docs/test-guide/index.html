@@ -1,0 +1,1055 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ملخص Xtreme CompanyCash — من البداية لحد P12.10</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: ورقة رسم هندسي — شريط علوي ثابت، فهرس جانبي يمين، ومحتوى على هيئة لوحات مرقّمة */
+:root{
+  --paper:#F2F3F7; --sheet:#FFFFFF; --ink:#141829; --ink-2:#4A5068; --ink-3:#7C8299;
+  --brand:#4634BF; --brand-2:#5844E6; --accent:#A8761F;
+  --ok:#157F45; --bad:#B8362C; --warn:#9A6411; --skip:#6B7185;
+  --line:#DEE2EE; --line-2:#C7CDDE; --grid:rgba(109,91,255,.07);
+  --ok-bg:#E6F4EB; --bad-bg:#FBE9E7; --warn-bg:#FBF2E0; --brand-bg:#EFECFF;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --disp:"Readex Pro","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --body:"IBM Plex Sans Arabic","Readex Pro",system-ui,sans-serif;
+  --r:10px; --shadow:0 1px 2px rgba(20,24,41,.05),0 8px 24px -16px rgba(20,24,41,.18);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0E111C; --sheet:#161A28; --ink:#E9EBF3; --ink-2:#A8AEC4; --ink-3:#7A8099;
+  --brand:#8574FF; --brand-2:#AEA3FF; --accent:#D8A94F;
+  --ok:#5BC98A; --bad:#F08A7E; --warn:#D8A94F; --skip:#8A90A6;
+  --line:#272C3E; --line-2:#363C52; --grid:rgba(174,163,255,.08);
+  --ok-bg:#13301F; --bad-bg:#331A17; --warn-bg:#302617; --brand-bg:#241B4D;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --paper:#0E111C; --sheet:#161A28; --ink:#E9EBF3; --ink-2:#A8AEC4; --ink-3:#7A8099;
+  --brand:#8574FF; --brand-2:#AEA3FF; --accent:#D8A94F;
+  --ok:#5BC98A; --bad:#F08A7E; --warn:#D8A94F; --skip:#8A90A6;
+  --line:#272C3E; --line-2:#363C52; --grid:rgba(174,163,255,.08);
+  --ok-bg:#13301F; --bad-bg:#331A17; --warn-bg:#302617; --brand-bg:#241B4D;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; direction:rtl; background:var(--paper); color:var(--ink);
+  font-family:var(--body); font-size:15px; line-height:1.75;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;
+}
+h1,h2,h3,h4{font-family:var(--disp); text-wrap:balance; margin:0; line-height:1.3}
+p{margin:0}
+a{color:var(--brand-2)}
+code,kbd,.mono{font-family:var(--mono); font-size:.88em}
+code{background:var(--brand-bg); color:var(--brand); padding:.1em .4em; border-radius:5px; direction:ltr; display:inline-block}
+::selection{background:var(--brand); color:#fff}
+:focus-visible{outline:2px solid var(--brand-2); outline-offset:2px; border-radius:4px}
+
+.topbar{
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:40;
+  background:var(--sheet); border-bottom:1px solid var(--line);
+}
+.topbar-in{max-width:1340px; margin:0 auto; padding:10px 16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap}
+.brandmark{display:flex; align-items:center; gap:9px; font-family:var(--disp); font-weight:700; font-size:15px; letter-spacing:-.01em}
+.brandmark .sq{width:26px; height:26px; border-radius:7px; background:var(--brand); color:#fff; display:grid; place-items:center; font-size:11px; font-weight:700; flex:none}
+.topbar .sp{flex:1 1 auto}
+.pill{
+  display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px;
+  border:1px solid var(--line-2); background:var(--sheet); color:var(--ink-2);
+  font-size:12px; font-weight:600; cursor:pointer; font-family:var(--body);
+}
+.pill:hover{border-color:var(--brand); color:var(--brand)}
+.counter{font-variant-numeric:tabular-nums; font-family:var(--mono); font-size:12px; color:var(--ink-3)}
+.bar{height:6px; border-radius:999px; background:var(--line); overflow:hidden; width:110px; flex:none}
+.bar>i{display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--ok),var(--brand)); transition:width .3s}
+
+.pill.sync{font-variant-numeric:tabular-nums}
+.pill.sync[data-s="ok"]{border-color:var(--ok); color:var(--ok)}
+.pill.sync[data-s="wait"]{border-color:var(--line-2); color:var(--ink-3)}
+.pill.sync[data-s="off"]{border-color:var(--bad); color:var(--bad)}
+.syncpanel{
+  position:absolute; top:100%; inset-inline-end:16px; z-index:50;
+  width:min(330px, calc(100vw - 24px));
+  background:var(--sheet); border:1px solid var(--line); border-top:0;
+  border-radius:0 0 12px 12px; padding:14px; display:grid; gap:14px;
+  box-shadow:0 16px 36px rgba(16,18,30,.14);
+}
+.syncpanel[hidden]{display:none}
+.syncpanel .lbl{font-size:12px; font-weight:700; color:var(--ink-2); margin-bottom:6px; display:block}
+.syncpanel .inrow{display:flex; gap:7px}
+.syncpanel input[type=text]{
+  flex:1 1 auto; min-width:0; padding:7px 11px; border-radius:9px;
+  border:1px solid var(--line-2); background:var(--sheet); color:var(--ink);
+  font:inherit; font-size:13px;
+}
+.syncpanel .hint{font-size:11.5px; line-height:1.65; color:var(--ink-3); margin-top:8px}
+.syncpanel .btns{display:flex; gap:7px; flex-wrap:wrap; padding-top:12px; border-top:1px dashed var(--line)}
+.namegate{
+  position:fixed; inset:0; z-index:200; display:grid; place-items:center;
+  background:rgba(14,16,26,.58); backdrop-filter:blur(3px); padding:18px;
+}
+.namegate[hidden]{display:none}
+.namegate .card{
+  width:min(400px,100%); background:var(--sheet); border:1px solid var(--line);
+  border-radius:16px; padding:22px; box-shadow:0 24px 60px rgba(10,12,22,.3);
+}
+.namegate h2{font-size:17px; margin-bottom:8px}
+.namegate p{font-size:13px; line-height:1.75; color:var(--ink-2); margin-bottom:16px}
+.namegate .inrow{display:flex; gap:8px}
+.namegate input[type=text]{
+  flex:1 1 auto; min-width:0; padding:9px 12px; border-radius:10px;
+  border:1px solid var(--line-2); background:var(--sheet); color:var(--ink);
+  font:inherit; font-size:14px;
+}
+.namegate .pill{padding:9px 18px; font-size:13px}
+.namegate .err{color:var(--bad); font-size:12px; margin:10px 0 0}
+.namegate .err[hidden]{display:none}
+
+.shell{max-width:1340px; margin:0 auto; padding-block:22px; padding-inline:16px; display:grid; grid-template-columns:262px minmax(0,1fr); gap:28px; align-items:start}
+@media (max-width:1000px){.shell{grid-template-columns:1fr}}
+
+nav.toc{
+  position:sticky; top:calc(env(safe-area-inset-top,0px) + 68px); max-height:calc(100vh - 100px); overflow:auto;
+  background:var(--sheet); border:1px solid var(--line); border-radius:var(--r); padding:14px; box-shadow:var(--shadow);
+}
+@media (max-width:1000px){nav.toc{position:static; max-height:none}}
+nav.toc .grp{font-size:10.5px; font-weight:700; letter-spacing:.09em; color:var(--ink-3); margin:14px 6px 6px}
+nav.toc .grp:first-child{margin-top:0}
+nav.toc a{display:flex; gap:8px; align-items:baseline; padding:5px 8px; border-radius:7px; color:var(--ink-2); text-decoration:none; font-size:13.5px}
+nav.toc a:hover{background:var(--brand-bg); color:var(--brand)}
+nav.toc a.on{background:var(--brand); color:#fff}
+nav.toc a .n{font-family:var(--mono); font-size:10.5px; opacity:.75; flex:none}
+
+main{min-width:0; display:flex; flex-direction:column; gap:20px}
+
+section.sheet{
+  background:var(--sheet); border:1px solid var(--line); border-radius:var(--r);
+  padding:22px; box-shadow:var(--shadow); scroll-margin-top:90px;
+}
+@media (max-width:520px){section.sheet{padding:16px}}
+.sheet-head{display:flex; gap:12px; align-items:flex-start; padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid var(--line)}
+.tcid{
+  font-family:var(--mono); font-size:11px; font-weight:500; color:#fff; background:var(--brand);
+  padding:4px 8px; border-radius:6px; flex:none; margin-top:3px; letter-spacing:.02em;
+}
+.sheet-head h2{font-size:20px; font-weight:600}
+.sheet-head .sub{font-size:13px; color:var(--ink-3); margin-top:3px}
+.lede{font-size:14.5px; color:var(--ink-2); max-width:68ch}
+
+.meta{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0}
+.meta .m{
+  font-size:12px; border:1px solid var(--line); background:var(--paper); border-radius:7px;
+  padding:5px 10px; display:flex; gap:6px; align-items:center; min-width:0;
+}
+.meta .m b{font-weight:600; color:var(--ink-3); font-size:11px; flex:none}
+.meta .m span{font-family:var(--mono); font-size:11.5px; direction:ltr; overflow-wrap:anywhere}
+
+h3.block{font-size:15px; font-weight:600; margin:22px 0 10px; display:flex; align-items:center; gap:9px}
+h3.block::before{content:""; width:4px; height:15px; border-radius:2px; background:var(--accent); flex:none}
+h4.sub2{font-size:13.5px; font-weight:600; color:var(--ink-2); margin:16px 0 8px}
+
+.cols{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:24px; align-items:start}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+
+.tcwrap{overflow-x:auto; border:1px solid var(--line); border-radius:var(--r); margin-top:8px}
+table.tc{width:100%; border-collapse:collapse; font-size:13.5px; min-width:640px}
+table.tc th{
+  background:var(--brand); color:#fff; font-weight:600; font-size:12px; text-align:right;
+  padding:9px 12px; white-space:nowrap;
+}
+table.tc td{padding:10px 12px; border-top:1px solid var(--line); vertical-align:top}
+table.tc tbody tr:nth-child(even){background:var(--paper)}
+table.tc .ix{font-family:var(--mono); font-size:11px; color:var(--ink-3); width:44px; white-space:nowrap}
+table.tc .st{width:120px}
+table.tc td b{font-weight:600}
+.stg{display:inline-flex; border:1px solid var(--line-2); border-radius:7px; overflow:hidden}
+.stg button{
+  all:unset; cursor:pointer; width:30px; height:26px; display:grid; place-items:center;
+  font-size:12px; font-weight:700; color:var(--ink-3); border-inline-start:1px solid var(--line-2); font-family:var(--body);
+}
+.stg button:first-child{border-inline-start:0}
+.stg button:hover{background:var(--paper)}
+.stg button[aria-pressed="true"][data-v="p"]{background:var(--ok); color:#fff}
+.stg button[aria-pressed="true"][data-v="f"]{background:var(--bad); color:#fff}
+.stg button[aria-pressed="true"][data-v="s"]{background:var(--skip); color:#fff}
+table.tc tr.r-p,table.tc tr.r-p:nth-child(even){background:var(--ok-bg)}
+table.tc tr.r-f,table.tc tr.r-f:nth-child(even){background:var(--bad-bg)}
+
+.note{border-inline-start:3px solid var(--brand); background:var(--brand-bg); padding:11px 14px; border-radius:0 var(--r) var(--r) 0; font-size:13.5px; margin:12px 0}
+.note.bug{border-color:var(--bad); background:var(--bad-bg)}
+.note.warn{border-color:var(--warn); background:var(--warn-bg)}
+.note.ok{border-color:var(--ok); background:var(--ok-bg)}
+.note .t{font-weight:700; font-size:12px; display:block; margin-bottom:3px; font-family:var(--disp)}
+ul.clean{margin:8px 0; padding-inline-start:20px; font-size:14px; color:var(--ink-2)}
+ul.clean li{margin:4px 0}
+ul.clean li::marker{color:var(--accent)}
+.kv{display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 14px; font-size:13.5px; margin:10px 0}
+.kv dt{font-weight:600; color:var(--ink-3); font-size:12.5px; white-space:nowrap}
+.kv dd{margin:0; color:var(--ink-2); min-width:0}
+
+.phone{
+  width:272px; max-width:100%; flex:none; background:var(--sheet); border:7px solid #23283C; border-radius:30px;
+  overflow:hidden; box-shadow:0 20px 40px -24px rgba(20,24,41,.55); position:relative; margin-inline:auto;
+  font-size:11px; line-height:1.5; color:var(--ink);
+}
+.phone::before{content:""; position:absolute; top:5px; inset-inline:0; margin:auto; width:56px; height:5px; border-radius:99px; background:#23283C; z-index:3}
+.ph-head{background:var(--brand); color:#fff; padding:17px 12px 10px; display:flex; align-items:center; gap:7px; font-weight:600; font-size:11.5px}
+.ph-head.plain{background:var(--sheet); color:var(--ink); border-bottom:1px solid var(--line)}
+.ph-head .x{opacity:.85; font-size:13px}
+.ph-head .sp{flex:1}
+.ph-body{padding:10px; display:flex; flex-direction:column; gap:7px; min-height:235px; background:var(--paper)}
+.ph-nav{display:flex; border-top:1px solid var(--line); background:var(--sheet)}
+.ph-nav div{flex:1; text-align:center; padding:7px 2px 10px; font-size:8.5px; color:var(--ink-3); border-top:2px solid transparent; min-width:0}
+.ph-nav div.on{color:var(--brand); border-top-color:var(--brand); font-weight:700}
+.ph-nav div i{display:block; font-size:13px; font-style:normal; margin-bottom:1px}
+.ui-f{background:var(--sheet); border:1px solid var(--line-2); border-radius:8px; padding:8px 9px; color:var(--ink-3); font-size:10px; display:flex; justify-content:space-between; gap:6px}
+.ui-b{background:var(--brand); color:#fff; border-radius:8px; padding:9px; text-align:center; font-weight:700; font-size:10.5px}
+.ui-b.ghost{background:transparent; color:var(--brand); border:1px solid var(--brand)}
+.ui-b.off{background:var(--line); color:var(--ink-3)}
+.ui-c{background:var(--sheet); border:1px solid var(--line); border-radius:9px; padding:9px; display:flex; flex-direction:column; gap:5px}
+.ui-c .ttl{font-weight:700; font-size:10.5px}
+.ui-c .mut{color:var(--ink-3); font-size:9.5px}
+.ui-row{display:flex; gap:6px}
+.ui-row>*{flex:1; min-width:0}
+.ui-chip{border:1px solid var(--line-2); border-radius:999px; padding:4px 9px; font-size:9px; background:var(--sheet); white-space:nowrap}
+.ui-chip.on{background:var(--brand); color:#fff; border-color:var(--brand)}
+.ui-scroll{display:flex; gap:5px; overflow:hidden}
+.ui-img{background:linear-gradient(135deg,var(--brand-bg),var(--line)); border-radius:8px; height:64px; display:grid; place-items:center; color:var(--ink-3); font-size:9px}
+.ui-tbl{border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--sheet); font-size:8.5px}
+.ui-tbl .hd{background:var(--brand); color:#fff; display:flex; font-weight:700}
+.ui-tbl .hd span,.ui-tbl .rw span{flex:1; padding:5px 4px; text-align:center; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.ui-tbl .rw{display:flex; border-top:1px solid var(--line)}
+.ui-step{display:flex; align-items:center; gap:4px; font-size:8.5px; color:var(--ink-3)}
+.ui-step i{height:3px; border-radius:9px; background:var(--line); flex:1; font-style:normal}
+.ui-step i.on{background:var(--brand)}
+.ui-fab{position:absolute; bottom:52px; inset-inline-start:12px; width:34px; height:34px; border-radius:99px; background:var(--brand); color:#fff; display:grid; place-items:center; font-size:17px; box-shadow:0 6px 14px -6px rgba(0,0,0,.5)}
+.ui-badge{background:var(--bad); color:#fff; border-radius:99px; font-size:8px; padding:1px 5px; font-weight:700}
+.ui-tag{font-size:8.5px; padding:2px 7px; border-radius:6px; font-weight:700; display:inline-block}
+.ui-tag.g{background:var(--ok-bg); color:var(--ok)}
+.ui-tag.b{background:var(--brand-bg); color:var(--brand)}
+.ui-tag.o{background:var(--warn-bg); color:var(--warn)}
+.ui-tag.p{background:#F0E1FF; color:#8B3DCE}
+.cap{font-size:11.5px; color:var(--ink-3); text-align:center; margin-top:8px; max-width:272px; margin-inline:auto; line-height:1.6}
+.fig{display:flex; flex-direction:column; min-width:0}
+.figs{display:flex; flex-wrap:wrap; gap:20px; justify-content:center; margin:16px 0}
+
+.map{display:grid; gap:10px; margin-top:12px}
+.maprow{display:grid; grid-template-columns:120px minmax(0,1fr); gap:12px; align-items:start}
+@media (max-width:620px){.maprow{grid-template-columns:1fr}}
+.maprow>.lbl{font-family:var(--disp); font-size:12px; font-weight:700; color:var(--brand); padding-top:7px; border-inline-end:2px solid var(--line); padding-inline-end:10px}
+@media (max-width:620px){.maprow>.lbl{border:0; padding:0}}
+.mapnodes{display:flex; flex-wrap:wrap; gap:6px}
+.node{font-size:12px; border:1px solid var(--line-2); background:var(--paper); border-radius:7px; padding:5px 10px; display:flex; gap:7px; align-items:center}
+.node .mono{color:var(--ink-3); font-size:10px}
+.node.br{border-color:var(--accent); background:var(--warn-bg)}
+.node.dead{border-style:dashed; color:var(--ink-3); background:transparent}
+
+.mx{overflow-x:auto; border:1px solid var(--line); border-radius:var(--r); margin-top:10px}
+table.grid{width:100%; border-collapse:collapse; font-size:13px; min-width:540px}
+table.grid th{background:var(--paper); font-weight:600; font-size:12px; text-align:right; padding:9px 12px; border-bottom:1px solid var(--line-2); white-space:nowrap}
+table.grid td{padding:8px 12px; border-top:1px solid var(--line); vertical-align:top}
+table.grid td.c{text-align:center; font-weight:700}
+.y{color:var(--ok)} .nn{color:var(--ink-3)}
+footer{max-width:1340px; margin:0 auto; padding:30px 16px 40px; color:var(--ink-3); font-size:12.5px; text-align:center; line-height:1.9}
+@media print{nav.toc,.topbar{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><style>
+/* ---- رسومات الشاشات: نافذة متصفح على شاشة كمبيوتر، بدل إطار الموبايل ---- */
+.win{width:340px; max-width:100%; flex:none; background:var(--sheet); border:1px solid var(--line-2); border-radius:12px; overflow:hidden; box-shadow:0 18px 36px -24px rgba(20,24,41,.5); margin-inline:auto; font-size:11px; line-height:1.5; color:var(--ink)}
+.win.wide{width:420px}
+.win-bar{display:flex; align-items:center; gap:6px; padding:6px 9px; background:var(--paper); border-bottom:1px solid var(--line)}
+.win-bar i{width:7px; height:7px; border-radius:99px; background:var(--line-2); flex:none; font-style:normal}
+.win-bar .url{flex:1; min-width:0; height:16px; border-radius:99px; background:var(--sheet); border:1px solid var(--line); color:var(--ink-3); font-family:var(--mono); font-size:8px; display:flex; align-items:center; justify-content:center; direction:ltr; overflow:hidden; white-space:nowrap}
+.win-body{display:flex; min-height:205px; align-items:stretch}
+.win-side{width:86px; flex:none; border-inline-end:1px solid var(--line); background:var(--paper); padding:6px; display:flex; flex-direction:column; gap:2px}
+.win-side .brandrow{display:flex; align-items:center; gap:5px; padding:2px 3px 7px; font-weight:700; font-size:8px; border-bottom:1px solid var(--line); margin-bottom:4px; white-space:nowrap; overflow:hidden}
+.win-side .brandrow b{width:14px; height:14px; border-radius:4px; background:var(--brand); color:#fff; display:grid; place-items:center; font-size:7px; flex:none}
+.win-side .it{display:flex; align-items:center; gap:4px; padding:3px 5px; border-radius:5px; font-size:8.5px; color:var(--ink-3); white-space:nowrap; overflow:hidden}
+.win-side .it.on{background:var(--brand); color:#fff; font-weight:700}
+.win-side .it.off{opacity:.42}
+.win-main{flex:1; min-width:0; display:flex; flex-direction:column; background:var(--sheet)}
+.win-top{display:flex; align-items:center; gap:5px; padding:6px 8px; border-bottom:1px solid var(--line); background:var(--sheet); font-size:9px; color:var(--ink-3)}
+.win-top .sp{flex:1}
+.win-pad{padding:8px; display:flex; flex-direction:column; gap:6px; flex:1; background:var(--paper)}
+.win-rel{position:relative}
+
+.ui-k{background:var(--sheet); border:1px solid var(--line); border-radius:7px; padding:5px 7px; display:flex; flex-direction:column; gap:1px; min-width:0}
+.ui-k .lb{font-size:8px; color:var(--ink-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ui-k .vl{font-size:11px; font-weight:700; font-family:var(--mono)}
+.ui-k .dt{font-size:8px; color:var(--ok)}
+.ui-k .dt.up{color:var(--bad)}
+.ui-grid4{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px}
+.ui-grid3{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px}
+.ui-grid2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px}
+
+.ui-bars{display:flex; align-items:flex-end; gap:3px; height:50px; padding-top:4px}
+.ui-bars i{flex:1; background:var(--brand); border-radius:3px 3px 0 0; font-style:normal; opacity:.9}
+.ui-bars i.mut{background:var(--line-2)}
+.ui-donut{width:58px; height:58px; border-radius:99px; flex:none; background:conic-gradient(var(--brand) 0 42%,var(--brand-2) 42% 66%,var(--accent) 66% 84%,var(--line-2) 84% 100%); display:grid; place-items:center; margin-inline:auto}
+.ui-donut::after{content:""; width:30px; height:30px; border-radius:99px; background:var(--sheet)}
+
+.ui-tree{display:flex; flex-direction:column; gap:3px; font-size:9px}
+.ui-tree .r{display:flex; align-items:center; gap:5px; background:var(--sheet); border:1px solid var(--line); border-radius:6px; padding:4px 6px}
+.ui-tree .r .g{color:var(--ink-3); flex:none; font-size:9px}
+.ui-tree .r .nm{flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.ui-tree .r .am{font-family:var(--mono); font-size:8.5px; color:var(--ink-2); flex:none}
+.ui-tree .r.d1{margin-inline-start:12px}
+.ui-tree .r.d2{margin-inline-start:24px}
+
+.ui-bar{height:5px; border-radius:99px; background:var(--line); overflow:hidden; flex:1; min-width:28px}
+.ui-bar>i{display:block; height:100%; background:var(--brand); font-style:normal}
+.ui-bar>i.over{background:var(--bad)}
+.ui-bar>i.near{background:var(--warn)}
+
+.ui-heat{display:grid; grid-template-columns:repeat(18,1fr); gap:2px}
+.ui-heat i{aspect-ratio:1; border-radius:2px; background:var(--line); font-style:normal}
+.ui-heat i.a{background:var(--brand); opacity:.3}
+.ui-heat i.b{background:var(--brand); opacity:.6}
+.ui-heat i.c{background:var(--brand)}
+
+.ui-drawer{position:absolute; inset-block:0; inset-inline-end:0; width:64%; background:var(--sheet); border-inline-start:1px solid var(--line-2); box-shadow:-10px 0 26px -18px rgba(0,0,0,.5); padding:8px; display:flex; flex-direction:column; gap:5px; z-index:2}
+.cap{max-width:340px}
+
+@media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)} .cols>*{min-width:0}}
+.brandmark{min-width:0}.brandmark .bm-t{min-width:0}
+@media (max-width:620px){.topbar .sp{flex:1 1 100%;height:0}.brandmark{flex:1 1 100%;font-size:13px}.topbar .bar{width:72px}}
+kbd{border:1px solid var(--line-2);border-radius:5px;padding:0 .4em;background:var(--paper)}
+</style></head><body>
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brandmark"><span class="sq">X</span> <span class="bm-t">Xtreme CompanyCash — ملخص المشروع لحد P12.10</span></div>
+    <span class="sp"></span>
+    <span class="counter" id="pcount">0 / 0</span>
+    <span class="bar"><i id="pbar"></i></span>
+    <button class="pill sync" id="btn-sync" type="button" data-s="wait" aria-haspopup="true" aria-expanded="false">… جاري الحفظ</button>
+    <button class="pill" id="btn-theme" type="button">تبديل المظهر</button>
+    <button class="pill" id="btn-reset" type="button">تصفير النتائج</button>
+  </div>
+
+  <div class="syncpanel" id="syncpanel" hidden>
+    <div>
+      <label class="lbl" for="tester-in">اسم أو كود المختبر</label>
+      <div class="inrow">
+        <input id="tester-in" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="مثال: أحمد">
+        <button class="pill" id="btn-tester" type="button">حفظ</button>
+      </div>
+      <p class="hint" id="sync-hint"></p>
+    </div>
+    <div class="btns">
+      <button class="pill" id="btn-export" type="button">تنزيل نسخة احتياطية</button>
+      <button class="pill" id="btn-import" type="button">استعادة من ملف</button>
+      <input id="file-import" type="file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</div>
+
+<div class="namegate" id="namegate" hidden>
+  <div class="card">
+    <h2>قبل ما تبدأ</h2>
+    <p>اكتب اسمك. نتايج الاختبار هتتحفظ بالاسم دة على السيرفر، وتقدر ترجعلها من أي جهاز أو أي متصفح لمّا تفتح الدليل بنفس الاسم.</p>
+    <div class="inrow">
+      <input id="gate-in" type="text" maxlength="40" placeholder="اسمك" autocomplete="off" spellcheck="false">
+      <button class="pill" id="gate-go" type="button">ابدأ</button>
+    </div>
+    <p class="err" id="gate-err" hidden>اكتب اسمك الأول.</p>
+  </div>
+</div>
+
+<div class="shell"><nav class="toc" aria-label="الفهرس"><div class="grp">البداية</div>
+<a href="#intro"><span class="n">00</span> نظرة عامة</a>
+<a href="#phases"><span class="n">01</span> المراحل بالترتيب</a>
+<a href="#map"><span class="n">02</span> خريطة الشاشات والأدوار</a>
+<div class="grp">نظام المصروفات</div>
+<a href="#tc01"><span class="n">TC-01</span> الدخول وشكل النظام</a>
+<a href="#tc02"><span class="n">TC-02</span> شجرة البنود</a>
+<a href="#tc03"><span class="n">TC-03</span> المصروفات والإضافة</a>
+<a href="#tc04"><span class="n">TC-04</span> الحدود والتحذيرات</a>
+<a href="#tc05"><span class="n">TC-05</span> سلة المهملات</a>
+<a href="#tc06"><span class="n">TC-06</span> لوحة التحكم</a>
+<a href="#tc07"><span class="n">TC-07</span> التقارير والتصدير</a>
+<a href="#tc08"><span class="n">TC-08</span> الاستيراد</a>
+<a href="#tc09"><span class="n">TC-09</span> النسخة الاحتياطية</a>
+<a href="#tc10"><span class="n">TC-10</span> الإعدادات</a>
+<div class="grp">نظام الدخل</div>
+<a href="#tc11"><span class="n">TC-11</span> الأدوار والمستخدمون</a>
+<a href="#tc12"><span class="n">TC-12</span> سجل التعديلات</a>
+<a href="#tc13"><span class="n">TC-13</span> الأقسام</a>
+<a href="#tc14"><span class="n">TC-14</span> شجرة الشركة الحقيقية</a>
+<a href="#tc15"><span class="n">TC-15</span> الحسابات</a>
+<a href="#tc16"><span class="n">TC-16</span> العملاء والبيانات الأساسية</a>
+<a href="#tc17"><span class="n">TC-17</span> الموظفون</a>
+<a href="#tc18"><span class="n">TC-18</span> إعدادات بتاريخ سريان</a>
+<a href="#tc19"><span class="n">TC-19</span> حساب صافي الدخل</a>
+<a href="#tc20"><span class="n">TC-20</span> شاشة الدخل</a>
+<div class="grp">ملاحق</div>
+<a href="#ap-open"><span class="n">أ</span> اللي لسه ناقص</a>
+<a href="#ap-map"><span class="n">ب</span> خريطة الروابط</a>
+<a href="#ap-bug"><span class="n">ج</span> قالب تقرير الباج</a></nav>
+<main>
+<section class="sheet" id="intro"><div class="sheet-head"><span class="tcid">00</span><div><h2>المشروع اتعمل فيه إيه لحد دلوقتي</h2><div class="sub">Xtreme CompanyCash · من P0 لحد P12.10 · 20 جزء · 88 خطوة مراجعة</div></div></div>
+
+<p class="lede"><b>Xtreme CompanyCash</b> نظام داخلي لفلوس الشركة. بدأ كنظام <b>مصروفات</b>: بنود وحدود ولوحة تحكم وتقارير، ودلوقتي بيتبني فوقه نظام <b>الدخل</b>: عملاء وخدمات وتكاليف مباشرة وصافي ربح. الصفحة دي بتشرح كل اللي اتعمل بالترتيب، وتحت كل جزء خطوات تراجعه بيها بنفسك.</p>
+<div class="cols"><div><h3 class="block">المشروع في أرقام</h3>
+<div class="mx"><table class="grid"><thead><tr><th>الحاجة</th><th>الرقم</th></tr></thead><tbody><tr><td>التاسكات اللي خلصت</td><td><b>64 من 94</b>: 54 من 58 في نظام المصروفات، و10 من 36 في نظام الدخل</td></tr><tr><td>الشاشات في القائمة الجانبية</td><td>15 شاشة</td></tr><tr><td>الاختبارات الآلية</td><td>1072 اختبار، كلهم نجحوا في آخر تشغيل كامل (13 ديسمبر 2026)</td></tr><tr><td>القرارات المتوثّقة</td><td>83 قرار، كل واحد بسببه</td></tr><tr><td>اللغات والمظهر</td><td>عربي وإنجليزي · نهاري وليلي وحسب النظام</td></tr></tbody></table></div>
+<h3 class="block">إزاي تستخدم الصفحة</h3>
+<ul class="clean"><li><b>عايز تفهم بس:</b> اقرا الشرح و«اللي اتعمل» في كل جزء، وسيب الجداول.</li><li><b>عايز تراجع:</b> امشي على الجدول وعلّم على كل خطوة.</li><li><b>عايز تعرف الباقي:</b> <a href='#ap-open'>ملحق (أ)</a> فيه اللي لسه ماتعملش واللي مستني قرارك.</li></ul>
+<div class="note "><span class="t">زرار الحالة جنب كل خطوة</span><b>✓</b> اشتغلت زي المتوقع · <b>✕</b> فشلت أو النتيجة مختلفة · <b>–</b> متخطّية. الشريط فوق بيحسب تقدّمك.</div>
+</div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/dashboard</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it on">لوحة التحكم</span><span class="it">الدخل</span><span class="it">المصروفات</span><span class="it">العملاء</span><span class="it">البنود</span><span class="it">البيانات الأساسية</span><span class="it">الموظفون</span><span class="it">الحدود</span></div>
+<div class="win-main"><div class="win-top"><b>لوحة التحكم</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-grid2"><div class="ui-k"><span class="lb">مصروف اليوم</span><span class="vl">•••</span></div><div class="ui-k"><span class="lb">مصروف الشهر</span><span class="vl">•••</span></div><div class="ui-k"><span class="lb">مصروف السنة</span><span class="vl">•••</span></div><div class="ui-k"><span class="lb">التوقع لنهاية الشهر</span><span class="vl">•••</span></div></div><div class="ui-bars"><i style="height:40%"></i><i style="height:62%"></i><i style="height:48%"></i><i style="height:80%"></i><i style="height:66%"></i><i class="mut" style="height:55%"></i></div><div class="ui-b ">إضافة مصروف</div></div></div></div></div><div class="cap">الرسومات هنا توضيحية: مكان الحاجة في الشاشة، مش لقطة حقيقية ولا أرقام حقيقية.</div></div></div>
+</section>
+<section class="sheet" id="phases"><div class="sheet-head"><span class="tcid">01</span><div><h2>كل مرحلة وطلع منها إيه</h2><div class="sub">من أول تجهيز المشروع لحد شاشة الدخل</div></div></div>
+<h3 class="block">نظام المصروفات</h3><div class="mx"><table class="grid"><thead><tr><th>المرحلة</th><th>اللي اتعمل</th><th>الحالة</th></tr></thead><tbody><tr><td><b>P0</b> التجهيز</td><td>تركيب الأدوات، وهيكل المشروع، وتسجيل الدخول وحماية الصفحات</td><td>✅ 3 من 3</td></tr><tr><td><b>P1</b> قاعدة البيانات</td><td>جداول البنود والمصروفات والحدود والإعدادات والسجل، وبيانات تجريبية لسنة ونص</td><td>✅ 5 من 5</td></tr><tr><td><b>P2</b> قواعد الشغل</td><td>شجرة البنود، وحساب الفلوس بدقة من غير كسور ضايعة، وفحص الحدود، وقواعد الحذف</td><td>✅ 4 من 4</td></tr><tr><td><b>P3</b> الإحصائيات</td><td>34 مؤشر: إجماليات ومتوسطات وتوقعات وتحليل للبنود وأنماط الصرف</td><td>✅ 5 من 5</td></tr><tr><td><b>P4</b> التصميم</td><td>هوية Xtreme، والخطوط، والمظهر الليلي والنهاري، ومكتبة المكوّنات</td><td>✅ 6 من 6</td></tr><tr><td><b>P5</b> اللغتين</td><td>عربي وإنجليزي بالكامل، واتجاه الصفحة، وشكل الأرقام والتواريخ</td><td>✅ 3 من 3</td></tr><tr><td><b>P6</b> البنود والمصروفات</td><td>شاشة الشجرة، وجدول المصروفات، والإضافة السريعة، والتحذيرات، والسلة</td><td>✅ 7 من 7</td></tr><tr><td><b>P7</b> لوحة التحكم</td><td>الفلتر الزمني، والأرقام الرئيسية، والرسوم، وآخر المصروفات</td><td>✅ 7 من 7</td></tr><tr><td><b>P8</b> التصدير والاستيراد</td><td>Excel وCSV وPDF، ونسخة احتياطية، واستيراد بمعاينة</td><td>✅ 5 من 5</td></tr><tr><td><b>P9</b> الحركة</td><td>دخول الصفحات والبطاقات، وعدّادات الأرقام، واحترام إعداد «حركة أقل»</td><td>✅ 5 من 5</td></tr><tr><td><b>P10</b> الجودة</td><td>اختبارات، وتسريع، وموبايل وتابلت، وتنظيف. <b>فاضل:</b> لقطات الشاشات (P10.5)</td><td>🟡 4 من 5</td></tr><tr><td><b>P11</b> التوثيق</td><td>ملف التشغيل، ودليل المستخدم، والمراجعة النهائية</td><td>⬜ 0 من 3</td></tr></tbody></table></div><div class="note ok"><span class="t">شاشتين زيادة عن الخطة</span><b>التقارير</b> و<b>الإعدادات</b> اتبنوا بطلبك بين المراحل، فمابقاش فيه بند «قريباً» في القائمة.</div><h3 class="block">نظام الدخل — P12</h3><div class="mx"><table class="grid"><thead><tr><th>التاسك</th><th>اللي اتعمل</th><th>الجزء</th></tr></thead><tbody><tr><td><b>P12.1</b></td><td>تلات أدوار: مدير ومحاسب وسيلز، وشاشة المستخدمين</td><td><a href='#tc11'>TC-11</a></td></tr><tr><td><b>P12.2</b></td><td>سجل بيقول مين غيّر إيه، ومن كام لكام</td><td><a href='#tc12'>TC-12</a></td></tr><tr><td><b>P12.3</b></td><td>كل مصروف بقى له قسم</td><td><a href='#tc13'>TC-13</a></td></tr><tr><td><b>P12.4</b></td><td>شجرة بنود الشركة الحقيقية بدل الشجرة العامة</td><td><a href='#tc14'>TC-14</a></td></tr><tr><td><b>P12.5</b></td><td>حسابات (خزنة وبنك ومحفظة) بدل طرق الدفع</td><td><a href='#tc15'>TC-15</a></td></tr><tr><td><b>P12.6</b></td><td>العملاء والخدمات وأنواع التكاليف والمصادر وأسعار الصرف</td><td><a href='#tc16'>TC-16</a></td></tr><tr><td><b>P12.7</b></td><td>الموظفون وتاريخ أقسامهم</td><td><a href='#tc17'>TC-17</a></td></tr><tr><td><b>P12.8</b></td><td>نِسَب وإعدادات لها تاريخ سريان</td><td><a href='#tc18'>TC-18</a></td></tr><tr><td><b>P12.9</b></td><td>حساب صافي الدخل وتخزينه</td><td><a href='#tc19'>TC-19</a></td></tr><tr><td><b>P12.10</b></td><td>شاشة تسجيل الدخل</td><td><a href='#tc20'>TC-20</a></td></tr></tbody></table></div>
+</section>
+<section class="sheet" id="map"><div class="sheet-head"><span class="tcid">02</span><div><h2>خريطة الشاشات ومين بيشوف إيه</h2><div class="sub">القائمة الجانبية بتعرض لكل واحد الشاشات المسموحة له بس</div></div></div>
+<div class="map"><div class="maprow"><div class="lbl">الفلوس</div><div class="mapnodes"><span class="node">لوحة التحكم</span><span class="node br">الدخل</span><span class="node">المصروفات</span><span class="node">الحدود</span><span class="node">التقارير</span></div></div><div class="maprow"><div class="lbl">الناس</div><div class="mapnodes"><span class="node br">العملاء</span><span class="node br">الموظفون</span><span class="node br">المستخدمون</span><span class="node br">حسابي</span></div></div><div class="maprow"><div class="lbl">القوايم</div><div class="mapnodes"><span class="node">البنود</span><span class="node br">البيانات الأساسية</span></div></div><div class="maprow"><div class="lbl">النظام</div><div class="mapnodes"><span class="node">استيراد وتصدير</span><span class="node br">سجل التعديلات</span><span class="node">الإعدادات</span><span class="node">سلة المهملات</span></div></div></div><div class="note "><span class="t">الصناديق البرتقاني</span>شاشات جديدة اتعملت مع نظام الدخل (P12). الباقي من نظام المصروفات، وجزء كبير منه اتعدّل في P12.</div><h3 class="block">كل دور بيفتح إيه</h3><div class="mx"><table class="grid"><thead><tr><th>الدور</th><th>بيفتح</th><th>مايفتحش</th></tr></thead><tbody><tr><td><b>مدير</b></td><td>كل الشاشات</td><td>—</td></tr><tr><td><b>محاسب</b></td><td>اللوحة · الدخل · المصروفات · العملاء · البيانات الأساسية · الحدود · التقارير · الاستيراد والتصدير · السلة · حسابي</td><td>البنود · الموظفون · المستخدمون · السجل · الإعدادات · تنزيل النسخة الاحتياطية</td></tr><tr><td><b>سيلز</b></td><td>العملاء (عملاءه بس) · حسابي</td><td>كل الباقي، ومنه أي رقم مالي للشركة</td></tr></tbody></table></div><div class="note warn"><span class="t">قبل ما تبدأ المراجعة</span>جهّز تلات حسابات، واحد لكل دور، وافتح كل واحد في نافذة خاصة. وراجع على <b>بيانات تجريبية</b>، لأن فيه خطوات بتحذف وخطوات بتستبدل البيانات كلها.</div>
+</section>
+<section class="sheet" id="tc01"><div class="sheet-head"><span class="tcid">TC-01</span><div><h2>الدخول والقائمة واللغة والمظهر</h2><div class="sub">الأساس اللي كل الشاشات واقفة عليه</div></div></div>
+<div class="meta"><span class="m"><b>المراحل</b><span>P0 · P4 · P5 · P9 · P10.3</span></span><span class="m"><b>الدور</b><span>الجميع</span></span></div><div class="cols"><div><p class="lede">النظام داخلي، فمافيش تسجيل حساب جديد من بره: المدير هو اللي بيعمل الحسابات. الشكل كله متوحّد بهوية Xtreme، وبيشتغل بلغتين وعلى كل المقاسات.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>دخول بإيميل وكلمة مرور، وبعد <b>5 محاولات غلط</b> النظام بيوقّف المحاولة شوية.</li><li>عربي من اليمين وإنجليزي من الشمال، وكل النصوص بالاتنين.</li><li>تلات أوضاع للمظهر: نهاري وليلي وحسب النظام.</li><li>لوحة أوامر بتفتح أي شاشة بالكيبورد.</li><li>على الموبايل الجداول بتتحوّل كروت، والقائمة بتبقى درج.</li><li>حركات خفيفة، وبتقف لو الجهاز مظبوط على «حركة أقل».</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/login</span></div><div class="win-pad"><div class="ui-f"><span>البريد الإلكتروني</span><span></span></div><div class="ui-f"><span>كلمة المرور</span><span></span></div><div class="ui-b ">تسجيل الدخول</div></div></div><div class="cap">شاشة الدخول، ومنها كل واحد بيروح لأول شاشة مسموحة له.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-01"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>ادخل بكلمة مرور غلط</td><td>رسالة خطأ واضحة، ومابتدخلش</td><td class="st"></td></tr><tr><td class="ix">2</td><td>ادخل بحسابك الصح</td><td>بيوديك لأول شاشة مسموحة لدورك</td><td class="st"></td></tr><tr><td class="ix">3</td><td>اضغط <kbd>Ctrl</kbd> + <kbd>K</kbd> واكتب «مصروفات»</td><td>لوحة الأوامر بتفتح وتوديك للشاشة</td><td class="st"></td></tr><tr><td class="ix">4</td><td>بدّل اللغة لإنجليزي</td><td>الصفحة كلها بتتقلب للشمال والنصوص بتتغيّر</td><td class="st"></td></tr><tr><td class="ix">5</td><td>بدّل المظهر لليلي وحدّث الصفحة</td><td>المظهر بيفضل ليلي من غير ومضة بيضا</td><td class="st"></td></tr><tr><td class="ix">6</td><td>صغّر الشاشة لمقاس موبايل</td><td>مافيش سكرول بالعرض، والجداول بقت كروت</td><td class="st"></td></tr></tbody></table></div>
+</section>
+<section class="sheet" id="tc02"><div class="sheet-head"><span class="tcid">TC-02</span><div><h2>البنود — شجرة المصروفات</h2><div class="sub">كل مصروف لازم يقع تحت بند</div></div></div>
+<div class="meta"><span class="m"><b>المراحل</b><span>P2.1 · P6.1 – P6.3</span></span><span class="m"><b>العنوان</b><span>/categories</span></span><span class="m"><b>الدور</b><span>مدير</span></span></div><div class="cols"><div><p class="lede">البنود شجرة: بند رئيسي وتحته فرعي. كل بند له نوع ولون وأيقونة وحد أدنى وأقصى، والشاشة بتوريك صرف كل بند ونسبة استهلاك حده.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>إضافة وتعديل ونقل بالسحب أو بالأزرار، مع <b>تراجع</b> عن النقل.</li><li>النظام بيمنع إن بند يتحط جوّه واحد من أولاده، أو إن الشجرة تعدّي العمق المسموح.</li><li>قراءتين للإجمالي: <b>تراكمي</b> (البند وكل اللي تحته) أو <b>مباشر</b> (البند لوحده).</li><li>لما تحذف بند تحته فروع بتختار: الفروع تطلع مستوى، أو يتحذف الفرع كله.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/categories</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">الدخل</span><span class="it">المصروفات</span><span class="it">العملاء</span><span class="it on">البنود</span><span class="it">البيانات الأساسية</span><span class="it">الموظفون</span><span class="it">الحدود</span><span class="it">التقارير</span></div>
+<div class="win-main"><div class="win-top"><b>البنود</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-tree"><div class="r"><span class="g">▾</span><span class="nm">تكلفة المكان</span><span class="ui-bar"><i style="width:70%"></i></span></div><div class="r d1"><span class="nm">إيجار</span></div><div class="r d1"><span class="nm">كهربا</span><span class="ui-bar"><i class="near" style="width:88%"></i></span></div><div class="r"><span class="g">▸</span><span class="nm">مصاريف إدارية</span></div></div><div class="ui-b ">إضافة بند</div></div></div></div></div><div class="cap">الشجرة، وشريط استهلاك الحد قدام كل بند.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-02"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>ضيف بند جديد باسم عربي بس</td><td>بيتحفظ، والاسم الإنجليزي بياخد العربي</td><td class="st"></td></tr><tr><td class="ix">2</td><td>ضيف بند فرعي تحته</td><td>بيظهر تحت أبوه في الشجرة</td><td class="st"></td></tr><tr><td class="ix">3</td><td>بدّل بين «تراكمي» و«مباشر»</td><td>الأرقام بتتغيّر، والشاشة مكتوب فيها أنهي قراءة</td><td class="st"></td></tr><tr><td class="ix">4</td><td>انقل البند الفرعي لأب تاني واضغط «تراجع»</td><td>بيرجع لمكانه الأول</td><td class="st"></td></tr><tr><td class="ix">5</td><td>حاول تنقل بند جوّه واحد من أولاده</td><td>بيترفض برسالة بالسبب</td><td class="st"></td></tr><tr><td class="ix">6</td><td>احذف بند تحته فروع</td><td>بيسألك تعمل إيه في الفروع، وبيقولك كام مصروف هيتحذف معاه</td><td class="st"></td></tr></tbody></table></div>
+</section>
+<section class="sheet" id="tc03"><div class="sheet-head"><span class="tcid">TC-03</span><div><h2>المصروفات — الجدول والتسجيل</h2><div class="sub">قلب النظام: كل جنيه خرج بيتسجّل هنا</div></div></div>
+<div class="meta"><span class="m"><b>المراحل</b><span>P6.4 · P6.5</span></span><span class="m"><b>العنوان</b><span>/expenses</span></span><span class="m"><b>الدور</b><span>مدير · محاسب</span></span></div><div class="cols"><div><p class="lede">جدول بكل المصروفات بفلاتر كتير، وطريقتين للتسجيل: <b>إضافة سريعة</b> ببند وقيمة وتاريخ، أو الفورم الكامل بكل التفاصيل.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>فلاتر بالفترة والبند والقسم والحساب والمستفيد والقيمة، وبحث في البيان والمرجع والمستفيد.</li><li>الإجمالي محسوب على <b>كل</b> المصروفات المطابقة، مش على الصفحة اللي قدامك بس.</li><li>زرار «حفظ وإضافة آخر» لتسجيل كذا مصروف ورا بعض.</li><li>مرفق صورة أو PDF، محفوظ في مكان خاص ومابيتفتحش من غير دخول.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/expenses</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">لوحة التحكم</span><span class="it">الدخل</span><span class="it on">المصروفات</span><span class="it">العملاء</span><span class="it">البنود</span><span class="it">البيانات الأساسية</span><span class="it">الموظفون</span><span class="it">الحدود</span></div>
+<div class="win-main"><div class="win-top"><b>المصروفات</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-scroll"><span class="ui-chip on">هذا الشهر</span><span class="ui-chip">البند</span><span class="ui-chip">القسم</span><span class="ui-chip">الحساب</span></div><div class="ui-tbl"><div class="hd"><span>التاريخ</span><span>البند</span><span>المبلغ</span></div><div class="rw"><span>12/01</span><span>إيجار</span><span>•••</span></div><div class="rw"><span>12/03</span><span>نت</span><span>•••</span></div><div class="rw"><span>12/05</span><span>ضيافة</span><span>•••</span></div></div><div class="ui-b ">إضافة مصروف</div></div></div></div></div><div class="cap">الفلاتر فوق، والجدول، والإجمالي على كل اللي مطابق.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-03"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>سجّل مصروف من «إضافة سريعة»</td><td>بيظهر في الجدول على طول</td><td class="st"></td></tr><tr><td class="ix">2</td><td>افتح «إضافة مصروف» وارفع معاه صورة فاتورة</td><td>بيتحفظ، والمرفق بيتفتح من التعديل</td><td class="st"></td></tr><tr><td class="ix">3</td><td>احفظ مصروف من غير قيمة أو بصفر</td><td>بيترفض ويقولك السبب</td><td class="st"></td></tr><tr><td class="ix">4</td><td>فلتر ببند وفترة</td><td>الصفوف والإجمالي بيتغيّروا مع بعض</td><td class="st"></td></tr><tr><td class="ix">5</td><td>غيّر عدد الصفوف في الصفحة</td><td>الإجمالي بيفضل زي ما هو</td><td class="st"></td></tr><tr><td class="ix">6</td><td>احذف مصروف واضغط «تراجع»</td><td>بيرجع مكانه</td><td class="st"></td></tr><tr><td class="ix">7</td><td>انسخ رابط مرفق وافتحه في نافذة خاصة من غير دخول</td><td>بيوديك لتسجيل الدخول، والملف مابيظهرش</td><td class="st"></td></tr></tbody></table></div>
+</section>
+<section class="sheet" id="tc04"><div class="sheet-head"><span class="tcid">TC-04</span><div><h2>الحدود — تحذير من غير منع</h2><div class="sub">النظام بينبّهك، بس عمره ما بيمنعك تسجّل</div></div></div>
+<div class="meta"><span class="m"><b>المراحل</b><span>P2.3 · P6.6 · P7.3</span></span><span class="m"><b>العنوان</b><span>/limits</span></span><span class="m"><b>الدور</b><span>مدير · محاسب</span></span></div><div class="cols"><div><p class="lede">لكل بند تقدر تحط حد أدنى وأقصى، يومي أو أسبوعي أو شهري أو سنوي. لو المصروف عدّى الحد بيتسجّل عادي، والتحذير بيظهر ويفضل ظاهر.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>تلات حالات: <b>تجاوز الحد</b> و<b>قرّب منه</b> و<b>أقل من الأدنى</b>.</li><li>شريط أحمر في الشاشات، وجرس فوق بعدد البنود المتجاوزة.</li><li>حد شهري عام للشركة كلها من الإعدادات، ونسبة تقرّر امتى يظهر تحذير «قرّب».</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/limits</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">البنود</span><span class="it">البيانات الأساسية</span><span class="it">الموظفون</span><span class="it on">الحدود</span><span class="it">التقارير</span><span class="it">استيراد وتصدير</span><span class="it">المستخدمون</span><span class="it">سجل التعديلات</span></div>
+<div class="win-main"><div class="win-top"><b>الحدود</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-c"><span class="ttl">إيجار <span class="ui-tag o">قرّب</span></span><span class="ui-bar"><i class="near" style="width:92%"></i></span></div><div class="ui-c"><span class="ttl">مواصلات <span class="ui-badge">تجاوز</span></span><span class="ui-bar"><i class="over" style="width:100%"></i></span></div></div></div></div></div><div class="cap">البنود المتجاوزة، والقريبة، واللي تحت الأدنى.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-04"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>حط لبند حد أقصى صغير، وسجّل عليه مصروف أكبر</td><td>المصروف بيتحفظ، والتحذير بيظهر بالحد والمصروف والزيادة</td><td class="st"></td></tr><tr><td class="ix">2</td><td>افتح شاشة «الحدود»</td><td>البند ظاهر في «البنود المتجاوزة للحد الأقصى»</td><td class="st"></td></tr><tr><td class="ix">3</td><td>بص على الجرس فوق</td><td>فيه عدد البنود المتجاوزة</td><td class="st"></td></tr><tr><td class="ix">4</td><td>ارفع الحد تاني</td><td>البند بيخرج من قايمة المتجاوزين</td><td class="st"></td></tr></tbody></table></div><div class="note warn"><span class="t">ناقص معروف</span>فيه «حد استثنائي» لفترة معيّنة شغّال في الحساب، بس <b>مالوش شاشة</b> تضيفه منها. موجود في <a href='#ap-open'>ملحق (أ)</a>.</div>
+</section>
+<section class="sheet" id="tc05"><div class="sheet-head"><span class="tcid">TC-05</span><div><h2>سلة المهملات</h2><div class="sub">مفيش حذف نهائي من أول مرة</div></div></div>
+<div class="meta"><span class="m"><b>المراحل</b><span>P6.7 · P12.10</span></span><span class="m"><b>العنوان</b><span>/trash</span></span><span class="m"><b>الدور</b><span>مدير · محاسب</span></span></div><div class="cols"><div><p class="lede">أي مصروف أو بند أو حركة دخل بتتحذف بتروح السلة وتخرج من كل الأرقام، وتقدر ترجّعها. المحو النهائي للمدير بس.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>تبويبات للمصروفات والدخل والبنود، وبحث، وتحديد أكتر من عنصر.</li><li>المحو النهائي محتاج تأكيد إنك فاهم إنه مابيرجعش، وبيمسح المرفق كمان.</li><li>مصروف بنده محذوف مابيرجعش قبل ما البند يرجع.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/trash</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">الحدود</span><span class="it">التقارير</span><span class="it">استيراد وتصدير</span><span class="it">المستخدمون</span><span class="it">سجل التعديلات</span><span class="it">الإعدادات</span><span class="it on">سلة المهملات</span><span class="it">حسابي</span></div>
+<div class="win-main"><div class="win-top"><b>سلة المهملات</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-scroll"><span class="ui-chip on">المصروفات</span><span class="ui-chip">الدخل</span><span class="ui-chip">البنود</span></div><div class="ui-tbl"><div class="hd"><span>العنصر</span><span>حذفه</span><span>إجراء</span></div><div class="rw"><span>مصروف</span><span>المدير</span><span>استعادة</span></div><div class="rw"><span>مصروف</span><span>المحاسب</span><span>استعادة</span></div></div></div></div></div></div><div class="cap">كل اللي اتحذف، ومين حذفه، وزرار الاستعادة.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-05"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>احذف مصروف وافتح السلة</td><td>موجود، ومكتوب مين حذفه وامتى</td><td class="st"></td></tr><tr><td class="ix">2</td><td>استعيده</td><td>بيرجع للجدول ويدخل في الأرقام تاني</td><td class="st"></td></tr><tr><td class="ix">3</td><td>احذف بند عليه مصروفات، وحاول تستعيد مصروف منه</td><td>بيترفض ويقولك استعيد البند الأول</td><td class="st"></td></tr><tr><td class="ix">4</td><td>بحساب المدير: اعمل «حذف نهائي» لعنصر تجريبي</td><td>لازم تعلّم على التأكيد الأول، وبعدها بيختفي خالص</td><td class="st"></td></tr></tbody></table></div>
+</section>
+<section class="sheet" id="tc06"><div class="sheet-head"><span class="tcid">TC-06</span><div><h2>لوحة التحكم</h2><div class="sub">صورة المصروفات كلها في شاشة واحدة</div></div></div>
+<div class="meta"><span class="m"><b>المراحل</b><span>P3 · P7</span></span><span class="m"><b>العنوان</b><span>/dashboard</span></span><span class="m"><b>الدور</b><span>مدير · محاسب</span></span></div><div class="cols"><div><p class="lede">اللوحة بتجاوب: صرفنا كام، وعلى إيه، وامتى، وهل زدنا ولا قلّينا. فيها فلتر زمني واحد بيحرّك التحليلات.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>أربع أرقام ثابتة: اليوم والشهر والسنة والتوقع لنهاية الشهر، وكل واحد بمقارنته.</li><li>تطوّر الإنفاق، وتوزيع البنود، وأعلى 5 بنود، وترتيب البنود. لما تدوس على بند بتشوف اللي تحته.</li><li>خريطة يومية لآخر 12 شهر، والصرف حسب الحساب، وأكبر الزيادات والنقصان.</li><li>آخر المصروفات، وأعلى المستفيدين، والاشتراكات المتكرّرة.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/dashboard</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it on">لوحة التحكم</span><span class="it">الدخل</span><span class="it">المصروفات</span><span class="it">العملاء</span><span class="it">البنود</span><span class="it">البيانات الأساسية</span><span class="it">الموظفون</span><span class="it">الحدود</span></div>
+<div class="win-main"><div class="win-top"><b>لوحة التحكم</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-grid2"><div class="ui-k"><span class="lb">مصروف اليوم</span><span class="vl">•••</span></div><div class="ui-k"><span class="lb">مصروف الشهر</span><span class="vl">•••</span></div></div><div class="ui-row"><div class="ui-c"><div class="ui-donut"></div></div><div class="ui-c"><div class="ui-bars"><i style="height:50%"></i><i style="height:75%"></i><i style="height:60%"></i></div></div></div><div class="ui-heat"><i class="a"></i><i class="b"></i><i class=""></i><i class="c"></i><i class="a"></i><i class=""></i><i class="b"></i><i class="a"></i><i class="c"></i><i class=""></i><i class="a"></i><i class="b"></i><i class=""></i><i class=""></i><i class="a"></i><i class="c"></i><i class="b"></i><i class="a"></i><i class=""></i><i class="b"></i><i class="c"></i><i class="a"></i><i class=""></i><i class="a"></i><i class="b"></i><i class=""></i><i class="c"></i></div></div></div></div></div><div class="cap">الأرقام الرئيسية، والتوزيع، والخريطة اليومية.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-06"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>غيّر الفترة من فوق</td><td>الرسوم والتحليلات بتتغيّر، والأربع أرقام الرئيسية ثابتة عن قصد</td><td class="st"></td></tr><tr><td class="ix">2</td><td>اضغط على رقم «مصروف الشهر»</td><td>بيفتح المصروفات على نفس الفترة</td><td class="st"></td></tr><tr><td class="ix">3</td><td>في «ترتيب البنود» اضغط على بند تحته فروع</td><td>الترتيب والرسم الاتنين بيعرضوا الفروع</td><td class="st"></td></tr><tr><td class="ix">4</td><td>سجّل مصروف من الإضافة السريعة في اللوحة</td><td>بيظهر في «آخر المصروفات»، والأرقام بتتحدّث</td><td class="st"></td></tr><tr><td class="ix">5</td><td>اختار فترة مافيهاش مصروفات</td><td>رسالة إن مافيش بيانات، مش رسم مكسور</td><td class="st"></td></tr></tbody></table></div><div class="note "><span class="t">خد بالك</span>اللوحة لسه <b>للمصروفات بس</b>. الدخل هيدخل الملخصات في P12.13 ولوحة المؤشرات في P14.</div>
+</section>
+<section class="sheet" id="tc07"><div class="sheet-head"><span class="tcid">TC-07</span><div><h2>التقارير والتصدير</h2><div class="sub">نفس الأرقام في ملف تبعته لحد</div></div></div>
+<div class="meta"><span class="m"><b>المراحل</b><span>P8.1 · P8.2</span></span><span class="m"><b>العنوان</b><span>/reports</span></span><span class="m"><b>الدور</b><span>مدير · محاسب</span></span></div><div class="cols"><div><p class="lede">سبع تقارير جاهزة: المصروفات، والبنود، والشهري، والسنوي، والمستفيدين، والاشتراكات، والحدود. التقرير بيتعرض على الشاشة زي ما هيطلع في الملف.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>تجميع حسب البند أو القسم أو الشهر أو السنة أو الحساب أو المستفيد.</li><li>تصدير Excel منسّق أو CSV، وتقرير PDF بالشعار والملخص والعربي فيه مظبوط.</li><li>الملف الكبير بيتجهّز في الخلفية ويظهر في صندوق التصدير فوق.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/reports</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">البيانات الأساسية</span><span class="it">الموظفون</span><span class="it">الحدود</span><span class="it on">التقارير</span><span class="it">استيراد وتصدير</span><span class="it">المستخدمون</span><span class="it">سجل التعديلات</span><span class="it">الإعدادات</span></div>
+<div class="win-main"><div class="win-top"><b>التقارير</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-row"><div class="ui-f"><span>تقرير المصروفات</span><span>▾</span></div><div class="ui-f"><span>القسم</span><span>▾</span></div></div><div class="ui-tbl"><div class="hd"><span>القسم</span><span>العمليات</span><span>الإجمالي</span></div><div class="rw"><span>برمجة</span><span>•</span><span>•••</span></div><div class="rw"><span>إدارة</span><span>•</span><span>•••</span></div><div class="rw"><span>مشترك</span><span>•</span><span>•••</span></div></div><div class="ui-row"><div class="ui-b ">Excel</div><div class="ui-b ghost">PDF</div></div></div></div></div></div><div class="cap">نوع التقرير وطريقة التجميع، وتحتهم التقرير نفسه.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-07"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>اختار «تقرير المصروفات» وجمّع حسب القسم</td><td>مجموع الصفوف بيساوي إجمالي الفترة</td><td class="st"></td></tr><tr><td class="ix">2</td><td>صدّر Excel وافتحه</td><td>العربي سليم، وفيه صف إجمالي</td><td class="st"></td></tr><tr><td class="ix">3</td><td>نزّل تقرير PDF من اللوحة</td><td>الحروف العربية متصلة وفي اتجاهها الصح</td><td class="st"></td></tr><tr><td class="ix">4</td><td>فلتر المصروفات وصدّر من شاشتها</td><td>الملف فيه المفلتر بس</td><td class="st"></td></tr></tbody></table></div>
+</section>
+<section class="sheet" id="tc08"><div class="sheet-head"><span class="tcid">TC-08</span><div><h2>استيراد مصروفات من ملف</h2><div class="sub">شوف اللي هيدخل قبل ما أي حاجة تتكتب</div></div></div>
+<div class="meta"><span class="m"><b>المرحلة</b><span>P8.4</span></span><span class="m"><b>العنوان</b><span>/data</span></span><span class="m"><b>الدور</b><span>مدير · محاسب</span></span></div><div class="cols"><div><p class="lede">ترفع ملف Excel أو CSV أو JSON، والنظام بيخمّن كل عمود يقابل إيه، وبعدها بيعرضلك اللي هيدخل واللي هيترفض وليه.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>قالب فاضي جاهز للتنزيل.</li><li>قرارك وقت التأكيد: <b>الكل أو لا شيء</b>، أو <b>السليم بس</b>.</li><li>ملف بأسباب رفض كل صف.</li><li>اختيار إن البنود الناقصة تتعمل لوحدها.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/data</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">الموظفون</span><span class="it">الحدود</span><span class="it">التقارير</span><span class="it on">استيراد وتصدير</span><span class="it">المستخدمون</span><span class="it">سجل التعديلات</span><span class="it">الإعدادات</span><span class="it">سلة المهملات</span></div>
+<div class="win-main"><div class="win-top"><b>استيراد وتصدير</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-step"><b>الملف</b><i class="on"></i><b>الأعمدة</b><i class="on"></i><b>المعاينة</b><i></i><b>النتيجة</b></div><div class="ui-grid2"><div class="ui-k"><span class="lb">هيتستورد</span><span class="vl">4</span></div><div class="ui-k"><span class="lb">هيترفض</span><span class="vl">1</span></div></div><div class="ui-row"><div class="ui-b ">استورد السليم</div><div class="ui-b ghost">الكل أو لا شيء</div></div></div></div></div></div><div class="cap">المعاينة قبل الكتابة.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-08"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>نزّل القالب واملاه بخمس صفوف، واحد فيهم بتاريخ غلط</td><td>الملف جاهز للرفع بنفس أسماء الأعمدة</td><td class="st"></td></tr><tr><td class="ix">2</td><td>ارفعه وكمّل للمعاينة</td><td>4 هيتستوردوا وواحد هيترفض بسببه، ولسه مافيش حاجة اتكتبت</td><td class="st"></td></tr><tr><td class="ix">3</td><td>اختار «الكل أو لا شيء» واستورد</td><td>مافيش ولا صف بيدخل</td><td class="st"></td></tr><tr><td class="ix">4</td><td>ارفعه تاني واختار «استورد السليم»</td><td>4 مصروفات بيتسجّلوا، والمرفوض ظاهر</td><td class="st"></td></tr></tbody></table></div><div class="note "><span class="t">حدود الاستيراد دلوقتي</span>الاستيراد <b>للمصروفات بس</b>، والقسم بيتاخد من البند. قوالب الدخل والمرتبات ورأس المال وبيانات 2016–2026 في P13.</div>
+</section>
+<section class="sheet" id="tc09"><div class="sheet-head"><span class="tcid">TC-09</span><div><h2>النسخة الاحتياطية والاستعادة</h2><div class="sub">كل بيانات النظام في ملف واحد</div></div></div>
+<div class="meta"><span class="m"><b>المراحل</b><span>P8.3 · P8.5 · P12.9</span></span><span class="m"><b>العنوان</b><span>/data</span></span><span class="m"><b>الدور</b><span>مدير</span></span></div><div class="cols"><div><p class="lede">ملف واحد فيه البنود والمصروفات والدخل والعملاء والحسابات والإعدادات، ومعاهم المحذوف. الاستعادة بترجّع النظام لحالة الملف.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>اتجرّبت باختبار بيهدّ قاعدة البيانات في نصّه ويبنيها من الملف.</li><li>النظام بيتعرّف على ملف النسخة لوحده ويحذّرك قبل الاستبدال.</li><li>ملف أقدم من نظام الدخل بيترفض لو فيه دخل متسجّل ممكن يضيع.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/data</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">الموظفون</span><span class="it">الحدود</span><span class="it">التقارير</span><span class="it on">استيراد وتصدير</span><span class="it">المستخدمون</span><span class="it">سجل التعديلات</span><span class="it">الإعدادات</span><span class="it">سلة المهملات</span></div>
+<div class="win-main"><div class="win-top"><b>استيراد وتصدير</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-c"><span class="ttl">نسخة احتياطية كاملة</span><span class="mut">كل البيانات ومعاها المحذوفات</span></div><div class="ui-b ">تنزيل نسخة احتياطية</div><div class="ui-c"><span class="ui-tag o">الاستعادة بتستبدل كل حاجة</span></div></div></div></div></div><div class="cap">التنزيل من هنا، والاستعادة برفع الملف.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-09"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>نزّل نسخة احتياطية</td><td>ملف JSON بينزل</td><td class="st"></td></tr><tr><td class="ix">2</td><td>ارفع نفس الملف في الاستيراد</td><td>بيقولك إنها نسخة كاملة، وإن الاستعادة بتستبدل كل حاجة</td><td class="st"></td></tr><tr><td class="ix">3</td><td><b>على بيانات تجريبية بس:</b> سجّل مصروف، وبعدها استعيد النسخة</td><td>المصروف الجديد بيختفي والبيانات بترجع زي وقت النسخة</td><td class="st"></td></tr><tr><td class="ix">4</td><td>ادخل بحساب المحاسب</td><td>زرار تنزيل النسخة مش متاح له</td><td class="st"></td></tr></tbody></table></div><div class="note bug"><span class="t">الاستعادة بتمسح الموجود</span>ماتجرّبهاش على بيانات حقيقية. و<b>ملفات الفواتير مش جوّه النسخة</b> (مكانها بس اللي محفوظ)، و<b>الموظفين لسه مش فيها</b> لحد P14.</div>
+</section>
+<section class="sheet" id="tc10"><div class="sheet-head"><span class="tcid">TC-10</span><div><h2>الإعدادات العامة</h2><div class="sub">الشركة والعملة واللغة والحدود</div></div></div>
+<div class="meta"><span class="m"><b>المراحل</b><span>بطلبك بعد P10.4</span></span><span class="m"><b>العنوان</b><span>/settings</span></span><span class="m"><b>الدور</b><span>مدير</span></span></div><div class="cols"><div><p class="lede">مكان واحد لإعدادات الشركة. اسم الشركة وشعارها بيظهروا في النظام وفي تقارير PDF.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>اسم الشركة والشعار، والعملة، واللغة والمظهر الافتراضيين.</li><li>شكل الأرقام: 0123 أو ٠١٢٣، والتاريخ الهجري جنب الميلادي.</li><li>الحد الشهري العام، ونسبة التحذير، وبداية السنة المالية.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/settings</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">الحدود</span><span class="it">التقارير</span><span class="it">استيراد وتصدير</span><span class="it">المستخدمون</span><span class="it">سجل التعديلات</span><span class="it on">الإعدادات</span><span class="it">سلة المهملات</span><span class="it">حسابي</span></div>
+<div class="win-main"><div class="win-top"><b>الإعدادات</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-f"><span>اسم الشركة</span><span>Xtreme</span></div><div class="ui-f"><span>العملة الافتراضية</span><span>ج.م</span></div><div class="ui-f"><span>شكل الأرقام</span><span>0123</span></div><div class="ui-f"><span>نسبة التحذير من الحد</span><span>٪</span></div></div></div></div></div><div class="cap">الإعدادات العامة، وتحتها النِسَب بتاريخ سريان والحسابات.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-10"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>غيّر اسم الشركة وارفع شعار</td><td>الاتنين بيظهروا في النظام وفي تقرير PDF جديد</td><td class="st"></td></tr><tr><td class="ix">2</td><td>غيّر الأرقام لعربية</td><td>الأرقام في الشاشات العربية بتبقى ٠١٢٣</td><td class="st"></td></tr><tr><td class="ix">3</td><td>فعّل التاريخ الهجري</td><td>بيظهر جنب الميلادي</td><td class="st"></td></tr></tbody></table></div>
+</section>
+<section class="sheet" id="tc11"><div class="sheet-head"><span class="tcid">TC-11</span><div><h2>الأدوار والمستخدمون</h2><div class="sub">كل واحد يشوف شغله بس</div></div></div>
+<div class="meta"><span class="m"><b>التاسك</b><span>P12.1</span></span><span class="m"><b>العنوان</b><span>/users · /account</span></span><span class="m"><b>الدور</b><span>مدير</span></span></div><div class="cols"><div><p class="lede">تلات أدوار بصلاحيات مكتوبة مرة واحدة في النظام، ونفس الجدول معروض في الشاشة. اللي مش مسموح لك مابيظهرش في القائمة أصلاً.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>المدير بيعمل الحسابات، وبيوقّفها، وبيطلّع كلمة مرور جديدة.</li><li>المحاسب بيعدّل أو يحذف حركات <b>آخر 30 يوم</b> بس، بتاريخ الحركة نفسها.</li><li>الحساب بيتوقف ومابيتحذفش، عشان اسم اللي سجّل كل حركة يفضل موجود.</li><li>شاشة «حسابي» لكل واحد: دوره وصلاحياته ولغته.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/users</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">الحدود</span><span class="it">التقارير</span><span class="it">استيراد وتصدير</span><span class="it on">المستخدمون</span><span class="it">سجل التعديلات</span><span class="it">الإعدادات</span><span class="it">سلة المهملات</span><span class="it">حسابي</span></div>
+<div class="win-main"><div class="win-top"><b>المستخدمون</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-tbl"><div class="hd"><span>الشخص</span><span>الدور</span><span>الحالة</span></div><div class="rw"><span>المدير</span><span>مدير</span><span>نشط</span></div><div class="rw"><span>الحسابات</span><span>محاسب</span><span>نشط</span></div><div class="rw"><span>المبيعات</span><span>سيلز</span><span>متوقف</span></div></div><div class="ui-b ">إضافة حساب</div></div></div></div></div><div class="cap">الحسابات، وتحتها جدول صلاحيات كل دور.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-11"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>اعمل حساب محاسب وحساب سيلز</td><td>الاتنين بيظهروا في القايمة</td><td class="st"></td></tr><tr><td class="ix">2</td><td>ادخل بالسيلز</td><td>قايمته «العملاء» و«حسابي» بس، ومافيش جرس حدود</td><td class="st"></td></tr><tr><td class="ix">3</td><td>بالسيلز افتح /dashboard من شريط العنوان</td><td>ممنوع</td><td class="st"></td></tr><tr><td class="ix">4</td><td>بالمحاسب عدّل مصروف تاريخه أقدم من 30 يوم</td><td>ممنوع</td><td class="st"></td></tr><tr><td class="ix">5</td><td>وقّف حساب السيلز وحاول تدخل بيه</td><td>بيقولك إن الحساب متوقف</td><td class="st"></td></tr><tr><td class="ix">6</td><td>حاول تغيّر دورك إنت أو توقف نفسك</td><td>بيترفض</td><td class="st"></td></tr></tbody></table></div>
+</section>
+<section class="sheet" id="tc12"><div class="sheet-head"><span class="tcid">TC-12</span><div><h2>سجل التعديلات</h2><div class="sub">مين غيّر إيه، وامتى، ومن كام لكام</div></div></div>
+<div class="meta"><span class="m"><b>التاسك</b><span>P12.2</span></span><span class="m"><b>العنوان</b><span>/audit</span></span><span class="m"><b>الدور</b><span>مدير</span></span></div><div class="cols"><div><p class="lede">كل إضافة وتعديل وحذف في النظام بيسيب سطر فيه القيمة القديمة والجديدة. السجل للقراءة بس.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>فلاتر بالحساب والموديول ونوع التغيير والفترة.</li><li>تغيير الإعدادات بيتسجّل كمان.</li><li>كلمات المرور عمرها ما بتتكتب في السجل.</li><li>فيه خانة للسبب، وهتبقى إجبارية بعد قفل الشهر في P12.11.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/audit</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">الحدود</span><span class="it">التقارير</span><span class="it">استيراد وتصدير</span><span class="it">المستخدمون</span><span class="it on">سجل التعديلات</span><span class="it">الإعدادات</span><span class="it">سلة المهملات</span><span class="it">حسابي</span></div>
+<div class="win-main"><div class="win-top"><b>سجل التعديلات</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-tbl"><div class="hd"><span>مين</span><span>إيه</span><span>من ← إلى</span></div><div class="rw"><span>المدير</span><span>مصروف</span><span>500 ← 700</span></div><div class="rw"><span>المحاسب</span><span>عميل</span><span>إضافة</span></div></div></div></div></div></div><div class="cap">السجل، والقيمة قبل وبعد.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-12"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>عدّل قيمة مصروف وافتح السجل</td><td>سطر بالقيمة القديمة والجديدة واسمك</td><td class="st"></td></tr><tr><td class="ix">2</td><td>فلتر بالموديول «الدخل»</td><td>حركات الدخل بس</td><td class="st"></td></tr><tr><td class="ix">3</td><td>غيّر إعداد وارجع للسجل</td><td>التغيير متسجّل تحت «الإعدادات»</td><td class="st"></td></tr></tbody></table></div>
+</section>
+<section class="sheet" id="tc13"><div class="sheet-head"><span class="tcid">TC-13</span><div><h2>قسم لكل مصروف</h2><div class="sub">الأساس اللي هيبني ربحية كل قسم</div></div></div>
+<div class="meta"><span class="m"><b>التاسك</b><span>P12.3</span></span><span class="m"><b>بتلاقيه في</b><span>فورم المصروف · الفلاتر · التقارير</span></span><span class="m"><b>الدور</b><span>مدير · محاسب</span></span></div><div class="cols"><div><p class="lede">كل مصروف بقى تابع لقسم من تسعة: برمجة، سوشيال ميديا، إعلانات جوجل، استضافة، هوية، تصوير، سيلز وتسويق، إدارة، ومشترك.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>القسم بينزل لوحده من البند، وتقدر تغيّره على المصروف نفسه.</li><li>لو البند مالوش قسم، المصروف بيروح على «مشترك».</li><li>المصروفات القديمة كلها اتوزّعت على أقسامها.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/expenses</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">لوحة التحكم</span><span class="it">الدخل</span><span class="it on">المصروفات</span><span class="it">العملاء</span><span class="it">البنود</span><span class="it">البيانات الأساسية</span><span class="it">الموظفون</span><span class="it">الحدود</span></div>
+<div class="win-main"><div class="win-top"><b>المصروفات</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-f"><span>البند</span><span>سيرفرات</span></div><div class="ui-f"><span>القسم</span><span>حسب البند</span></div><div class="ui-f"><span>القيمة</span><span>•••</span></div><div class="ui-b ">حفظ</div></div></div></div></div><div class="cap">القسم في فورم المصروف.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-13"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>سجّل مصروف على بند له قسم افتراضي</td><td>القسم بينزل لوحده</td><td class="st"></td></tr><tr><td class="ix">2</td><td>غيّر القسم في الفورم واحفظ</td><td>بيتحفظ اللي إنت اخترته</td><td class="st"></td></tr><tr><td class="ix">3</td><td>فلتر المصروفات بقسم</td><td>مصروفات القسم ده بس</td><td class="st"></td></tr></tbody></table></div>
+</section>
+<section class="sheet" id="tc14"><div class="sheet-head"><span class="tcid">TC-14</span><div><h2>شجرة بنود الشركة والبنود النظامية</h2><div class="sub">بنود Xtreme الفعلية بدل البنود العامة</div></div></div>
+<div class="meta"><span class="m"><b>التاسك</b><span>P12.4</span></span><span class="m"><b>العنوان</b><span>/categories</span></span><span class="m"><b>الدور</b><span>مدير</span></span></div><div class="cols"><div><p class="lede">الـ 41 بند العام اتبدّلوا بشجرة الشركة من ملحق (ب) في وثيقة المتطلبات: 12 بند رئيسي و45 فرعي. والمصروفات القديمة اتنقلت للبنود الجديدة من غير ما يضيع صف.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>«ديون معدومة» و«مصروفات من رأس المال» <b>بنود نظامية</b>: مابتتعدّلش ومابتتحذفش بالإيد.</li><li>علامة «مدفوع من رأس المال» على أي مصروف دفعه شريك من جيبه.</li><li>مصروف ولّده النظام مابيتعدّلش يدوي.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/categories</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">الدخل</span><span class="it">المصروفات</span><span class="it">العملاء</span><span class="it on">البنود</span><span class="it">البيانات الأساسية</span><span class="it">الموظفون</span><span class="it">الحدود</span><span class="it">التقارير</span></div>
+<div class="win-main"><div class="win-top"><b>البنود</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-tree"><div class="r"><span class="nm">المرتبات</span></div><div class="r"><span class="nm">تسويق الشركة</span></div><div class="r"><span class="nm">بنود نظامية</span><span class="ui-tag b">نظامي</span></div><div class="r d1"><span class="nm">ديون معدومة</span><span class="ui-tag b">نظامي</span></div></div></div></div></div></div><div class="cap">البنود النظامية متعلّمة ومقفولة.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-14"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>بص على «بنود نظامية» في الشجرة</td><td>عليها علامة «نظامي» ومالهاش أزرار تعديل</td><td class="st"></td></tr><tr><td class="ix">2</td><td>افتح فورم مصروف ودوّر على بند نظامي</td><td>مش معروض للاختيار</td><td class="st"></td></tr><tr><td class="ix">3</td><td>سجّل مصروف بعلامة «مدفوع من رأس المال»</td><td>بيتحفظ ويفضل محسوب في المصروفات</td><td class="st"></td></tr></tbody></table></div>
+</section>
+<section class="sheet" id="tc15"><div class="sheet-head"><span class="tcid">TC-15</span><div><h2>الحسابات بدل طرق الدفع</h2><div class="sub">الفلوس خرجت منين ودخلت فين</div></div></div>
+<div class="meta"><span class="m"><b>التاسك</b><span>P12.5</span></span><span class="m"><b>العنوان</b><span>/settings</span></span><span class="m"><b>الدور</b><span>مدير</span></span></div><div class="cols"><div><p class="lede">بدل قايمة ثابتة لطرق الدفع، بقى فيه حسابات تقدر تزوّدها: خزنة، حساب بنكي، بطاقة، فودافون كاش، إنستاباي. وحسب قرارك هي <b>اختيار من قايمة بس</b>، من غير رقم حساب ولا رصيد افتتاحي.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>نفس القايمة للمصروفات والدخل.</li><li>حساب افتراضي بينزل لوحده.</li><li>المصروفات القديمة كلها اتنقلت لحساباتها.</li><li>حساب عليه مصروفات مابيتحذفش، بيتوقف.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/settings</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">الحدود</span><span class="it">التقارير</span><span class="it">استيراد وتصدير</span><span class="it">المستخدمون</span><span class="it">سجل التعديلات</span><span class="it on">الإعدادات</span><span class="it">سلة المهملات</span><span class="it">حسابي</span></div>
+<div class="win-main"><div class="win-top"><b>الإعدادات</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-tbl"><div class="hd"><span>الحساب</span><span>النوع</span><span>الحالة</span></div><div class="rw"><span>خزنة</span><span>خزنة</span><span>الافتراضي</span></div><div class="rw"><span>حساب بنكي</span><span>بنك</span><span>شغّال</span></div><div class="rw"><span>فودافون كاش</span><span>محفظة</span><span>شغّال</span></div></div><div class="ui-b ">إضافة حساب</div></div></div></div></div><div class="cap">كارت الحسابات جوّه الإعدادات.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-15"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>ضيف حساب جديد من الإعدادات</td><td>بيظهر في فورم المصروف وفورم الدخل</td><td class="st"></td></tr><tr><td class="ix">2</td><td>خلّيه الافتراضي وافتح مصروف جديد</td><td>هو المختار سلفاً</td><td class="st"></td></tr><tr><td class="ix">3</td><td>حاول تحذف حساب عليه مصروفات</td><td>بيترفض ويقترح توقفه</td><td class="st"></td></tr></tbody></table></div><div class="note warn"><span class="t">لسه ناقص</span><b>رصيد كل حساب</b> (داخل − خارج − تكاليف) تقرير هييجي في P12.13.</div>
+</section>
+<section class="sheet" id="tc16"><div class="sheet-head"><span class="tcid">TC-16</span><div><h2>العملاء والبيانات الأساسية</h2><div class="sub">القوايم اللي شاشة الدخل بتختار منها</div></div></div>
+<div class="meta"><span class="m"><b>التاسك</b><span>P12.6</span></span><span class="m"><b>العنوان</b><span>/clients · /base-data</span></span><span class="m"><b>الدور</b><span>مدير · محاسب · سيلز (عملاءه)</span></span></div><div class="cols"><div><p class="lede">العميل باسمه وشركته وموبايله والسيلز المسؤول ومصدره. ومعاه الخدمات، وأنواع التكاليف المباشرة، ومصادر العملاء، وأسعار الصرف.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li><b>6 خدمات:</b> تطوير وبرمجة، سوشيال ميديا، إعلانات جوجل، استضافة، هوية، إنتاج ميديا.</li><li><b>7 أنواع تكاليف</b>، وكل نوع بيظهر مع خدماته بس، و«أخرى» مع الكل.</li><li><b>8 مصادر</b> للعملاء، زي فيسبوك وجوجل وترشيح عميل.</li><li>منع تكرار العميل بالموبايل (مهما كانت طريقة كتابته) وبالاسم.</li><li>سعر صرف واحد لكل عملة في اليوم، والتسجيل التاني تصحيح.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/clients</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">لوحة التحكم</span><span class="it">الدخل</span><span class="it">المصروفات</span><span class="it on">العملاء</span><span class="it">البنود</span><span class="it">البيانات الأساسية</span><span class="it">الموظفون</span><span class="it">الحدود</span></div>
+<div class="win-main"><div class="win-top"><b>العملاء</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-tbl"><div class="hd"><span>العميل</span><span>السيلز</span><span>الحالة</span></div><div class="rw"><span>عميل أ</span><span>سيلز 1</span><span>نشِط</span></div><div class="rw"><span>عميل ب</span><span>سيلز 2</span><span>متوقف</span></div></div><div class="ui-b ">إضافة عميل</div></div></div></div></div><div class="cap">العملاء. السيلز بيشوف عملاءه بس.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-16"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>ضيف عميل برقم موبايل</td><td>بيتحفظ</td><td class="st"></td></tr><tr><td class="ix">2</td><td>ضيف عميل تاني بنفس الرقم مكتوب بمسافات</td><td>بيترفض ويقولك مين العميل الموجود</td><td class="st"></td></tr><tr><td class="ix">3</td><td>ادخل بالسيلز وافتح العملاء</td><td>عملاءه بس</td><td class="st"></td></tr><tr><td class="ix">4</td><td>سجّل سعر دولار لنفس اليوم مرتين</td><td>سطر واحد بآخر سعر</td><td class="st"></td></tr><tr><td class="ix">5</td><td>حاول تحذف خدمة عليها دخل</td><td>بيترفض ويقترح توقفها</td><td class="st"></td></tr><tr><td class="ix">6</td><td>بالمحاسب افتح تعديل خدمة</td><td>ضريبة الإيراد وقاعدة الصافي معروضين ومش بيتعدّلوا</td><td class="st"></td></tr></tbody></table></div>
+</section>
+<section class="sheet" id="tc17"><div class="sheet-head"><span class="tcid">TC-17</span><div><h2>الموظفون وتاريخ أقسامهم</h2><div class="sub">النقل من قسم لقسم محفوظ بتاريخه</div></div></div>
+<div class="meta"><span class="m"><b>التاسك</b><span>P12.7</span></span><span class="m"><b>العنوان</b><span>/employees</span></span><span class="m"><b>الدور</b><span>مدير</span></span></div><div class="cols"><div><p class="lede">اسم الموظف ووظيفته وبدايته ومرتبه الحالي وقسمه، ولو سيلز نسبة عمولته. لما بيتنقل، الشهور القديمة بتفضل على قسمه القديم.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>تاريخ كامل للأقسام، مع تراجع عن نقلة اتكتبت غلط.</li><li>الموظف ممكن يتربط بحساب دخول، وكل حساب لموظف واحد.</li><li>اللي مشي بياخد تاريخ خروج بدل الحذف.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/employees</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">العملاء</span><span class="it">البنود</span><span class="it">البيانات الأساسية</span><span class="it on">الموظفون</span><span class="it">الحدود</span><span class="it">التقارير</span><span class="it">استيراد وتصدير</span><span class="it">المستخدمون</span></div>
+<div class="win-main"><div class="win-top"><b>الموظفون</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-tbl"><div class="hd"><span>الموظف</span><span>القسم</span><span>البداية</span></div><div class="rw"><span>موظف 1</span><span>برمجة</span><span>2024</span></div><div class="rw"><span>موظف 2</span><span>سيلز</span><span>2025</span></div></div><div class="ui-c"><span class="ttl">الأقسام</span><span class="mut">سيلز وتسويق ← إعلانات جوجل</span></div></div></div></div></div><div class="cap">الموظفون، ومن «الأقسام» تاريخ كل واحد.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-17"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>ضيف موظف على قسم</td><td>بيظهر بقسمه</td><td class="st"></td></tr><tr><td class="ix">2</td><td>انقله لقسم تاني من تاريخ معيّن</td><td>القسم الجديد من التاريخ ده، والقديم فاضل في التاريخ</td><td class="st"></td></tr><tr><td class="ix">3</td><td>انقله لنفس القسم اللي هو عليه</td><td>بيترفض</td><td class="st"></td></tr><tr><td class="ix">4</td><td>اكتب تاريخ خروج قبل البداية</td><td>بيترفض</td><td class="st"></td></tr></tbody></table></div><div class="note "><span class="t">المرتبات نفسها لسه</span>كشف المرتبات والسلف والعمولات في P14. اللي هنا هو الأساس بتاعهم.</div>
+</section>
+<section class="sheet" id="tc18"><div class="sheet-head"><span class="tcid">TC-18</span><div><h2>النِسَب بتاريخ سريان</h2><div class="sub">تغيّر النسبة من بكرة، والقديم مايتحركش</div></div></div>
+<div class="meta"><span class="m"><b>التاسك</b><span>P12.8</span></span><span class="m"><b>العنوان</b><span>/settings</span></span><span class="m"><b>الدور</b><span>مدير</span></span></div><div class="cols"><div><p class="lede">كل نسبة بتدخل في حساب فلوس بقى لها «تسري من». الحركة بتتحسب بالنسبة اللي كانت سارية <b>يوم الحركة</b>.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>القيمة المضافة على الإعلانات 14% والخصم الإضافي 3%.</li><li>ضريبة الإيراد لكل خدمة، ونسبة عمولة كل سيلز.</li><li>تاريخ كل إعداد ظاهر، وتقدر تشيل سطر غلط.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/settings</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">الحدود</span><span class="it">التقارير</span><span class="it">استيراد وتصدير</span><span class="it">المستخدمون</span><span class="it">سجل التعديلات</span><span class="it on">الإعدادات</span><span class="it">سلة المهملات</span><span class="it">حسابي</span></div>
+<div class="win-main"><div class="win-top"><b>الإعدادات</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-c"><span class="ttl">القيمة المضافة على الإعلانات</span><span class="mut">14% · القيمة الافتراضية</span></div><div class="ui-c"><span class="ttl">نسبة الخصم الإضافية</span><span class="mut">3% · القيمة الافتراضية</span></div><div class="ui-row"><div class="ui-f"><span>القيمة</span><span>15</span></div><div class="ui-f"><span>تسري من</span><span>أول الشهر</span></div></div><div class="ui-b ">حفظ</div></div></div></div></div><div class="cap">القيمة واليوم اللي بتبدأ منه.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-18"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>غيّر القيمة المضافة لـ 15% من أول الشهر الجاي</td><td>القيمة الحالية فاضلة 14%، والسطر الجديد ظاهر بتاريخه</td><td class="st"></td></tr><tr><td class="ix">2</td><td>سجّل دخل بإنفاق إعلانات بتاريخ النهاردة</td><td>محسوب بـ 14%</td><td class="st"></td></tr><tr><td class="ix">3</td><td>احذف السطر الجديد</td><td>الإعداد بيرجع زي ما كان</td><td class="st"></td></tr></tbody></table></div><div class="note warn"><span class="t">إعدادات موجودة ولسه مالهاش تأثير</span><b>حد اعتماد المدير</b> (P12.11)، و<b>توزيع المشترك</b> (P14.4)، و<b>حدود التنبيهات السبعة</b> (P14.9). تقدر تكتبهم، بس لسه مافيش حاجة بتستخدمهم.</div>
+</section>
+<section class="sheet" id="tc19"><div class="sheet-head"><span class="tcid">TC-19</span><div><h2>محرك الصافي</h2><div class="sub">المحصّل − التكاليف المباشرة − الضريبة</div></div></div>
+<div class="meta"><span class="m"><b>التاسك</b><span>P12.9</span></span><span class="m"><b>بتلاقيه في</b><span>ملخص شاشة الدخل</span></span><span class="m"><b>الدور</b><span>مدير · محاسب</span></span></div><div class="cols"><div><p class="lede">كل حركة دخل بيتحسبلها صافي ويتخزّن معاها. في السوشيال ميديا وإعلانات جوجل، تكلفة الحركة بتتضرب في القيمة المضافة والخصم الإضافي.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>الأربع أرقام (المحصّل والتكلفة والضريبة والصافي) بتتخزّن، فالقديم مايتغيّرش لو النِسَب اتغيّرت.</li><li>الضريبة على الحركات اللي ليها فاتورة ضريبية بس.</li><li><b>قرارك:</b> التكلفة والضريبة لأقرب جنيه، والنص لفوق. المحصّل بيفضل بقروشه.</li><li>تكلفة العميل مابتدخلش مصروفات الشركة، عشان ماتتخصمش مرتين.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/income</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">لوحة التحكم</span><span class="it on">الدخل</span><span class="it">المصروفات</span><span class="it">العملاء</span><span class="it">البنود</span><span class="it">البيانات الأساسية</span><span class="it">الموظفون</span><span class="it">الحدود</span></div>
+<div class="win-main"><div class="win-top"><b>الدخل</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-c"><span class="ttl">المحصّل</span><span class="mut">20,000</span></div><div class="ui-c"><span class="ttl">التكلفة</span><span class="mut">4,000 × 1.14 × 1.03 = 4,696.80 ← 4,697</span></div><div class="ui-c"><span class="ttl">الصافي</span><span class="mut">15,303</span></div></div></div></div></div><div class="cap">مثال وثيقة المتطلبات محسوب خطوة خطوة.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-19"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>سجّل دخل سوشيال ميديا بـ 20,000 وعليه إنفاق إعلانات 4,000</td><td>التكلفة <b>4,697</b> والصافي <b>15,303</b></td><td class="st"></td></tr><tr><td class="ix">2</td><td>سجّل دخل استضافة بـ 5,000 وعليه دومين 500</td><td>التكلفة 500 زي ما هي، والصافي 4,500</td><td class="st"></td></tr><tr><td class="ix">3</td><td>علّم «فاتورة ضريبية» على خدمة ضريبتها صفر</td><td>الصافي مابيتغيّرش</td><td class="st"></td></tr></tbody></table></div><div class="note "><span class="t">النتايج دي على النِسَب الافتراضية</span>14% قيمة مضافة و3% خصم إضافي، وضريبة إيراد صفر. لو غيّرتهم الأرقام هتختلف.</div>
+</section>
+<section class="sheet" id="tc20"><div class="sheet-head"><span class="tcid">TC-20</span><div><h2>شاشة تسجيل الدخل</h2><div class="sub">آخر حاجة خلصت</div></div></div>
+<div class="meta"><span class="m"><b>التاسك</b><span>P12.10</span></span><span class="m"><b>العنوان</b><span>/income</span></span><span class="m"><b>الدور</b><span>مدير · محاسب</span></span></div><div class="cols"><div><p class="lede">بتختار العميل والخدمة، وتكتب المبلغ والعملة، وتضيف التكاليف المباشرة. والملخص تحت بيوريك الصافي <b>قبل الحفظ</b>، وهو نفس الرقم اللي هيتخزّن.</p><h3 class="block">اللي اتعمل</h3><ul class="clean"><li>لو العملة مش جنيه، النظام بيقترح آخر سعر صرف متسجّل وإنت بتأكد أو تغيّر.</li><li>السيلز والعملة بينزلوا من بيانات العميل.</li><li>كل سطر تكلفة له نوع ومبلغ والحساب اللي اتدفع منه.</li><li>مرفق للفاتورة أو إيصال التحويل.</li><li>التعديل بيعيد الحساب بنِسَب يوم التحصيل، والحذف بيروح السلة حسب قرارك.</li></ul></div><div class="fig"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="url">/income</span></div>
+<div class="win-body"><div class="win-side"><div class="brandrow"><b>X</b>CompanyCash</div><span class="it">لوحة التحكم</span><span class="it on">الدخل</span><span class="it">المصروفات</span><span class="it">العملاء</span><span class="it">البنود</span><span class="it">البيانات الأساسية</span><span class="it">الموظفون</span><span class="it">الحدود</span></div>
+<div class="win-main"><div class="win-top"><b>الدخل</b><span class="sp"></span><span>ابحث…</span></div><div class="win-pad"><div class="ui-row"><div class="ui-f"><span>العميل</span><span>عميل أ</span></div><div class="ui-f"><span>الخدمة</span><span>تطوير</span></div></div><div class="ui-row"><div class="ui-f"><span>المبلغ</span><span>1,000</span></div><div class="ui-f"><span>السعر</span><span>50</span></div></div><div class="ui-c"><span class="ttl">الملخص قبل الحفظ</span><span class="mut">الإجمالي 50,000 · الصافي 50,000</span></div><div class="ui-b ">حفظ</div></div></div></div></div><div class="cap">الفورم، والملخص في آخره.</div></div></div><h3 class="block">راجعه بنفسك</h3><div class="tcwrap"><table class="tc" data-tc="TC-20"><thead><tr><th class="ix">#</th><th>الخطوة</th><th>النتيجة المتوقعة</th><th class="st">الحالة</th></tr></thead><tbody><tr><td class="ix">1</td><td>سجّل 1,000 دولار بسعر 50</td><td>بيتخزّن 1,000 دولار و50,000 جنيه</td><td class="st"></td></tr><tr><td class="ix">2</td><td>امسح سعر الصرف وحاول تحفظ</td><td>بيترفض ويطلب السعر</td><td class="st"></td></tr><tr><td class="ix">3</td><td>ضيف سطر تكلفة وبص على الملخص</td><td>الصافي بيتغيّر قبل الحفظ</td><td class="st"></td></tr><tr><td class="ix">4</td><td>غيّر الخدمة لخدمة تانية</td><td>نوع التكلفة اللي مش متاح للخدمة الجديدة بيتفضّى</td><td class="st"></td></tr><tr><td class="ix">5</td><td>عدّل مبلغ حركة متسجّلة</td><td>الصافي بيتحسب تاني، والتغيير في السجل</td><td class="st"></td></tr><tr><td class="ix">6</td><td>ارفع فاتورة وافتحها من التعديل</td><td>بتتفتح</td><td class="st"></td></tr><tr><td class="ix">7</td><td>احذف الحركة وارجّعها من السلة</td><td>بترجع بنفس أرقامها</td><td class="st"></td></tr></tbody></table></div><div class="note warn"><span class="t">راجع دول أكتر من غيرهم</span>تعديل حركة، والمرفق، والمحو النهائي، ودخول المحاسب متغطّيين باختبارات آلية، بس <b>محدّش جرّبهم في المتصفح لسه</b>. ولا اتشافت الشاشة بالإنجليزي أو بالمظهر النهاري أو على الموبايل.</div>
+</section>
+<section class="sheet" id="ap-open"><div class="sheet-head"><span class="tcid">أ</span><div><h2>اللي لسه ناقص والمستني قرارك</h2><div class="sub">عشان ماتسجّلش حاجة منهم على إنها باج</div></div></div>
+<h3 class="block">مستني قرارك</h3><ul class="clean"><li><b>حفظ شغل P12 في git:</b> من P12.1 لحد P12.10 لسه على الجهاز بس. اللي قبله (لحد P10.4) محفوظ من 11 نوفمبر.</li><li><b>تحديث الحزم:</b> آخر فحص طلّع 9 تحذيرات أمنية على 6 حزم.</li><li><b>لوحة ClickUp:</b> تاسكات خلصت ولسه مش متعلّمة إنها خلصت.</li></ul><h3 class="block">ناقص من نظام المصروفات</h3><ul class="clean"><li>لقطات لكل شاشة (P10.5).</li><li>ملف التشغيل ودليل المستخدم والمراجعة النهائية (P11).</li><li>شاشة لإضافة حد استثنائي لفترة، ورسمتين ومبدّل في اللوحة اتخطّطلهم ومااتبنوش.</li></ul><h3 class="block">الجاي في نظام الدخل — 26 تاسك</h3><div class="mx"><table class="grid"><thead><tr><th>المرحلة</th><th>فيها إيه</th></tr></thead><tbody><tr><td><b>باقي P12</b> (5)</td><td>P12.11 الاعتماد وقفل الشهر · P12.12 تكاليف العملاء في تقارير المصروفات · P12.13 دفتر المكسب والمصروف وأرصدة الحسابات · P12.14 الضرايب المستحقة · P12.15 نسخة يومية وأمان الحساب</td></tr><tr><td><b>P13</b> (10)</td><td>استيراد بيانات 2016–2026، ورأس المال والأصول، والمديونيات والديون المعدومة</td></tr><tr><td><b>P14</b> (11)</td><td>المرتبات والسلف والعمولات، وربحية الأقسام، وتقارير العملاء والسيلز، ولوحة المؤشرات، والمتكررات</td></tr></tbody></table></div>
+</section>
+<section class="sheet" id="ap-map"><div class="sheet-head"><span class="tcid">ب</span><div><h2>خريطة الروابط</h2><div class="sub">العنوان اللي بعد اسم الموقع لكل شاشة</div></div></div>
+<div class="mx"><table class="grid"><thead><tr><th>الشاشة</th><th>الرابط</th><th>مين بيفتحها</th></tr></thead><tbody><tr><td>لوحة التحكم</td><td><code>/dashboard</code></td><td>مدير · محاسب</td></tr><tr><td>الدخل</td><td><code>/income</code></td><td>مدير · محاسب</td></tr><tr><td>المصروفات</td><td><code>/expenses</code></td><td>مدير · محاسب</td></tr><tr><td>العملاء</td><td><code>/clients</code></td><td>الكل</td></tr><tr><td>البنود</td><td><code>/categories</code></td><td>مدير</td></tr><tr><td>البيانات الأساسية</td><td><code>/base-data</code></td><td>مدير · محاسب</td></tr><tr><td>الموظفون</td><td><code>/employees</code></td><td>مدير</td></tr><tr><td>الحدود</td><td><code>/limits</code></td><td>مدير · محاسب</td></tr><tr><td>التقارير</td><td><code>/reports</code></td><td>مدير · محاسب</td></tr><tr><td>استيراد وتصدير</td><td><code>/data</code></td><td>مدير · محاسب</td></tr><tr><td>المستخدمون</td><td><code>/users</code></td><td>مدير</td></tr><tr><td>سجل التعديلات</td><td><code>/audit</code></td><td>مدير</td></tr><tr><td>الإعدادات</td><td><code>/settings</code></td><td>مدير</td></tr><tr><td>سلة المهملات</td><td><code>/trash</code></td><td>مدير · محاسب</td></tr><tr><td>حسابي</td><td><code>/account</code></td><td>الكل</td></tr></tbody></table></div>
+</section>
+<section class="sheet" id="ap-bug"><div class="sheet-head"><span class="tcid">ج</span><div><h2>لو لقيت حاجة غلط</h2><div class="sub">ابعت الخمس حاجات دول وهتتصلّح أسرع</div></div></div>
+<dl class="kv"><dt>رقم الخطوة</dt><dd>مثال: TC-20 خطوة 3</dd><dt>الدور</dt><dd>مدير ولا محاسب ولا سيلز</dd><dt>عملت إيه</dt><dd>الخطوات بالترتيب والقيم اللي كتبتها</dd><dt>حصل إيه</dt><dd>اللي ظهر بالظبط، ولقطة شاشة</dd><dt>كنت متوقع إيه</dt><dd>النتيجة الصح من وجهة نظرك</dd></dl>
+</section>
+</main></div>
+<footer>Xtreme CompanyCash · ملخص المشروع من P0 لحد P12.10 · آخر تحديث 23 ديسمبر 2026</footer>
+<script>
+(function(){
+  "use strict";
+
+  /* ================= إعدادات ================= */
+  var API   = "api/save.php";       // ملف الحفظ على السيرفر (نفس الدومين)
+  var RKEY  = "ccash_qa_v1";       // كاش النتائج على الجهاز
+  var TKEY  = "ccash_qa_tester";   // كود/اسم المختبر
+  var THKEY = "ccash_qa_theme";
+
+  /* ================= الحالة ================= */
+  var store    = {};     // id -> "p" | "f" | "s"
+  var pending  = {};     // تعديلات لسه متبعتتش للسيرفر (null = حذف)
+  var tester   = "";
+  var total    = 0;
+  var online   = null;   // null = مش معروف | true | false
+  var tmr = null, inflight = false, backoff = 2000;
+  var cells = null;
+
+  var LABEL = { p:"نجح", f:"فشل", s:"متخطّية" };
+
+  /* ================= أدوات ================= */
+  function has(o,k){ return Object.prototype.hasOwnProperty.call(o,k); }
+  function keysOf(o){ var a=[],k; for(k in o){ if(has(o,k)) a.push(k); } return a; }
+  function isEmpty(o){ return keysOf(o).length === 0; }
+  function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function el(id){ return document.getElementById(id); }
+
+  function canSync(){
+    return location.protocol !== "file:" && typeof window.fetch === "function";
+  }
+
+  function device(){
+    var ua = navigator.userAgent || "";
+    var os = /iPhone|iPad|iPod/i.test(ua) ? "iOS"
+           : /Android/i.test(ua)          ? "Android"
+           : /Windows/i.test(ua)          ? "Windows"
+           : /Mac OS/i.test(ua)           ? "Mac" : "";
+    var br = /Edg\//.test(ua)     ? "Edge"
+           : /OPR\//.test(ua)     ? "Opera"
+           : /Chrome\//.test(ua)  ? "Chrome"
+           : /Firefox\//.test(ua) ? "Firefox"
+           : /Safari\//.test(ua)  ? "Safari" : "";
+    return (os + " " + br).replace(/\s+/g," ").trim();
+  }
+
+  /* ================= كود المختبر ================= */
+  function cleanName(v){
+    return String(v == null ? "" : v).replace(/[^؀-ۿA-Za-z0-9_\-. ]/g,"")
+                                     .replace(/\s+/g," ").trim().slice(0,40);
+  }
+
+  function testerFromUrl(){
+    var m = /[?&](?:t|tester)=([^&#]*)/.exec(location.search)
+         || /[#&](?:t|tester)=([^&#]*)/.exec(location.hash);
+    if(!m || !m[1]) return "";
+    var raw = m[1].replace(/\+/g," ");
+    try{ raw = decodeURIComponent(raw); }catch(e){}
+    return cleanName(raw);
+  }
+
+  /* ================= الكاش المحلي ================= */
+  function cacheKey(){ return RKEY + "::" + (tester || "_local"); }
+
+  function readCache(){
+    var raw = ls(cacheKey());
+    if(!raw) raw = ls(RKEY + "::_local");   // جلسة قديمة قبل وجود كود
+    if(!raw) raw = ls(RKEY);                // الإصدار الأقدم من الدليل
+    if(!raw) return;
+    try{
+      var d = JSON.parse(raw);
+      if(!d || typeof d !== "object") return;
+      if(d.r && typeof d.r === "object"){
+        store   = d.r;
+        pending = (d.p && typeof d.p === "object") ? d.p : {};
+      }else{
+        store = d;        // الشكل القديم: خريطة النتائج نفسها
+        pending = {};
+      }
+    }catch(e){}
+  }
+
+  function writeCache(){
+    lsSet(cacheKey(), JSON.stringify({ r:store, p:pending, t:tester, at:Date.now() }));
+  }
+
+  /* ================= الرسم ================= */
+  function paintRow(td, val){
+    var tr = td.parentElement;
+    tr.classList.remove("r-p","r-f");
+    if(val === "p") tr.classList.add("r-p");
+    if(val === "f") tr.classList.add("r-f");
+    var btns = td.querySelectorAll("button");
+    for(var i=0;i<btns.length;i++){
+      btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-v") === val ? "true" : "false");
+    }
+  }
+
+  function cellList(){
+    if(!cells) cells = document.querySelectorAll("td.st[data-id]");
+    return cells;
+  }
+
+  function repaintAll(){
+    var c = cellList();
+    for(var i=0;i<c.length;i++) paintRow(c[i], store[c[i].getAttribute("data-id")]);
+    progress();
+  }
+
+  function progress(){
+    var c = cellList(), done = 0, pass = 0, fail = 0;
+    for(var i=0;i<c.length;i++){
+      var v = store[c[i].getAttribute("data-id")];
+      if(v){ done++; if(v==="p") pass++; if(v==="f") fail++; }
+    }
+    var pc = el("pcount"), pb = el("pbar");
+    if(pc) pc.textContent = done + " / " + c.length + (fail ? "  ✕" + fail : "") + (pass ? "  ✓" + pass : "");
+    if(pb) pb.style.width = c.length ? ((done/c.length)*100).toFixed(1) + "%" : "0%";
+  }
+
+  function build(){
+    var tables = document.querySelectorAll("table.tc");
+    for(var t=0;t<tables.length;t++){
+      var tc = tables[t].getAttribute("data-tc") || ("T" + t);
+      var tds = tables[t].querySelectorAll("td.st");
+      for(var c=0;c<tds.length;c++){
+        var td = tds[c];
+        var id = tc + "-" + (c+1);
+        td.setAttribute("data-id", id);
+        var g = document.createElement("div");
+        g.className = "stg";
+        g.setAttribute("role","group");
+        g.setAttribute("aria-label","حالة الخطوة " + id);
+        var vals = ["p","f","s"], glyph = {p:"✓", f:"✕", s:"–"};
+        for(var k=0;k<vals.length;k++){
+          var b = document.createElement("button");
+          b.type = "button";
+          b.setAttribute("data-v", vals[k]);
+          b.setAttribute("aria-pressed","false");
+          b.title = LABEL[vals[k]];
+          b.setAttribute("aria-label", LABEL[vals[k]] + " — " + id);
+          b.textContent = glyph[vals[k]];
+          g.appendChild(b);
+        }
+        td.appendChild(g);
+      }
+    }
+    cells = null;
+    total = cellList().length;
+    repaintAll();
+  }
+
+  /* ================= مؤشّر الحفظ ================= */
+  function setOnline(v){ online = v; status(); }
+
+  function status(force){
+    var p = el("btn-sync");
+    if(!p) return;
+    var s = force;
+    if(!s){
+      if(!canSync())            s = "off";
+      else if(online === false) s = "off";
+      else if(inflight || !isEmpty(pending)) s = "wait";
+      else if(online === true)  s = "ok";
+      else                      s = "wait";
+    }
+    if(!tester) s = "name";
+
+    p.setAttribute("data-s", s === "name" ? "off" : s);
+    p.textContent = s === "ok"   ? "✓ محفوظ على السيرفر"
+                  : s === "name" ? "اكتب اسمك"
+                  : s === "wait" ? "… جاري الحفظ"
+                  :                "⚠ محفوظ على الجهاز فقط";
+    p.title = s === "ok"   ? "النتائج متخزّنة على السيرفر باسم: " + tester
+            : s === "name" ? "اضغط هنا واكتب اسمك عشان النتائج تتحفظ على السيرفر"
+            : s === "wait" ? "لسه بيحفظ…"
+            : "مش قادر يوصل للسيرفر — النتائج على الجهاز بس. نزّل نسخة احتياطية من هنا.";
+    var h = el("sync-hint");
+    if(h){
+      h.textContent = s === "name"
+        ? "لسه مفيش اسم. اكتب اسمك فوق عشان النتائج تتحفظ على السيرفر وترجعلك من أي جهاز."
+        : s === "off"
+        ? "تحذير: الحفظ على السيرفر مش شغّال حاليًا، فالنتائج على الجهاز بس. نزّل نسخة احتياطية."
+        : "النتائج بتتحفظ باسم «" + tester + "» على السيرفر. افتح الدليل من أي جهاز بنفس الاسم وهتلاقي نتايجك.";
+    }
+  }
+
+  /* ================= الشبكة ================= */
+  function jreq(url, opts){
+    return fetch(url, opts).then(function(r){
+      if(!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    });
+  }
+
+  function pull(){
+    if(!canSync() || !tester) { setOnline(false); return; }
+    jreq(API + "?action=load&tester=" + encodeURIComponent(tester) + "&_=" + Date.now(),
+         { method:"GET", cache:"no-store", credentials:"same-origin" })
+    .then(function(d){
+      if(!d || !d.ok) throw new Error("bad reply");
+      var merged = (d.results && typeof d.results === "object") ? d.results : {};
+      var k;
+      for(k in pending){                     // التعديلات المحلية بتغلب نسخة السيرفر
+        if(!has(pending,k)) continue;
+        if(pending[k] === null) delete merged[k]; else merged[k] = pending[k];
+      }
+      store = merged;
+      writeCache();
+      repaintAll();
+      setOnline(true);
+      if(!isEmpty(pending)) push();
+    })
+    .catch(function(){ setOnline(false); schedule(5000); });
+  }
+
+  function schedule(ms){
+    clearTimeout(tmr);
+    tmr = setTimeout(push, ms == null ? 700 : ms);
+  }
+
+  function push(){
+    if(!canSync() || !tester || inflight) return;
+    if(isEmpty(pending)){ status(); return; }
+
+    var batch = {}, k;
+    for(k in pending){ if(has(pending,k)) batch[k] = pending[k]; }
+
+    inflight = true;
+    status("wait");
+
+    jreq(API + "?action=save", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      credentials:"same-origin",
+      body: JSON.stringify({ tester:tester, patch:batch, total:total, device:device() })
+    })
+    .then(function(d){
+      inflight = false;
+      if(!d || !d.ok) throw new Error("bad reply");
+      for(var k2 in batch){ if(has(batch,k2) && pending[k2] === batch[k2]) delete pending[k2]; }
+      if(d.results && typeof d.results === "object"){ store = d.results; repaintAll(); }
+      writeCache();
+      backoff = 2000;
+      setOnline(true);
+      if(!isEmpty(pending)) schedule(400);
+    })
+    .catch(function(){
+      inflight = false;
+      setOnline(false);
+      backoff = Math.min(backoff * 2, 30000);
+      schedule(backoff);
+    });
+  }
+
+  function flush(){
+    if(!canSync() || !tester || isEmpty(pending)) return;
+    try{
+      if(navigator.sendBeacon){
+        var body = new Blob(
+          [JSON.stringify({ tester:tester, patch:pending, total:total, device:device() })],
+          { type:"application/json" }
+        );
+        navigator.sendBeacon(API + "?action=save", body);
+      }else{
+        fetch(API + "?action=save", {
+          method:"POST", keepalive:true,
+          headers:{ "Content-Type":"application/json" },
+          body: JSON.stringify({ tester:tester, patch:pending, total:total, device:device() })
+        });
+      }
+    }catch(e){}
+  }
+
+  /* ================= تغيير كود المختبر ================= */
+  /* بنحط الاسم في رابط الصفحة، عشان لو المتصفح مسح بياناته
+     الرابط اللي في الـ history أو الـ bookmark يفضل فاكر الاسم. */
+  function syncUrl(){
+    try{
+      if(!tester || !window.history || !history.replaceState || typeof URL !== "function") return;
+      var u = new URL(location.href);
+      if(u.searchParams.get("t") === tester) return;
+      u.searchParams.set("t", tester);
+      history.replaceState(null, "", u.toString());
+    }catch(e){}
+  }
+
+  function setTester(v){
+    var t = cleanName(v);
+    if(!t || t === tester) return;
+    tester = t;
+    lsSet(TKEY, tester);
+    pending = {};
+    for(var k in store){ if(has(store,k)) pending[k] = store[k]; }  // ارفع اللي عندك للكود الجديد
+    writeCache();
+    syncUrl();
+    status("wait");
+    pull();
+  }
+
+  /* ================= نسخة احتياطية (لو السيرفر وقع) ================= */
+  function exportFile(){
+    var data = { app:"companycash-qa", v:1, tester:tester, at:new Date().toISOString(), results:store };
+    try{
+      var url = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:"application/json"}));
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "companycash-qa-" + (tester || "results") + ".json";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ URL.revokeObjectURL(url); a.parentNode.removeChild(a); }, 600);
+    }catch(e){ alert("مش قادر ينزّل الملف على المتصفح دة."); }
+  }
+
+  function importFile(file){
+    var fr = new FileReader();
+    fr.onload = function(){
+      var d, n = 0;
+      try{ d = JSON.parse(String(fr.result)); }catch(e){ alert("الملف دة مش ملف نتائج صالح."); return; }
+      var r = d && d.results && typeof d.results === "object" ? d.results : null;
+      if(!r){ alert("الملف دة مش ملف نتائج صالح."); return; }
+      for(var k in r){
+        if(!has(r,k)) continue;
+        if(!/^[A-Za-z0-9_\-]{1,40}$/.test(k)) continue;
+        if(r[k] !== "p" && r[k] !== "f" && r[k] !== "s") continue;
+        store[k] = r[k]; pending[k] = r[k]; n++;
+      }
+      writeCache();
+      repaintAll();
+      status("wait");
+      push();
+      alert("تم استرجاع " + n + " خطوة.");
+    };
+    fr.readAsText(file);
+  }
+
+  /* ================= ربط الواجهة ================= */
+  document.addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest(".stg button") : null;
+    if(!b) return;
+    var td = b.closest("td.st");
+    if(!td) return;
+    var id = td.getAttribute("data-id");
+    var v  = b.getAttribute("data-v");
+    if(store[id] === v){ delete store[id]; pending[id] = null; v = undefined; }
+    else { store[id] = v; pending[id] = v; }
+    writeCache();
+    paintRow(td, v);
+    progress();
+    status("wait");
+    schedule(700);
+  });
+
+  function wireUi(){
+    var panel = el("syncpanel"), pill = el("btn-sync");
+    if(pill && panel){
+      pill.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        if(!tester){ askName(); return; }
+        panel.hidden = !panel.hidden;
+        if(!panel.hidden){
+          var inp = el("tester-in");
+          if(inp){ inp.value = tester; }
+          status();
+        }
+      });
+      document.addEventListener("click", function(ev){
+        if(panel.hidden) return;
+        if(panel.contains(ev.target) || ev.target === pill) return;
+        panel.hidden = true;
+      });
+      document.addEventListener("keydown", function(ev){
+        if(ev.key === "Escape") panel.hidden = true;
+      });
+    }
+
+    var tb = el("btn-tester"), ti = el("tester-in");
+    function applyName(){
+      if(!ti) return;
+      var before = tester;
+      setTester(ti.value);
+      ti.value = tester;
+      if(tb){
+        tb.textContent = tester !== before ? "تم" : "حفظ";
+        setTimeout(function(){ tb.textContent = "حفظ"; }, 1500);
+      }
+    }
+    if(tb) tb.addEventListener("click", applyName);
+    if(ti) ti.addEventListener("keydown", function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); applyName(); } });
+
+    var gi = el("gate-in"), gg = el("gate-go");
+    function gateGo(){
+      var v = cleanName(gi ? gi.value : "");
+      if(!v){
+        var er = el("gate-err");
+        if(er) er.hidden = false;
+        if(gi) gi.focus();
+        return;
+      }
+      tester = v;
+      var g = el("namegate");
+      if(g) g.hidden = true;
+      startSync();
+    }
+    if(gg) gg.addEventListener("click", gateGo);
+    if(gi) gi.addEventListener("keydown", function(ev){
+      if(ev.key === "Enter"){ ev.preventDefault(); gateGo(); }
+      var er = el("gate-err"); if(er) er.hidden = true;
+    });
+
+    var ex = el("btn-export");
+    if(ex) ex.addEventListener("click", exportFile);
+
+    var im = el("btn-import"), fi = el("file-import");
+    if(im && fi){
+      im.addEventListener("click", function(){ fi.click(); });
+      fi.addEventListener("change", function(){
+        if(fi.files && fi.files[0]) importFile(fi.files[0]);
+        fi.value = "";
+      });
+    }
+
+    var reset = el("btn-reset");
+    if(reset){
+      var armed = false, timer = null;
+      reset.addEventListener("click", function(){
+        if(!armed){
+          armed = true;
+          reset.textContent = "تأكيد التصفير؟";
+          reset.style.borderColor = "var(--bad)";
+          reset.style.color = "var(--bad)";
+          timer = setTimeout(function(){
+            armed = false; reset.textContent = "تصفير النتائج";
+            reset.style.borderColor = ""; reset.style.color = "";
+          }, 4000);
+          return;
+        }
+        clearTimeout(timer);
+        armed = false;
+        store = {}; pending = {};
+        writeCache();
+        repaintAll();
+        if(canSync() && tester){
+          jreq(API + "?action=save", {
+            method:"POST",
+            headers:{ "Content-Type":"application/json" },
+            credentials:"same-origin",
+            body: JSON.stringify({ tester:tester, patch:{}, wipe:true, total:total, device:device() })
+          }).then(function(){ setOnline(true); }).catch(function(){ setOnline(false); });
+        }
+        reset.textContent = "تم التصفير";
+        reset.style.borderColor = ""; reset.style.color = "";
+        setTimeout(function(){ reset.textContent = "تصفير النتائج"; }, 1800);
+      });
+    }
+
+    var tbtn = el("btn-theme");
+    if(tbtn){
+      try{
+        var saved = ls(THKEY);
+        if(saved === "dark" || saved === "light") document.documentElement.setAttribute("data-theme", saved);
+      }catch(e){}
+      tbtn.addEventListener("click", function(){
+        var cur = document.documentElement.getAttribute("data-theme");
+        var isDark = cur === "dark" || (!cur && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var next = isDark ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        lsSet(THKEY, next);
+      });
+    }
+  }
+
+  /* ================= الفهرس الجانبي ================= */
+  var links = Array.prototype.slice.call(document.querySelectorAll("nav.toc a"));
+  var secs  = links.map(function(a){ return document.getElementById(a.getAttribute("href").slice(1)); });
+  function active(){
+    var best = 0, bestTop = -Infinity;
+    for(var i=0;i<secs.length;i++){
+      if(!secs[i]) continue;
+      var top = secs[i].getBoundingClientRect().top - 120;
+      if(top <= 0 && top > bestTop){ bestTop = top; best = i; }
+    }
+    for(var j=0;j<links.length;j++) links[j].classList.toggle("on", j === best);
+  }
+  var raf = false;
+  window.addEventListener("scroll", function(){
+    if(raf) return; raf = true;
+    requestAnimationFrame(function(){ active(); raf = false; });
+  }, {passive:true});
+
+  /* ================= التشغيل ================= */
+  function askName(){
+    var g = el("namegate"), i = el("gate-in");
+    if(!g) return;
+    g.hidden = false;
+    if(i){ i.value = ""; setTimeout(function(){ try{ i.focus(); }catch(e){} }, 60); }
+  }
+
+  /** بيشتغل أول ما يبقى عندنا اسم: ينقل الكاش للاسم دة ويبدأ المزامنة */
+  function startSync(){
+    lsSet(TKEY, tester);
+    readCache();                 // لو فيه نتائج متخزّنة للاسم دة قبل كدة
+    writeCache();
+    repaintAll();
+
+    // أي نتيجة محليّة لازم توصل السيرفر، حتى لو اتعلّمت والسيرفر واقع
+    for(var k in store){ if(has(store,k) && !has(pending,k)) pending[k] = store[k]; }
+
+    syncUrl();
+    status();
+    pull();
+  }
+
+  function boot(){
+    tester = testerFromUrl() || cleanName(ls(TKEY)) || "";
+
+    readCache();
+    build();
+    wireUi();
+    active();
+
+    window.addEventListener("online",  function(){ push(); });
+    window.addEventListener("offline", function(){ setOnline(false); });
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", function(){
+      if(document.visibilityState === "hidden") flush();
+      else if(!isEmpty(pending)) push();
+    });
+
+    if(tester){ startSync(); }
+    else { status(); askName(); }
+  }
+
+  boot();
+})();
+</script>
+
+
+</body></html>

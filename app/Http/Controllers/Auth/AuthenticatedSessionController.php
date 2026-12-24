@@ -23,7 +23,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        // The front door rather than the dashboard: which screen this
+        // person starts on depends on what their role may read, and that
+        // is HomeController's question to answer.
+        return redirect()->intended(route('home'));
     }
 
     public function destroy(Request $request): RedirectResponse

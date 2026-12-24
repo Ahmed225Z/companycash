@@ -5,43 +5,61 @@
  */
 define('ADMIN_TOKEN', '8fc61301ac4e900e3ce2');   // نفس التوكن اللي في save.php
 
-$token = isset($_GET['token']) ? (string)$_GET['token'] : '';
-if (!hash_equals(ADMIN_TOKEN, $token)) {
+$token = isset($_GET['token']) ? (string) $_GET['token'] : '';
+if (! hash_equals(ADMIN_TOKEN, $token)) {
     http_response_code(403);
     header('Content-Type: text/plain; charset=utf-8');
-    echo "403 — التوكن غلط.";
+    echo '403 — التوكن غلط.';
     exit;
 }
 
-$file = __DIR__ . '/data/results.php';
-$store = array('testers' => array());
+$file = __DIR__.'/data/results.php';
+$store = ['testers' => []];
 if (file_exists($file)) {
-    $raw = (string)@file_get_contents($file);
+    $raw = (string) @file_get_contents($file);
     if (substr($raw, 0, 5) === '<?php') {
         $cut = strpos($raw, '?>');
         $raw = ($cut === false) ? '' : substr($raw, $cut + 2);
     }
     $d = json_decode(ltrim($raw), true);
-    if (is_array($d) && isset($d['testers']) && is_array($d['testers'])) $store = $d;
+    if (is_array($d) && isset($d['testers']) && is_array($d['testers'])) {
+        $store = $d;
+    }
 }
 $testers = $store['testers'];
 
 // الأحدث أولاً
 uasort($testers, function ($a, $b) {
-    $x = isset($a['updated']) ? (int)$a['updated'] : 0;
-    $y = isset($b['updated']) ? (int)$b['updated'] : 0;
-    if ($x === $y) return 0;
+    $x = isset($a['updated']) ? (int) $a['updated'] : 0;
+    $y = isset($b['updated']) ? (int) $b['updated'] : 0;
+    if ($x === $y) {
+        return 0;
+    }
+
     return ($y > $x) ? 1 : -1;
 });
 
-function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
-function ago($ts) {
-    if (!$ts) return '—';
-    $d = time() - (int)$ts;
-    if ($d < 60)    return 'الآن';
-    if ($d < 3600)  return intdiv($d, 60) . ' دقيقة';
-    if ($d < 86400) return intdiv($d, 3600) . ' ساعة';
-    return intdiv($d, 86400) . ' يوم';
+function e($s)
+{
+    return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+}
+function ago($ts)
+{
+    if (! $ts) {
+        return '—';
+    }
+    $d = time() - (int) $ts;
+    if ($d < 60) {
+        return 'الآن';
+    }
+    if ($d < 3600) {
+        return intdiv($d, 60).' دقيقة';
+    }
+    if ($d < 86400) {
+        return intdiv($d, 3600).' ساعة';
+    }
+
+    return intdiv($d, 86400).' يوم';
 }
 
 // تنزيل CSV
@@ -50,14 +68,14 @@ if (isset($_GET['csv'])) {
     header('Content-Disposition: attachment; filename="ezdeal-qa-results.csv"');
     echo "\xEF\xBB\xBF";
     $out = fopen('php://output', 'w');
-    fputcsv($out, array('المختبر', 'الخطوة', 'الحالة', 'آخر تحديث'));
-    $map = array('p' => 'نجح', 'f' => 'فشل', 's' => 'متخطّية');
+    fputcsv($out, ['المختبر', 'الخطوة', 'الحالة', 'آخر تحديث']);
+    $map = ['p' => 'نجح', 'f' => 'فشل', 's' => 'متخطّية'];
     foreach ($testers as $name => $rec) {
-        $results = isset($rec['results']) && is_array($rec['results']) ? $rec['results'] : array();
+        $results = isset($rec['results']) && is_array($rec['results']) ? $rec['results'] : [];
         ksort($results, SORT_NATURAL);
         foreach ($results as $id => $v) {
-            fputcsv($out, array($name, $id, isset($map[$v]) ? $map[$v] : $v,
-                date('Y-m-d H:i', isset($rec['updated']) ? (int)$rec['updated'] : 0)));
+            fputcsv($out, [$name, $id, isset($map[$v]) ? $map[$v] : $v,
+                date('Y-m-d H:i', isset($rec['updated']) ? (int) $rec['updated'] : 0)]);
         }
     }
     fclose($out);
@@ -109,47 +127,52 @@ if (isset($_GET['csv'])) {
     <a class="btn" href="?token=<?= e($token) ?>&amp;csv=1">تنزيل CSV</a>
   </div>
 
-<?php if (!$testers): ?>
+<?php if (! $testers) { ?>
   <div class="card"><div class="empty">لسه مفيش نتائج محفوظة.</div></div>
-<?php endif; ?>
+<?php } ?>
 
-<?php foreach ($testers as $name => $rec):
-    $results = isset($rec['results']) && is_array($rec['results']) ? $rec['results'] : array();
+<?php foreach ($testers as $name => $rec) {
+    $results = isset($rec['results']) && is_array($rec['results']) ? $rec['results'] : [];
     $pass = $fail = $skip = 0;
-    $failIds = array();
+    $failIds = [];
     foreach ($results as $id => $v) {
-        if ($v === 'p') $pass++;
-        elseif ($v === 'f') { $fail++; $failIds[] = $id; }
-        elseif ($v === 's') $skip++;
+        if ($v === 'p') {
+            $pass++;
+        } elseif ($v === 'f') {
+            $fail++;
+            $failIds[] = $id;
+        } elseif ($v === 's') {
+            $skip++;
+        }
     }
-    $done  = count($results);
-    $total = isset($rec['total']) ? (int)$rec['total'] : 0;
-    $pc    = $total ? min(100, round($done / $total * 100)) : 0;
+    $done = count($results);
+    $total = isset($rec['total']) ? (int) $rec['total'] : 0;
+    $pc = $total ? min(100, round($done / $total * 100)) : 0;
     natsort($failIds);
-?>
+    ?>
   <div class="card">
     <div class="head">
       <span class="name"><?= e($name) ?></span>
-      <?php if ($fail): ?><span class="tag" style="border-color:var(--bad);color:var(--bad)"><?= $fail ?> فشل</span><?php endif; ?>
+      <?php if ($fail) { ?><span class="tag" style="border-color:var(--bad);color:var(--bad)"><?= $fail ?> فشل</span><?php } ?>
       <span class="sp"></span>
       <span class="tag">آخر تحديث: <?= e(ago(isset($rec['updated']) ? $rec['updated'] : 0)) ?></span>
-      <?php if (!empty($rec['device'])): ?><span class="tag"><?= e($rec['device']) ?></span><?php endif; ?>
+      <?php if (! empty($rec['device'])) { ?><span class="tag"><?= e($rec['device']) ?></span><?php } ?>
     </div>
     <div class="bar"><i style="width:<?= $pc ?>%"></i></div>
     <div class="nums">
-      <span><b><?= $done ?></b><?= $total ? ' / ' . $total : '' ?> خطوة مُعلَّمة<?= $total ? ' (' . $pc . '%)' : '' ?></span>
+      <span><b><?= $done ?></b><?= $total ? ' / '.$total : '' ?> خطوة مُعلَّمة<?= $total ? ' ('.$pc.'%)' : '' ?></span>
       <span class="ok">نجح <b><?= $pass ?></b></span>
       <span class="bad">فشل <b><?= $fail ?></b></span>
       <span class="skip">متخطّية <b><?= $skip ?></b></span>
     </div>
-    <?php if ($failIds): ?>
+    <?php if ($failIds) { ?>
     <div class="fails">
       <div class="lbl">الخطوات اللي فشلت</div>
-      <?php foreach ($failIds as $id): ?><span class="chip"><?= e($id) ?></span><?php endforeach; ?>
+      <?php foreach ($failIds as $id) { ?><span class="chip"><?= e($id) ?></span><?php } ?>
     </div>
-    <?php endif; ?>
+    <?php } ?>
   </div>
-<?php endforeach; ?>
+<?php } ?>
 </div>
 </body>
 </html>

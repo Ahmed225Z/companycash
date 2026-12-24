@@ -4,11 +4,15 @@ namespace App\Livewire\Expenses;
 
 use App\Domain\Expenses\Actions\CreateExpense;
 use App\Domain\Expenses\Actions\UpdateExpense;
-use App\Domain\Expenses\Enums\PaymentMethod;
 use App\Domain\Expenses\Exceptions\ExpenseException;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\CategoryTreeService;
+use App\Domain\Organization\Models\Department;
+use App\Domain\Periods\Exceptions\PeriodException;
+use App\Domain\Periods\Services\PeriodGuard;
+use App\Domain\Treasury\Models\Account;
+use App\Support\ActivityLogger;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -74,19 +78,57 @@ class Form extends Component
 
     public string $categoryQuery = '';
 
+    /**
+     * The team the money was spent for.
+     *
+     * Filled in from the category the moment one is chosen, and editable
+     * after that: the category knows where its spending usually belongs,
+     * and only the person recording the movement knows where this one
+     * did. Left empty it is not a gap — CreateExpense reads the category
+     * again, which is the same answer.
+     */
+    public ?string $department_id = null;
+
     public string $title = '';
 
     public ?string $amount = null;
 
     public string $spent_at = '';
 
-    public ?string $payment_method = null;
+    /**
+     * Where the money came out of: the safe, a bank account, the card,
+     * the wallet (§3-5).
+     *
+     * Opened on the default account rather than empty — every expense has
+     * one and the system already knows which it would choose, so the
+     * field shows the answer instead of asking the question (blank()).
+     */
+    public ?string $account_id = null;
+
+    /**
+     * Paid straight out of capital rather than out of the company's own
+     * money (§8).
+     *
+     * It is still a cost of the company and still counts in every total
+     * here — the mark is what lets "صافي وضع الشركة" (P13.3) tell the
+     * two apart, and it is off unless somebody says otherwise.
+     */
+    public bool $is_capital_funded = false;
 
     public ?string $reference = null;
 
     public ?string $beneficiary = null;
 
     public ?string $notes = null;
+
+    /**
+     * Why a closed month is being changed. Asked for only when the
+     * expense sits in one or is being dated into one (P12.11).
+     */
+    public string $reason = '';
+
+    /** The day the expense has in the table, while one is being edited. */
+    public ?string $storedDate = null;
 
     /** The file being uploaded right now, before anything has been saved. */
     public mixed $attachment = null;
@@ -100,12 +142,15 @@ class Form extends Component
     #[On('expense-create')]
     public function create(?int $category = null, ?string $date = null): void
     {
+        $this->authorize('create', Expense::class);
+
         $this->blank();
 
         $this->spent_at = $this->day($date) ?? today()->toDateString();
 
         if ($category !== null && ExpenseCategory::whereKey($category)->exists()) {
             $this->expense_category_id = (string) $category;
+            $this->department_id = $this->departmentFor($category);
         }
 
         $this->show();
@@ -116,14 +161,24 @@ class Form extends Component
     {
         $model = Expense::findOrFail($expense);
 
+        // Row 2 of the matrix, on this movement: the manager edits any of
+        // them, the accountant the last thirty days (ExpensePolicy).
+        $this->authorize('update', $model);
+
         $this->blank();
 
         $this->expenseId = $model->getKey();
         $this->expense_category_id = (string) $model->expense_category_id;
+        // What this expense was actually filed under, not what its
+        // category would suggest today: a department somebody chose by
+        // hand is not re-decided every time the drawer opens.
+        $this->department_id = (string) $model->department_id;
         $this->title = (string) $model->title;
         $this->amount = $model->amount;
         $this->spent_at = $model->spent_at->toDateString();
-        $this->payment_method = $model->payment_method?->value;
+        $this->storedDate = $this->spent_at;
+        $this->account_id = (string) $model->account_id;
+        $this->is_capital_funded = (bool) $model->is_capital_funded;
         $this->reference = $model->reference;
         $this->beneficiary = $model->beneficiary;
         $this->notes = $model->notes;
@@ -137,7 +192,13 @@ class Form extends Component
     {
         $this->expense_category_id = (string) $category;
         $this->categoryQuery = '';
-        $this->resetValidation('expense_category_id');
+
+        // Choosing the category answers the department as well, which is
+        // the point of keeping one on the category at all. It is the
+        // field below that answers it finally, and it is still open.
+        $this->department_id = $this->departmentFor($category);
+
+        $this->resetValidation(['expense_category_id', 'department_id']);
     }
 
     /**
@@ -185,6 +246,8 @@ class Form extends Component
         $this->amount = null;
         $this->reference = null;
         $this->notes = null;
+        $this->reason = '';
+        $this->storedDate = null;
         $this->attachment = null;
         $this->attachmentPath = null;
         $this->storedPath = null;
@@ -201,8 +264,13 @@ class Form extends Component
             'selectedPath' => $this->selectedPath($categories),
             'matches' => $this->matches($categories),
             'remaining' => max(0, $this->matching($categories)->count() - self::MATCHES),
-            'methods' => PaymentMethod::options(),
+            // The account this expense names is always offered, even if
+            // it has since been switched off: a drawer that could not
+            // show where the money came from would move it on save.
+            'accounts' => Account::options($this->account_id === null ? null : (int) $this->account_id),
+            'departments' => $this->departmentOptions(),
             'editing' => $this->expenseId !== null,
+            'asksReason' => PeriodGuard::asksReason($this->storedDate, $this->spent_at),
             'heading' => __($this->expenseId === null ? 'expenses.form.create' : 'expenses.form.edit'),
             'maxMegabytes' => intdiv(self::MAX_KILOBYTES, 1024),
             'accept' => '.'.implode(',.', self::MIMES),
@@ -216,6 +284,10 @@ class Form extends Component
     {
         return [
             'expense_category_id' => ['required', 'integer', Rule::exists('expense_categories', 'id')->whereNull('deleted_at')],
+            // Optional on the form and never empty in the table: left
+            // alone it is read off the category by the action, which is
+            // the same answer this form would have filled in.
+            'department_id' => ['nullable', 'integer', Rule::exists('departments', 'id')],
             // Optional: a row under "Electricity" on a date for an amount
             // already says what it is, and the table falls back to the
             // category name.
@@ -224,10 +296,16 @@ class Form extends Component
             // can be shown against the field that broke it.
             'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99'],
             'spent_at' => ['required', 'date'],
-            'payment_method' => ['nullable', Rule::enum(PaymentMethod::class)],
+            // Optional here and never empty in the table, exactly like
+            // the department: left alone, the action fills in the default
+            // account. Any account passes, switched off ones included —
+            // see the drawer's own note.
+            'account_id' => ['nullable', 'integer', Rule::exists('accounts', 'id')],
+            'is_capital_funded' => ['boolean'],
             'reference' => ['nullable', 'string', 'max:100'],
             'beneficiary' => ['nullable', 'string', 'max:150'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'reason' => ['nullable', 'string', 'max:'.ActivityLogger::REASON_LIMIT],
             'attachment' => [
                 'nullable',
                 'file',
@@ -253,6 +331,12 @@ class Form extends Component
      */
     private function persist(CreateExpense $create, UpdateExpense $update, bool $keepOpen = false): bool
     {
+        // Asked again at the door and not only when the drawer opened: a
+        // form that has been sitting open is a request like any other.
+        $this->expenseId === null
+            ? $this->authorize('create', Expense::class)
+            : $this->authorize('update', Expense::findOrFail($this->expenseId));
+
         $this->normalise();
 
         $data = $this->validate();
@@ -263,7 +347,7 @@ class Form extends Component
             $data['title'] = null;
         }
 
-        unset($data['attachment']);
+        unset($data['attachment'], $data['reason']);
 
         $data['attachment_path'] = $this->attachmentFor();
 
@@ -271,8 +355,13 @@ class Form extends Component
 
         try {
             $result = $creating
-                ? $create->handle($data)
-                : $update->handle(Expense::findOrFail($this->expenseId), $data);
+                ? $create->handle($data, $this->reason)
+                : $update->handle(Expense::findOrFail($this->expenseId), $data, $this->reason);
+        } catch (PeriodException $exception) {
+            $this->addError($exception->needsReason ? 'reason' : 'spent_at', $exception->getMessage());
+            $this->discard($data['attachment_path'], keeping: $this->storedPath);
+
+            return false;
         } catch (ExpenseException $exception) {
             // Both of this exception's cases are fields on this form, and
             // the amount is the one a person can get wrong twice.
@@ -304,6 +393,32 @@ class Form extends Component
         }
 
         return true;
+    }
+
+    /**
+     * The department a category suggests, as this form holds it.
+     *
+     * The rule itself is the domain's (Department::forCategory) — the
+     * form shows the answer the action would reach on its own, so what
+     * is on screen before the save is what lands in the column.
+     */
+    private function departmentFor(int $category): ?string
+    {
+        $department = Department::forCategory($category);
+
+        return $department === null ? null : (string) $department;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function departmentOptions(): array
+    {
+        return Department::query()
+            ->ordered()
+            ->get()
+            ->mapWithKeys(fn (Department $department) => [$department->getKey() => $department->name])
+            ->all();
     }
 
     /**
@@ -374,6 +489,11 @@ class Form extends Component
         $byId = $categories->keyBy('id');
 
         return $categories
+            // The system band is not filed into by hand: it holds what
+            // another module posts (P12.4). An expense already sitting in
+            // one still shows, so editing it does not lose its category.
+            ->filter(fn (ExpenseCategory $category) => ! $category->is_system
+                || (string) $category->getKey() === $this->expense_category_id)
             ->filter(fn (ExpenseCategory $category) => $category->is_active
                 || (string) $category->getKey() === $this->expense_category_id)
             ->filter(fn (ExpenseCategory $category) => $needle === ''
@@ -461,7 +581,7 @@ class Form extends Component
      */
     private function normalise(): void
     {
-        foreach (['reference', 'beneficiary', 'notes', 'payment_method', 'amount'] as $field) {
+        foreach (['reference', 'beneficiary', 'notes', 'account_id', 'amount', 'department_id'] as $field) {
             if (is_string($this->{$field}) && trim($this->{$field}) === '') {
                 $this->{$field} = null;
             }
@@ -474,6 +594,13 @@ class Form extends Component
     {
         $this->reset();
         $this->resetValidation();
+
+        // The one field that starts with an answer rather than empty.
+        // The rule is the domain's (Account::default), so what is on
+        // screen is what the action would have written anyway.
+        $default = Account::default();
+
+        $this->account_id = $default === null ? null : (string) $default->getKey();
     }
 
     private function show(): void
