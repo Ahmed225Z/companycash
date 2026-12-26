@@ -17,7 +17,7 @@
 - Composer 2، وNode 20 أو أحدث.
 - MySQL 8 / MariaDB 10.4، أو SQLite للتجربة.
 
-**`intl` لازم:** كل رقم في النظام بيتكتب من خلاله. من غيره الشاشات بتقع بخطأ `Class "NumberFormatter" not found`. في XAMPP افتح `php.ini` وشيل الـ `;` من قدام `extension=intl` و`extension=gd` و`extension=zip`، وأعد تشغيل Apache. للتأكد:
+**`intl` لازم:** كل رقم في النظام بيتكتب من خلاله. من غيره الشاشات بتقع بخطأ `Class "NumberFormatter" not found`. في Laraenv متفعّل هو و`gd` و`zip` من الأول. لو أمر `php` في الـ terminal طلع بتاع XAMPP (`where.exe php`) استخدم `C:\laraenv\php\8.5\php.exe`. للتأكد:
 
 ```bash
 php -m
