@@ -40,7 +40,7 @@ return [
 
     // Whether a movement has reached the reports, or waits for the
     // manager (§7).
-    'income_status' => [
+    'approval_status' => [
         'draft' => 'Waiting for approval',
         'approved' => 'Approved',
     ],
@@ -60,14 +60,14 @@ return [
     ],
 
     'role' => [
-        'manager' => 'Manager',
-        'accountant' => 'Accountant',
+        'manager' => 'General manager',
+        'office_manager' => 'Office manager',
         'sales' => 'Sales',
     ],
 
     'role_description' => [
         'manager' => 'The whole system, including the settings, the accounts and the backup.',
-        'accountant' => 'Records and reviews the money, and reads every financial report.',
+        'office_manager' => 'Records the money, approves what others recorded, and reads every financial report.',
         'sales' => 'Their own clients and their own commission, and nothing else.',
     ],
 
@@ -87,5 +87,6 @@ return [
         'users_manage' => 'The accounts and their permissions',
         'data_import' => 'Import data from a file',
         'data_backup' => 'Download the backup',
+        'payroll_manage' => 'The payroll sheet and the advances',
     ],
 ];

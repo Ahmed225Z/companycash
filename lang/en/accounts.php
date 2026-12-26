@@ -61,7 +61,7 @@ return [
     ],
 
     'errors' => [
-        'in_use' => 'The account “:name” has :count expenses filed against it, so it cannot be deleted — switch it off instead and it stops being offered while its spending stays where it is.',
+        'in_use' => 'The account “:name” has :count movements filed against it, so it cannot be deleted — switch it off instead and it stops being offered while its movements stay where they are.',
         'is_default' => '“:name” is the default account: an expense that names none is filed against it, so it can be neither deleted nor switched off. Make another account the default first.',
         'last_active' => 'This is the last account still on — one has to stay, or the next expense has nowhere to come out of.',
     ],

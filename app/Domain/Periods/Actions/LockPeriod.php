@@ -2,6 +2,7 @@
 
 namespace App\Domain\Periods\Actions;
 
+use App\Domain\Expenses\Models\Expense;
 use App\Domain\Income\Models\IncomeEntry;
 use App\Domain\Periods\Exceptions\PeriodException;
 use App\Domain\Periods\Models\PeriodLock;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * Closes a month, once it has been reviewed (§4).
  *
  * Two things say it has not been. A month still running has movements to
- * come, and closing it would stop tomorrow's receipt. And a collection
+ * come, and closing it would stop tomorrow's receipt. And a movement
  * still waiting for approval is a figure nobody has decided about: closed
  * over it, the month's total would move the day it was approved, which is
  * the one thing a closed month promises not to do.
@@ -41,10 +42,8 @@ class LockPeriod
                 throw PeriodException::alreadyClosed($start);
             }
 
-            $waiting = IncomeEntry::query()
-                ->waiting()
-                ->collectedBetween($start, $end)
-                ->count();
+            $waiting = IncomeEntry::query()->waiting()->collectedBetween($start, $end)->count()
+                + Expense::query()->waiting()->between($start, $end)->count();
 
             if ($waiting > 0) {
                 throw PeriodException::waiting($start, $waiting);

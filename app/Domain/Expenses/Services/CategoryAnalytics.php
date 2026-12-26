@@ -350,7 +350,7 @@ class CategoryAnalytics
         $key = 'categories.beneficiaries.'.$range->key().'.'.$limit;
 
         return $this->analytics->remember($key, function () use ($range, $limit) {
-            $query = Expense::query()
+            $query = Expense::query()->approved()
                 ->whereNotNull('beneficiary')
                 ->where('beneficiary', '!=', '')
                 ->selectRaw('beneficiary, SUM(amount) as total, COUNT(*) as payments, MAX(spent_at) as last_spent_at')
@@ -494,7 +494,7 @@ class CategoryAnalytics
      */
     private function counts(DateRange $range, Collection $categories, bool $rollup): array
     {
-        $query = Expense::query()
+        $query = Expense::query()->approved()
             ->selectRaw('expense_category_id, COUNT(*) as payments')
             ->groupBy('expense_category_id');
 

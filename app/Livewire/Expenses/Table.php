@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Expenses;
 
+use App\Domain\Approvals\Actions\ApproveMovement;
+use App\Domain\Approvals\Enums\ApprovalStatus;
 use App\Domain\Expenses\Actions\RestoreExpense;
 use App\Domain\Expenses\DTOs\LimitReport;
 use App\Domain\Expenses\Enums\DatePreset;
@@ -123,6 +125,10 @@ class Table extends Component
     #[Url(except: '')]
     public string $amountTo = '';
 
+    /** Waiting for approval, or in the figures. */
+    #[Url(except: '')]
+    public string $status = '';
+
     #[Url(except: 'spent_at')]
     public string $sort = 'spent_at';
 
@@ -144,7 +150,7 @@ class Table extends Component
     private const FILTERS = [
         'search', 'period', 'from', 'to', 'category', 'department',
         'withChildren', 'account', 'beneficiary', 'amountFrom', 'amountTo',
-        'perPage',
+        'status', 'perPage',
     ];
 
     /**
@@ -217,6 +223,26 @@ class Table extends Component
         $this->dispatch('toast', message: __('expenses.messages.restored'), variant: 'success');
     }
 
+    public function approve(int $expense, ApproveMovement $action): void
+    {
+        $model = Expense::findOrFail($expense);
+
+        $this->authorize('approve', $model);
+
+        try {
+            $action->handle($model);
+        } catch (PeriodException $exception) {
+            $this->dispatch('toast', message: $exception->getMessage(), variant: 'danger');
+
+            return;
+        }
+
+        $this->dispatch('expenses-changed', expense: $model->getKey());
+        $this->dispatch('toast', message: __('approvals.approved', [
+            'amount' => money($model->amount, $model->currency),
+        ]), variant: 'success');
+    }
+
     public function dismissDeleted(): void
     {
         $this->lastDeleted = null;
@@ -266,6 +292,7 @@ class Table extends Component
         $this->beneficiary = '';
         $this->amountFrom = '';
         $this->amountTo = '';
+        $this->status = '';
 
         $this->resetPage();
     }
@@ -298,17 +325,19 @@ class Table extends Component
             'beneficiary' => $this->beneficiary,
             'amountFrom' => $this->amountFrom,
             'amountTo' => $this->amountTo,
+            'status' => $this->status,
             'sort' => $this->sort,
             'direction' => $this->direction,
         ]);
     }
 
     /**
-     * The table as a file — the same rows, the same order, the same total.
+     * The table as a file — the approved rows, the same order, the same
+     * total.
      */
     protected function exportBuilder(): SheetBuilder
     {
-        return new ExpensesSheet($this->query());
+        return new ExpensesSheet($this->query()->reported());
     }
 
     public function render(CategoryTreeService $tree, LimitChecker $limits): View
@@ -326,6 +355,8 @@ class Table extends Component
             // the page on screen — that is the figure somebody filtering
             // by a beneficiary and a month is actually after.
             'total' => $this->sum(),
+            'waiting' => $this->query()->waiting(),
+            'statuses' => ApprovalStatus::options(),
             'categories' => $this->categoryOptions($categories),
             // One list for the filter and for the name on each row: nine
             // rows read once, which is what keeps a department on every

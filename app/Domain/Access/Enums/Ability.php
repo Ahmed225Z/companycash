@@ -13,7 +13,7 @@ namespace App\Domain\Access\Enums;
  * Four rows of the matrix are two cases rather than one, because the
  * matrix gives one role the whole thing and another a narrower version of
  * it — "edit a movement" against "edit a movement of the last thirty
- * days", "lock a month" against "lock and unlock", "all the clients"
+ * days", "import" against "import and back up", "all the clients"
  * against "my clients", "all the sales reports" against "mine". A wider
  * ability never implies the narrower one by accident: a role that has
  * both is written as having both (see Role::abilities), so a question
@@ -37,7 +37,7 @@ enum Ability: string
     /** Row 4 — close a month. */
     case LockPeriod = 'period.lock';
 
-    /** Row 4 — and open it again, which the accountant may not. */
+    /** Row 4 — and open it again. Both are the general manager's. */
     case UnlockPeriod = 'period.unlock';
 
     /** Row 5 — the clients and the services, all of them. */
@@ -64,8 +64,11 @@ enum Ability: string
     /** Row 10 — bring data in from a file. */
     case ImportData = 'data.import';
 
-    /** Row 10 — take the backup out, which the accountant may not. */
+    /** Row 10 — take the backup out, which the office manager may not. */
     case BackupData = 'data.backup';
+
+    /** The month's payroll sheet (§9), whose approval the document gives both. */
+    case ManagePayroll = 'payroll.manage';
 
     /**
      * What this permission is called on screen.

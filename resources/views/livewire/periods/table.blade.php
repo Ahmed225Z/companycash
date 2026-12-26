@@ -7,7 +7,6 @@
 --}}
 @php
     use App\Domain\Access\Enums\Ability;
-    use App\Domain\Income\Enums\IncomeStatus;
     use App\Support\Format;
 
     $columns = [
@@ -72,7 +71,7 @@
                     @endif
 
                     @if ($month['waiting'] > 0)
-                        <a href="{{ route('income.index', ['status' => IncomeStatus::Draft->value]) }}"
+                        <a href="{{ route('approvals.index') }}"
                            class="mt-1 block text-caption text-warning-ink underline">
                             {{ trans_choice('periods.status.waiting', $month['waiting'], [
                                 'count' => Format::number($month['waiting']),

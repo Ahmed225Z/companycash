@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Reports\ColumnChart;
 use App\Reports\PdfDocument;
 use App\Reports\PeriodReport;
+use App\Reports\Printable;
 use App\Support\Format;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
@@ -57,7 +58,7 @@ function configuredEngine(DateRange $range): Mpdf
     {
         public ?Mpdf $captured = null;
 
-        protected function engine(PeriodReport $report): Mpdf
+        protected function engine(Printable $report): Mpdf
         {
             return $this->captured = parent::engine($report);
         }
@@ -242,7 +243,7 @@ test('the period filter hands the report over as a pdf', function () {
     ExpenseCategory::factory()->create();
 
     $download = data_get(
-        Livewire::test(Period::class)->call('report')->effects,
+        Livewire::test(Period::class)->call('printReport')->effects,
         'download',
     );
 

@@ -2,13 +2,15 @@
 
 namespace App\Domain\Income\Actions;
 
+use App\Domain\Approvals\Services\Approval;
 use App\Domain\Income\Exceptions\IncomeException;
+use App\Domain\Income\Models\IncomeDirectCost;
 use App\Domain\Income\Models\IncomeEntry;
-use App\Domain\Income\Services\Approval;
 use App\Domain\Periods\Exceptions\PeriodException;
 use App\Domain\Periods\Models\PeriodLock;
 use App\Domain\Periods\Services\PeriodGuard;
 use App\Support\ActivityLogger;
+use App\Support\Money;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -33,9 +35,9 @@ use Illuminate\Support\Facades\DB;
  * the reason travels with the change — demanded where either month is
  * closed, the same way UpdateExpense asks for it (P12.11).
  *
- * The approval is read again too: an approved movement whose figures
- * change goes back to waiting where it is above the threshold
- * (Approval::statusAfterEdit).
+ * The approval is read again too: an approved movement that is edited goes
+ * back to waiting where it is above the threshold, and so does one whose
+ * cost lines alone moved — they are approved with it (Approval::refile).
  */
 class UpdateIncome
 {
@@ -72,9 +74,12 @@ class UpdateIncome
 
         $this->periods->check($reason, $stored->collected_at, $settled->attributes['collected_at']);
 
-        return DB::transaction(function () use ($entry, $settled, $reason) {
+        return DB::transaction(function () use ($entry, $stored, $settled, $reason) {
+            // Onto the row as it is stored, so what counts as changed is
+            // what changed and not a default the model had not read yet.
+            $entry->setRawAttributes($stored->getAttributes(), true);
             $entry->fill($settled->attributes + $settled->figures->columns());
-            $entry->status = Approval::statusAfterEdit($entry);
+            Approval::refile($entry, $this->linesMoved($entry, $settled->costs));
             $entry->period_locked = PeriodLock::covers($entry->collected_at);
             $entry->updated_by = Auth::id();
 
@@ -99,5 +104,29 @@ class UpdateIncome
 
             return $entry->refresh();
         });
+    }
+
+    /**
+     * Whether the lines handed over are not the lines on the row.
+     *
+     * @param  list<array<string, mixed>>  $costs
+     */
+    private function linesMoved(IncomeEntry $entry, array $costs): bool
+    {
+        $read = fn (array $line): array => [
+            (int) $line['cost_type_id'],
+            Money::of($line['amount']),
+            (string) $line['currency'],
+            number_format((float) $line['fx_rate'], 4, '.', ''),
+            (int) $line['account_id'],
+            trim((string) ($line['vendor'] ?? '')),
+            trim((string) ($line['note'] ?? '')),
+        ];
+
+        $before = $entry->costs()->orderBy('id')->get()
+            ->map(fn (IncomeDirectCost $line) => $read($line->only(RecordIncome::COST_FIELDS)))
+            ->all();
+
+        return $before !== array_map($read, $costs);
     }
 }

@@ -19,6 +19,17 @@ return [
         'window' => 'You may edit or delete movements of the last :days days.',
     ],
 
+    'password' => [
+        'title' => 'Password',
+        'current' => 'Current password',
+        'new' => 'New password',
+        'confirm' => 'Confirm new password',
+        'hint' => 'At least :count characters, with an upper and a lower case letter, a number and a symbol.',
+        'action' => 'Change password',
+        'wrong' => 'That is not your current password.',
+        'changed' => 'Your password was changed, and any other device signed in to your account was signed out.',
+    ],
+
     'preferences' => [
         'title' => 'Preferences',
         'language' => 'Preferred language',

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Expenses;
 
+use App\Domain\Approvals\Enums\ApprovalStatus;
 use App\Domain\Expenses\Actions\CreateExpense;
 use App\Domain\Expenses\Exceptions\ExpenseException;
 use App\Domain\Expenses\Models\Expense;
@@ -95,7 +96,9 @@ class QuickAdd extends Component
         $this->amount = null;
 
         $this->dispatch('expenses-changed', expense: $result->expense->getKey());
-        $this->dispatch('toast', message: __('expenses.quick.done'), variant: 'success');
+        $this->dispatch('toast', message: __($result->expense->status === ApprovalStatus::Draft
+            ? 'expenses.messages.waiting'
+            : 'expenses.quick.done'), variant: 'success');
     }
 
     /**

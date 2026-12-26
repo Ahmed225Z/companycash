@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Approvals\Enums\ApprovalStatus;
 use App\Domain\Catalog\Actions\DeleteCostType;
 use App\Domain\Catalog\Actions\DeleteService;
 use App\Domain\Catalog\Enums\NetRule;
@@ -10,7 +11,6 @@ use App\Domain\Clients\Actions\DeleteClient;
 use App\Domain\Clients\Exceptions\ClientException;
 use App\Domain\Clients\Models\Client;
 use App\Domain\Income\Actions\RecordIncome;
-use App\Domain\Income\Enums\IncomeStatus;
 use App\Domain\Income\Exceptions\IncomeException;
 use App\Domain\Income\Models\IncomeDirectCost;
 use App\Domain\Income\Models\IncomeEntry;
@@ -113,7 +113,7 @@ test('§15-1: twenty thousand collected on SEM with four thousand of ad spend is
     $fresh = IncomeEntry::query()->findOrFail($entry->getKey());
 
     expect($fresh->net_egp)->toBe('15303.00')
-        ->and($fresh->status)->toBe(IncomeStatus::Approved);
+        ->and($fresh->status)->toBe(ApprovalStatus::Approved);
 
     // And the line says what it was multiplied by.
     $line = $fresh->costs()->firstOrFail();
@@ -383,7 +383,7 @@ test('the refusal reaches the screen as a message and not as an exception', func
 |--------------------------------------------------------------------------
 */
 
-test('the manager can move a service onto the other rule, and the accountant cannot', function () {
+test('the manager can move a service onto the other rule, and the office manager cannot', function () {
     Livewire::actingAs($this->manager)
         ->test(ServicesCard::class)
         ->call('edit', incomeService('hosting')->getKey())
@@ -394,7 +394,7 @@ test('the manager can move a service onto the other rule, and the accountant can
 
     // Row 8 of the matrix: the figure is shown and not editable, and the
     // save drops it rather than trusting the form (D-078).
-    Livewire::actingAs(User::factory()->accountant()->create())
+    Livewire::actingAs(User::factory()->officeManager()->create())
         ->test(ServicesCard::class)
         ->call('edit', incomeService('identity')->getKey())
         ->set('net_rule', NetRule::AdSpend->value)

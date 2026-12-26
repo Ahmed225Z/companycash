@@ -27,7 +27,7 @@ use Illuminate\Support\Str;
  */
 class CreateService
 {
-    public const FIELDS = ['name_ar', 'name_en', 'department_id', 'net_rule', 'is_active', 'sort_order'];
+    public const FIELDS = ['name_ar', 'name_en', 'department_id', 'net_rule', 'is_recurring', 'is_active', 'sort_order'];
 
     public function __construct(
         private readonly ActivityLogger $log,

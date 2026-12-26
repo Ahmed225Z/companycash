@@ -79,11 +79,18 @@ test('the sidebar names every destination the specification lists', function () 
         // of §4 records both, and the ledger reads in that order.
         'income',
         'expenses',
+        'approvals',
         // Row 5 of §4, built in P12.6: the clients beside the expenses
         // because both are where the movements are recorded, and the base
         // data beside the tree because both are what they are recorded
         // against.
         'clients',
+        // What the clients owe, what comes round by itself, the salaries
+        // and the owners' money (P13 and P14).
+        'receivables',
+        'recurring',
+        'payroll',
+        'capital',
         'categories',
         'base_data',
         // The people the company pays (P12.7), after the lists the
@@ -92,6 +99,8 @@ test('the sidebar names every destination the specification lists', function () 
         // reads them is P14.
         'employees',
         'limits',
+        'indicators',
+        'my_sales',
         'reports',
         // Closing a month comes after reading it (§4, P12.11).
         'periods',

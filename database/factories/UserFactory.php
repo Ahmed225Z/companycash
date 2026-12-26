@@ -26,7 +26,7 @@ class UserFactory extends Factory
      * one account and it could do everything, so a test that says
      * `User::factory()` means "somebody working on this system" and goes
      * on meaning it. A test about what a role may not do names its role
-     * (`->accountant()`, `->sales()`), which is also what makes those
+     * (`->officeManager()`, `->sales()`), which is also what makes those
      * tests read as statements about the matrix.
      *
      * @return array<string, mixed>
@@ -66,9 +66,9 @@ class UserFactory extends Factory
         return $this->role(Role::Manager);
     }
 
-    public function accountant(): static
+    public function officeManager(): static
     {
-        return $this->role(Role::Accountant);
+        return $this->role(Role::OfficeManager);
     }
 
     public function sales(): static

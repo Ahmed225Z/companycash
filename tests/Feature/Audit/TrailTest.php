@@ -74,7 +74,7 @@ test('every module leaves a line with the value before and the value after', fun
     $person = app(CreateUser::class)->handle([
         'name' => 'Mona Saleh',
         'email' => 'mona@xtreme.local',
-        'role' => Role::Accountant,
+        'role' => Role::OfficeManager,
         'password' => 'Sup3r!Secret',
     ]);
 
@@ -109,7 +109,7 @@ test('a line records the whole record, and never a secret', function () {
     $person = app(CreateUser::class)->handle([
         'name' => 'Mona Saleh',
         'email' => 'mona@xtreme.local',
-        'role' => Role::Accountant,
+        'role' => Role::OfficeManager,
         'password' => 'Sup3r!Secret',
     ]);
 
@@ -119,7 +119,7 @@ test('a line records the whole record, and never a secret', function () {
 
     expect($line->action)->toBe('created')
         ->and($values)->toHaveKeys(['name', 'email', 'role', 'is_active'])
-        ->and($values['role'])->toBe(Role::Accountant->value)
+        ->and($values['role'])->toBe(Role::OfficeManager->value)
         // A flag reads as a flag, not as 1 — the values go through the
         // model's casts on the way in.
         ->and($values['is_active'])->toBeTrue()
@@ -247,8 +247,23 @@ test('every action in the domain writes to the trail', function () {
     */
     $silent = [];
 
+    // These two write no row of their own: each hands its row to an
+    // action that is on this list and leaves the line there.
+    $throughAnother = [
+        'GiveAdvance.php' => ['CreateExpense'],
+        'RunRecurring.php' => ['CreateExpense', 'SaveReceivable'],
+    ];
+
     foreach (File::glob(app_path('Domain/*/Actions/*.php')) as $path) {
         $source = File::get($path);
+
+        foreach ($throughAnother[basename($path)] ?? [] as $action) {
+            expect($source)->toContain('private readonly '.$action);
+        }
+
+        if (isset($throughAnother[basename($path)])) {
+            continue;
+        }
 
         if (! str_contains($source, '->record(') && ! str_contains($source, '->recordOn(')) {
             $silent[] = basename($path);

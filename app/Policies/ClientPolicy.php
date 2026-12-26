@@ -9,7 +9,7 @@ use App\Models\User;
 /**
  * Row 5 of the matrix applied to one client.
  *
- * The row reads: the manager and the accountant get the clients and the
+ * The row reads: the manager and the office manager get the clients and the
  * services; the salesperson gets "add a client and edit their own". Three
  * of those four words need answering per row rather than per screen, and
  * this is where that happens.

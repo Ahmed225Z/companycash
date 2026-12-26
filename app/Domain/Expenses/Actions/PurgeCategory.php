@@ -8,6 +8,7 @@ use App\Domain\Expenses\Models\CategoryLimitOverride;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Support\ActivityLogger;
+use App\Support\References;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -39,7 +40,10 @@ class PurgeCategory
     {
         return self::reasons(
             branch: $this->branch($category)->count(),
-            expenses: Expense::withTrashed()->forCategory($category)->count(),
+            // A template that files under it is as much a use of it as an
+            // expense that has been.
+            expenses: Expense::withTrashed()->forCategory($category)->count()
+                + References::count('expense_category_id', $category->getKey(), ['recurring_templates']),
         );
     }
 

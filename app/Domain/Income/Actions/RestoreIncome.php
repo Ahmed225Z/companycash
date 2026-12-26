@@ -2,7 +2,8 @@
 
 namespace App\Domain\Income\Actions;
 
-use App\Domain\Income\Enums\IncomeStatus;
+use App\Domain\Approvals\Enums\ApprovalStatus;
+use App\Domain\Approvals\Services\Approval;
 use App\Domain\Income\Models\IncomeEntry;
 use App\Domain\Periods\Exceptions\PeriodException;
 use App\Domain\Periods\Models\PeriodLock;
@@ -18,7 +19,7 @@ use App\Support\ActivityLogger;
  * anything to wait for, the way a restored expense waits for its
  * category: the client, the service and the kinds of cost cannot leave
  * while a movement — the trash included — still points at them
- * (IncomeEntry::countForClient and its siblings).
+ * (App\Support\References).
  */
 class RestoreIncome
 {
@@ -36,9 +37,9 @@ class RestoreIncome
 
         // A closed month holds no figure still undecided: the manager
         // bringing one back into it, with a reason, has decided it — the
-        // same reading as Approval::statusFor.
-        if (PeriodLock::covers($entry->collected_at)) {
-            $entry->status = IncomeStatus::Approved;
+        // same reading as Approval::file.
+        if ($entry->status === ApprovalStatus::Draft && PeriodLock::covers($entry->collected_at)) {
+            Approval::stamp($entry);
         }
 
         $entry->restore();

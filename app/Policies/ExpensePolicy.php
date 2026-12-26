@@ -11,7 +11,7 @@ use App\Models\User;
  * The matrix applied to one movement.
  *
  * Row 2 of §4 is the only cell in the table that cannot be answered by a
- * permission alone: the manager may edit any movement, and the accountant
+ * permission alone: the manager may edit any movement, and the office manager
  * may edit "movements of the last thirty days". So the ability settles
  * whether this person edits at all, and the window settles whether this
  * particular row is still open to them.
@@ -53,7 +53,7 @@ class ExpensePolicy
 
     public function update(User $user, Expense $expense): bool
     {
-        if ($expense->system_source !== null) {
+        if ($expense->isSystemOwned()) {
             return false;
         }
 
@@ -73,6 +73,14 @@ class ExpensePolicy
             || $expense->spent_at->startOfDay()->gte(now()->subDays($days)->startOfDay());
     }
 
+    /**
+     * Row 3, the same reading as a collection's (HasApproval).
+     */
+    public function approve(User $user, Expense $expense): bool
+    {
+        return $expense->mayBeApprovedBy($user);
+    }
+
     public function delete(User $user, Expense $expense): bool
     {
         return $this->update($user, $expense);
@@ -85,7 +93,7 @@ class ExpensePolicy
 
     public function forceDelete(User $user, Expense $expense): bool
     {
-        if ($expense->system_source !== null) {
+        if ($expense->isSystemOwned()) {
             return false;
         }
 

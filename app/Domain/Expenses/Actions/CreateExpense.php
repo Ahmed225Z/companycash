@@ -2,7 +2,10 @@
 
 namespace App\Domain\Expenses\Actions;
 
+use App\Domain\Approvals\Enums\ApprovalStatus;
+use App\Domain\Approvals\Services\Approval;
 use App\Domain\Expenses\DTOs\ExpenseSaveResult;
+use App\Domain\Expenses\Enums\SystemSource;
 use App\Domain\Expenses\Exceptions\ExpenseException;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
@@ -37,7 +40,8 @@ class CreateExpense
     public const FIELDS = [
         'expense_category_id', 'department_id', 'account_id', 'title', 'amount', 'currency',
         'spent_at', 'is_capital_funded', 'system_source', 'reference', 'beneficiary',
-        'notes', 'attachment_path',
+        'notes', 'attachment_path', 'employee_id', 'advance_month', 'payroll_line_id',
+        'recurring_template_id', 'is_imported', 'import_batch_id',
     ];
 
     public function __construct(
@@ -90,6 +94,19 @@ class CreateExpense
 
         $expense = new Expense($attributes);
         $expense->created_by = Auth::id();
+
+        // In the figures from now, or waiting where it is above the
+        // expenses' own threshold (D-085).
+        Approval::file($expense);
+
+        // Due is not the same as paid: a recurring expense waits for
+        // somebody to say it left, whatever its amount (§3-8).
+        if ($expense->system_source === SystemSource::Recurring) {
+            $expense->status = ApprovalStatus::Draft;
+            // Nobody recorded it, whoever's visit it was that ran the
+            // templates: so anybody who approves may approve it.
+            $expense->created_by = null;
+        }
         $expense->save();
 
         // The whole record, not the two fields that interest this

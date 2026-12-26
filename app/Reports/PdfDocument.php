@@ -56,7 +56,7 @@ class PdfDocument
      * through JSON — where the first byte of a PDF ends the request with
      * a complaint about malformed UTF-8.
      */
-    public function download(PeriodReport $report): Response
+    public function download(Printable $report): Response
     {
         $contents = $this->render($report);
 
@@ -70,12 +70,12 @@ class PdfDocument
     /**
      * The file itself, as a string.
      */
-    public function render(PeriodReport $report): string
+    public function render(Printable $report): string
     {
         $pdf = $this->engine($report);
 
         $pdf->WriteHTML($this->stylesheet(), HTMLParserMode::HEADER_CSS);
-        $pdf->WriteHTML(view('reports.period', ['report' => $report])->render(), HTMLParserMode::HTML_BODY);
+        $pdf->WriteHTML(view($report->view(), ['report' => $report])->render(), HTMLParserMode::HTML_BODY);
 
         return (string) $pdf->Output('', Destination::STRING_RETURN);
     }
@@ -84,7 +84,7 @@ class PdfDocument
      * A configured engine: the embedded font, the page, and the direction
      * the language reads in.
      */
-    protected function engine(PeriodReport $report): Mpdf
+    protected function engine(Printable $report): Mpdf
     {
         $rtl = Locale::isRtl();
 

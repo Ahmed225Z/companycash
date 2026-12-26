@@ -262,16 +262,22 @@ test('the two reports that have no period are not given a period field', functio
         ->assertSee('report-period');
 });
 
-test('the printed document is offered under the one report it reports on', function () {
+test('every report prints as the table that is on screen', function () {
     spendingToReportOn();
 
-    Livewire::test(Builder::class)
-        ->set('type', ReportType::Categories->value)
-        ->assertSee(__('reports.document.menu'));
+    foreach (ReportType::cases() as $report) {
+        $download = data_get(
+            Livewire::test(Builder::class)
+                ->set('type', $report->value)
+                ->assertSee(__('reports.document.menu'))
+                ->call('printReport')
+                ->effects,
+            'download',
+        );
 
-    Livewire::test(Builder::class)
-        ->set('type', ReportType::Monthly->value)
-        ->assertDontSee(__('reports.document.menu'));
+        expect($download['name'])->toEndWith('.pdf')
+            ->and(base64_decode($download['content']))->toStartWith('%PDF-');
+    }
 });
 
 test('an empty period says so instead of showing an empty table', function () {

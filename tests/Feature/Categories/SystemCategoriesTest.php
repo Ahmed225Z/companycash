@@ -164,7 +164,7 @@ test('an expense the system raised is not edited or deleted by hand', function (
         ->and($manager->can('forceDelete', $expense))->toBeFalse();
 });
 
-test('an ordinary expense in a system category is still the accountant\'s to edit', function () {
+test('an ordinary expense in a system category is still the office manager\'s to edit', function () {
     /*
      * The protection is on the row and not on the category: a manager who
      * records a written-off debt by hand before P13.4 exists has recorded

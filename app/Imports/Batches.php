@@ -2,6 +2,8 @@
 
 namespace App\Imports;
 
+use App\Domain\Access\Enums\Ability;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use stdClass;
@@ -28,9 +30,9 @@ use stdClass;
  */
 final class Batches
 {
-    /** The kinds the column allows. Expenses is the only one P8.4 writes. */
     public const EXPENSES = 'expenses';
 
+    /** What a restore is recorded as, beside the five templates. */
     public const BACKUP = 'backup';
 
     /**
@@ -42,6 +44,78 @@ final class Batches
      * above it stay exact, and the error file says it was cut.
      */
     public const MAX_ERRORS = 500;
+
+    /**
+     * The batch a file's rows are marked with: there before they are,
+     * because each of them points at it.
+     */
+    public function open(?int $id, string $fileName, ImportKind $kind): int
+    {
+        return $this->save($id, [
+            'file_name' => mb_substr($fileName, 0, 255),
+            'type' => $kind->value,
+            'status' => 'pending',
+        ]);
+    }
+
+    /**
+     * What a template's file came to, in its preview or for good.
+     */
+    public function ran(int $id, TemplateRun $run, string $status): void
+    {
+        DB::table('import_batches')->where('id', $id)->update([
+            'status' => $status,
+            'rows_total' => $run->rows,
+            'rows_imported' => $run->kept ? $run->written : 0,
+            'rows_failed' => count($run->failures),
+            'errors' => $this->errors($run->failures),
+            'reconciliation' => self::encode($run->reconciliation),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function cancelled(int $id): void
+    {
+        DB::table('import_batches')->where('id', $id)->update(['status' => 'cancelled', 'updated_at' => now()]);
+    }
+
+    /**
+     * What was imported, the latest first.
+     *
+     * @return LengthAwarePaginator<int, stdClass>
+     */
+    public function imported(int $perPage): LengthAwarePaginator
+    {
+        return DB::table('import_batches')
+            ->leftJoin('users', 'users.id', '=', 'import_batches.user_id')
+            ->whereIn('import_batches.status', ['imported', 'cancelled'])
+            ->where('import_batches.type', '!=', self::BACKUP)
+            ->select('import_batches.*', 'users.name as user_name')
+            ->orderByDesc('import_batches.id')
+            ->paginate($perPage);
+    }
+
+    /**
+     * A batch for whoever may read it: the one who imported it, and the
+     * general manager.
+     */
+    public function readable(int $id): ?stdClass
+    {
+        if (Auth::user()?->allows(Ability::ManageSettings)) {
+            $batch = DB::table('import_batches')->where('id', $id)->first();
+
+            return $batch instanceof stdClass ? $batch : null;
+        }
+
+        return $this->own($id);
+    }
+
+    public function reconciliation(stdClass $batch): ?Reconciliation
+    {
+        $lines = json_decode((string) ($batch->reconciliation ?? ''), true);
+
+        return is_array($lines) ? new Reconciliation($lines) : null;
+    }
 
     /**
      * Record, or update, the dry run for this file.
@@ -58,6 +132,7 @@ final class Batches
             'rows_imported' => 0,
             'rows_failed' => $preview->invalid,
             'errors' => $this->errors($preview->failures),
+            'reconciliation' => self::encode($preview->reconciliation),
         ]);
     }
 
@@ -74,6 +149,7 @@ final class Batches
             'rows_imported' => $outcome->imported,
             'rows_failed' => $outcome->failed,
             'errors' => $this->errors($outcome->failures),
+            'reconciliation' => self::encode($outcome->reconciliation),
         ]);
     }
 
@@ -129,6 +205,7 @@ final class Batches
             fn (array $failure) => [
                 'row' => (int) ($failure['row'] ?? 0),
                 'reason' => (string) ($failure['reason'] ?? ''),
+                'cells' => array_map('strval', (array) ($failure['cells'] ?? [])),
             ],
             array_filter($decoded, 'is_array'),
         ));
@@ -173,8 +250,16 @@ final class Batches
             array_map(fn (Draft $draft) => [
                 'row' => $draft->number,
                 'reason' => $draft->reason(),
+                // The row as the file had it, so the error file can be
+                // corrected and sent back (Annex C).
+                'cells' => $draft->cells,
             ], array_slice($failures, 0, self::MAX_ERRORS)),
             JSON_UNESCAPED_UNICODE,
         );
+    }
+
+    private static function encode(?Reconciliation $reconciliation): ?string
+    {
+        return $reconciliation === null ? null : (string) json_encode($reconciliation->lines, JSON_UNESCAPED_UNICODE);
     }
 }

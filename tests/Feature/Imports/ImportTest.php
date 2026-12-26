@@ -5,7 +5,7 @@ use App\Domain\Expenses\Enums\ExpenseType;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Treasury\Models\Account;
-use App\Exports\Column;
+use App\Exports\Column as SheetColumn;
 use App\Exports\Dataset;
 use App\Exports\ExportFormat;
 use App\Exports\Sheet;
@@ -13,13 +13,14 @@ use App\Exports\Writers\CsvWriter;
 use App\Imports\Batches;
 use App\Imports\Field;
 use App\Imports\Importer;
+use App\Imports\ImportKind;
 use App\Imports\ImportMode;
 use App\Imports\Mapping;
 use App\Imports\Readers\CsvReader;
 use App\Imports\Readers\JsonReader;
 use App\Imports\Readers\XlsxReader;
 use App\Imports\Table;
-use App\Imports\Template;
+use App\Imports\TemplateSheet;
 use App\Livewire\Imports\Wizard;
 use App\Models\User;
 use App\Support\Money;
@@ -530,9 +531,13 @@ test('a workbook this system wrote reads back as the same rows', function () {
         dataset: Dataset::Expenses,
         name: 'x',
         fileName: 'x',
-        columns: (new Template)->sheet()->columns,
+        columns: array_map(fn (Field $field) => match ($field) {
+            Field::SpentAt => SheetColumn::date($field->value, $field->label()),
+            Field::Amount => SheetColumn::money($field->value, $field->label()),
+            default => SheetColumn::text($field->value, $field->label()),
+        }, Field::cases()),
         rows: [
-            ['2026-10-05', 'السلف > أحمد أشرف', 'سلفة', 'أحمد أشرف', 'نقدي', 'RC-1', '2500.00', 'EGP', ''],
+            ['2026-10-05', 'السلف > أحمد أشرف', 'سلفة', 'أحمد أشرف', 'نقدي', 'RC-1', '2500.00', 'EGP', '', ''],
         ],
     );
 
@@ -627,7 +632,7 @@ test('the error file lists the refused rows, and only for the account that impor
         ->and($body)->toContain('4')
         ->and($body)->toContain('5');
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(User::factory()->officeManager()->create())
         ->get(route('data.import-errors', ['batch' => $outcome->batchId]))
         ->assertNotFound();
 });
@@ -642,10 +647,12 @@ test('the empty template carries the columns the import reads, and imports when 
     $contents = $response->streamedContent();
 
     expect($contents)->toStartWith(CsvWriter::BOM)
-        ->and((new Template)->sheet()->keys())->toBe(array_map(fn (Field $field) => $field->value, Field::cases()));
+        // Annex C's headings, in its order.
+        ->and((new TemplateSheet(ImportKind::Expenses))->sheet()->keys())
+        ->toBe(['date', 'category', 'department', 'amount', 'description', 'payment_method', 'beneficiary']);
 
     // Filled in and sent back, headings untouched.
-    $path = writeFile('template.csv', $contents.'"2026-10-01","الإيجار","","","","","1200","",""'."\r\n");
+    $path = writeFile('template.csv', $contents.'"2026-10-01","الإيجار","مشترك","1200","","",""'."\r\n");
 
     $table = readCsv($path);
 

@@ -5,6 +5,7 @@ namespace App\Livewire\Concerns;
 use App\Domain\Expenses\DTOs\DateRange;
 use App\Reports\PdfDocument;
 use App\Reports\PeriodReport;
+use App\Reports\Printable;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -29,11 +30,18 @@ trait PrintsReport
     /**
      * The period as a printed report.
      */
-    public function report(): Response
+    public function printReport(): Response
     {
-        return app(PdfDocument::class)->download(
-            PeriodReport::for($this->reportRange()),
-        );
+        return app(PdfDocument::class)->download($this->printable());
+    }
+
+    /**
+     * The document itself: the period's own, unless the screen has
+     * another one in front of the reader.
+     */
+    protected function printable(): Printable
+    {
+        return PeriodReport::for($this->reportRange());
     }
 
     /**

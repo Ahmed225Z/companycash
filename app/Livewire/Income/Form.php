@@ -2,24 +2,26 @@
 
 namespace App\Livewire\Income;
 
+use App\Domain\Approvals\Enums\ApprovalStatus;
+use App\Domain\Approvals\Services\Approval;
 use App\Domain\Catalog\Models\DirectCostType;
 use App\Domain\Catalog\Models\Service;
 use App\Domain\Clients\Models\Client;
 use App\Domain\Income\Actions\RecordIncome;
 use App\Domain\Income\Actions\UpdateIncome;
 use App\Domain\Income\DTOs\NetFigures;
-use App\Domain\Income\Enums\IncomeStatus;
 use App\Domain\Income\Exceptions\IncomeException;
 use App\Domain\Income\Models\IncomeEntry;
-use App\Domain\Income\Services\Approval;
 use App\Domain\Income\Services\NetCalculator;
 use App\Domain\Organization\Models\Employee;
 use App\Domain\Periods\Exceptions\PeriodException;
 use App\Domain\Periods\Services\PeriodGuard;
+use App\Domain\Receivables\Models\Receivable;
 use App\Domain\Treasury\Models\Account;
 use App\Domain\Treasury\Models\ExchangeRate;
 use App\Support\ActivityLogger;
 use App\Support\Format;
+use App\Support\Money;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -92,6 +94,9 @@ class Form extends Component
 
     public bool $is_tax_invoice = false;
 
+    /** The receivable this money pays, where it pays one (§7). */
+    public string $receivable_id = '';
+
     /** Why a closed month is being changed, where one is (P12.11). */
     public string $reason = '';
 
@@ -128,6 +133,37 @@ class Form extends Component
         $this->show();
     }
 
+    /**
+     * «تحصيل» on a receivable: a new collection with what the receivable
+     * already says filled in (P13.7).
+     */
+    #[On('income-collect')]
+    public function collect(int $receivable): void
+    {
+        $this->authorize('create', IncomeEntry::class);
+
+        $owed = Receivable::with('client')->findOrFail($receivable);
+
+        $this->blank();
+        $this->client_id = (string) $owed->client_id;
+        $this->sales_employee_id = (string) Employee::forSalesUser($owed->client?->sales_user_id)?->getKey();
+        $this->service_id = (string) $owed->service_id;
+        $this->description = $owed->description;
+        $this->receivable_id = (string) $owed->getKey();
+        $this->currency = $owed->currency;
+
+        // The balance is kept in pounds, so what is left can be offered
+        // only where the debt is in pounds or untouched.
+        $this->amount = match (true) {
+            $this->isBase($owed->currency) => $owed->remaining(),
+            Money::isZero($owed->paid_egp) => (string) $owed->amount,
+            default => null,
+        };
+
+        $this->suggestRate();
+        $this->show();
+    }
+
     #[On('income-edit')]
     public function edit(int $entry): void
     {
@@ -149,6 +185,7 @@ class Form extends Component
         $this->account_id = (string) $model->account_id;
         $this->sales_employee_id = (string) $model->sales_employee_id;
         $this->is_tax_invoice = $model->is_tax_invoice;
+        $this->receivable_id = (string) $model->receivable_id;
         $this->attachmentPath = $model->attachment_path;
         $this->storedPath = $model->attachment_path;
 
@@ -171,6 +208,9 @@ class Form extends Component
      */
     public function updatedClientId(): void
     {
+        // A receivable belongs to one client and does not follow another.
+        $this->receivable_id = '';
+
         $client = Client::find($this->client_id);
 
         if ($client === null) {
@@ -293,7 +333,7 @@ class Form extends Component
         $this->dispatch('income-changed');
         $this->dispatch('dialog-close', name: self::DIALOG);
         $this->dispatch('toast', message: __(match (true) {
-            $entry->status === IncomeStatus::Draft => 'income.messages.waiting',
+            $entry->status === ApprovalStatus::Draft => 'income.messages.waiting',
             $creating => 'income.messages.created',
             default => 'income.messages.updated',
         }, [
@@ -318,13 +358,14 @@ class Form extends Component
             // Said in the summary box before a new movement is saved, by
             // the rule that will decide it.
             'waits' => $this->entryId === null && $figures !== null
-                && Approval::statusFor($figures->amountEgp, $this->day()) === IncomeStatus::Draft,
+                && Approval::wouldWait(IncomeEntry::approvalSetting(), $figures->amountEgp, $this->day()),
             'clients' => $this->clientOptions($client),
             'services' => Service::options($service),
             'accounts' => Account::options($this->account_id === '' ? null : (int) $this->account_id),
             'salespeople' => $this->salespeople(),
             'currencies' => Format::currencyOptions(),
             'costTypes' => $this->costTypes(),
+            'receivables' => Receivable::optionsFor($this->client_id, $this->receivable_id),
             'base' => $base,
             'suggestion' => $this->isBase($this->currency) ? null : ExchangeRate::latestFor($this->currency, $this->day()),
             'multiplier' => $service === null ? null : $calculator->multiplierOn($service->net_rule, $this->day()),
@@ -357,6 +398,7 @@ class Form extends Component
             'account_id' => ['nullable', 'integer', Rule::exists('accounts', 'id')],
             'sales_employee_id' => ['nullable', 'integer', Rule::exists('employees', 'id')],
             'is_tax_invoice' => ['boolean'],
+            'receivable_id' => ['nullable', 'integer', Rule::exists('receivables', 'id')],
             'costs' => ['array'],
             'costs.*.cost_type_id' => ['required', 'integer', Rule::exists('direct_cost_types', 'id')],
             'costs.*.amount' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99'],
@@ -416,6 +458,7 @@ class Form extends Component
             'account_id' => $this->nullable($this->account_id),
             'sales_employee_id' => $this->nullable($this->sales_employee_id),
             'is_tax_invoice' => $this->is_tax_invoice,
+            'receivable_id' => $this->nullable($this->receivable_id),
         ];
 
         $costs = array_map(fn (array $line) => [
@@ -548,7 +591,7 @@ class Form extends Component
     {
         return Client::query()
             ->where(fn ($query) => $query
-                ->active()
+                ->where(fn ($query) => $query->active()->real())
                 ->when($keep !== null, fn ($query) => $query->orWhere('id', $keep->getKey()))
             )
             ->ordered()
@@ -620,6 +663,7 @@ class Form extends Component
         $this->account_id = (string) Account::default()?->getKey();
         $this->sales_employee_id = '';
         $this->is_tax_invoice = false;
+        $this->receivable_id = '';
         $this->reason = '';
         $this->storedDate = null;
         $this->costs = [];

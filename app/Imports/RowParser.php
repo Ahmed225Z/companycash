@@ -24,14 +24,15 @@ use App\Support\Money;
  */
 final readonly class RowParser
 {
-    public function __construct(private CategoryResolver $categories) {}
+    public function __construct(private CategoryResolver $categories, private Lookup $lookup = new Lookup) {}
 
     /**
      * @param  list<string>  $row
      */
     public function parse(array $row, int $number, Mapping $mapping, bool $createMissing, bool $write): Draft
     {
-        $errors = [];
+        // A total is not an expense, whatever else is on its line (§11).
+        $errors = Rules::isTotal($row) ? [__('imports.errors.total_row')] : [];
         $cells = [];
 
         foreach (Field::cases() as $field) {
@@ -41,6 +42,8 @@ final readonly class RowParser
         $date = $this->date($cells[Field::SpentAt->value], $errors);
         $amount = $this->amount($cells[Field::Amount->value], $errors);
         $account = $this->account($cells[Field::Account->value], $errors);
+
+        $department = $this->department($cells[Field::Department->value], $errors);
 
         $path = $cells[Field::Category->value] === '' ? null : $cells[Field::Category->value];
         $category = $this->category($path, $createMissing, $write, $errors);
@@ -54,6 +57,7 @@ final readonly class RowParser
                 'currency' => $this->currency($cells[Field::Currency->value]),
                 'spent_at' => $date,
                 'account_id' => $account,
+                'department_id' => $department,
                 'reference' => $this->text($cells[Field::Reference->value]),
                 'beneficiary' => $this->text($cells[Field::Beneficiary->value]),
                 'notes' => $this->text($cells[Field::Notes->value]),
@@ -194,6 +198,27 @@ final readonly class RowParser
         $code = mb_strtoupper(Value::latin($cell));
 
         return preg_match('/^[A-Z]{3}$/', $code) === 1 ? $code : null;
+    }
+
+    /**
+     * Nothing written means the category's own department, which
+     * CreateExpense fills in.
+     *
+     * @param  list<string>  $errors
+     */
+    private function department(string $cell, array &$errors): ?int
+    {
+        if ($cell === '') {
+            return null;
+        }
+
+        try {
+            return $this->lookup->department($cell)->getKey();
+        } catch (RowProblem $problem) {
+            $errors[] = $problem->getMessage();
+
+            return null;
+        }
     }
 
     private function text(string $cell): ?string

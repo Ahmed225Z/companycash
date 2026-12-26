@@ -1,59 +1,111 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Xtreme CompanyCash
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+نظام حسابات داخلي لشركة: الدخل، والمصروفات، وتكاليف العملاء، والمرتبات، والمستحقات، ورأس المال، والتقارير. عربي وإنجليزي، ونهاري وليلي.
 
-## About Laravel
+| الملف | فيه إيه |
+|---|---|
+| [docs/USER_GUIDE_AR.md](docs/USER_GUIDE_AR.md) | دليل الاستخدام لغير التقنيين |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | كل قرار اتاخد وسببه (D-001 وطالع) |
+| [docs/SRS_INCOME_PLAN.md](docs/SRS_INCOME_PLAN.md) | خطة نظام الدخل وحالة كل تاسك |
+| [docs/SRS-Income-v1.2-AMENDMENTS.md](docs/SRS-Income-v1.2-AMENDMENTS.md) | التعديلات على المواصفة، وبتغلب الـ PDF |
+| [docs/FINAL_REVIEW.md](docs/FINAL_REVIEW.md) | المراجعة النهائية على معايير القبول |
+| [docs/screenshots](docs/screenshots) | صورة لكل شاشة في الوضعين واللغتين |
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## المتطلبات
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.2 أو أحدث، ومعاه: `bcmath` و`intl` و`gd` و`zip` و`mbstring` و`pdo_mysql` (أو `pdo_sqlite`).
+- Composer 2، وNode 20 أو أحدث.
+- MySQL 8 / MariaDB 10.4، أو SQLite للتجربة.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+**`intl` لازم:** كل رقم في النظام بيتكتب من خلاله. من غيره الشاشات بتقع بخطأ `Class "NumberFormatter" not found`. في XAMPP افتح `php.ini` وشيل الـ `;` من قدام `extension=intl` و`extension=gd` و`extension=zip`، وأعد تشغيل Apache. للتأكد:
 
-## Learning Laravel
+```bash
+php -m
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## التنصيب
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+npm install
+npm run build
+php artisan serve
+```
 
-## Laravel Sponsors
+قبل `migrate` اضبط `DB_*` في `.env`. القيمة الافتراضية SQLite، وساعتها اعمل ملف فاضي `database/database.sqlite`.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+`--seed` بيعمل الحسابات والبنود والإعدادات. لو `APP_ENV` مش `production` بيضيف كمان 18 شهر مصروفات تجريبية وحساب لكل دور. بيانات الدخول في `database/seeders/AdminUserSeeder.php`، و**لازم كلمة المرور تتغيّر من شاشة «حسابي» قبل أي استخدام حقيقي**.
 
-### Premium Partners
+شهر تجريبي كامل بالدخل والعملاء (للتطوير بس):
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```bash
+php artisan db:seed --class=DecemberDemoSeeder
+```
 
-## Contributing
+## على السيرفر
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| محتاج إيه | ليه |
+|---|---|
+| سطر cron: `* * * * * cd /path && php artisan schedule:run` | النسخة اليومية 2 الصبح، والمتكررات 6 الصبح |
+| `php artisan queue:work` شغّال دايماً | التصدير الأكبر من 5000 صف بيتعمل في الخلفية |
+| `APP_ENV=production` و`APP_DEBUG=false` | |
+| نسخة احتياطية قبل أي `php artisan migrate` | فيه migration بيستبدل شجرة البنود القديمة وينقل مصروفاتها (D-076) |
 
-## Code of Conduct
+إعدادات اختيارية: `BACKUP_AT` و`BACKUP_KEEP` و`BACKUP_DISK` و`EXPORT_QUEUE_THRESHOLD`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## الاختبارات
 
-## Security Vulnerabilities
+```bash
+php artisan test --parallel
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+vendor/bin/pint --test
+```
 
-## License
+الاختبارات على SQLite في الذاكرة ومابتلمسش قاعدة البيانات. اختبار `QueryBudgetTest` بيقيس وقت حقيقي، فلو وقع والجهاز مضغوط شغّله لوحده.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## المعمارية
+
+```
+app/
+  Domain/<الموديول>/     القواعد كلها هنا
+    Actions/             الطريق الوحيد للكتابة: كل إضافة وتعديل وحذف
+    Services/            الحسابات والقراءة المجمّعة
+    Models/  Enums/  DTOs/  Exceptions/
+  Livewire/              الشاشات: بتتحقق من الصلاحية وتنده Action أو Service
+  Exports/  Imports/  Backups/  Reports/
+  Support/               Money وFormat وSettings وActivityLogger وNavigation
+```
+
+الموديولات: `Access` (الأدوار والصلاحيات) · `Approvals` · `Audit` · `Capital` · `Catalog` (الخدمات وأنواع التكاليف) · `Clients` · `Expenses` · `Income` · `Organization` (الأقسام والموظفين) · `Payroll` · `Periods` (قفل الشهور) · `Receivables` · `Recurring` · `Reporting` · `Settings` · `Treasury` (الحسابات والعملات).
+
+قواعد ماتتكسرش:
+
+1. **الكتابة من Action بس.** هناك بيحصل قفل الشهر، والاعتماد، وسجل التعديلات. الكتابة على الموديل مباشرة بتعدّي على التلاتة.
+2. **الفلوس نص عشري مش float**، من خلال `App\Support\Money`. والكتابة على الشاشة من `App\Support\Format`.
+3. **كل كلمة من ملفات اللغة**، وفيه اختبار بيقع لو مفتاح ناقص في لغة أو محدّش بيقراه.
+4. **`Expense::approved()` و`IncomeEntry::approved()` في أي رقم**، عشان المستني اعتماد مايدخلش التقارير.
+
+### الصلاحيات
+
+كل صلاحية سطر في `Ability`، وكل دور بيقول اللي معاه في `Role::abilities()`. من هناك بتتقرا المسارات والقوايم والشاشات. `MatrixTest` و`RouteGuardTest` بيثبتوا المصفوفة، وأي مسار جديد من غير حماية بيوقّع الاختبار.
+
+### صافي الدخل
+
+كل خدمة ليها قاعدة صافي ونِسَب بتاريخ سريان. الصافي **بيتخزّن** وقت التسجيل ومابيتحسبش تاني، فتغيير نسبة النهاردة مابيغيّرش حركة قديمة (D-080 وD-081). تكاليف العملاء بتتخصم من الدخل ومش بتدخل مصروفات الشركة.
+
+### الحدود
+
+`LimitChecker` بيقيس كل بند على فترته (يومي، أسبوعي من السبت، شهري، سنوي)، ومعاه كل اللي تحته في الشجرة. ترتيب القراءة: الحد الاستثنائي الساري ثم حد البند. **الحد بينبّه وعمره ما بيمنع الحفظ.** نسبة «اقترب من الحد» من الإعدادات (80%).
+
+### الإحصائيات
+
+`AnalyticsService` ومعاه `CategoryAnalytics` و`PatternAnalytics` للمصروفات، و`Domain/Reporting/Services` للأقسام والعملاء والسيلز والمؤشرات. التجميع كله في قاعدة البيانات، والنتيجة في الكاش. أي تعديل على مصروف أو بند بيلغي الكاش كله (`AnalyticsCache::bump`).
+
+### إضافة شاشة
+
+`routes/web.php` بصلاحية · سطر في `Navigation::ITEMS` · مفاتيح `common.*` و`common.keywords.*` باللغتين · سطر في `RouteGuardTest::screens()`.

@@ -20,7 +20,7 @@ namespace App\Domain\Access\Enums;
  * so a new ability reaches them only when somebody decides it should.
  *
  * The thirty-day window is here and not in the policy for the same
- * reason: it is a property of the accountant's row in the matrix, and the
+ * reason: it is a property of the office manager's row in the matrix, and the
  * policy's job is to apply it to the movement in front of it. It is a
  * constant rather than a setting because it is a permission and not a
  * rate — §2's seventh principle is about the figures the accounts are
@@ -31,12 +31,12 @@ enum Role: string
 {
     case Manager = 'manager';
 
-    case Accountant = 'accountant';
+    case OfficeManager = 'office_manager';
 
     case Sales = 'sales';
 
-    /** How far back the accountant may still edit a movement, in days. */
-    public const ACCOUNTANT_WINDOW_DAYS = 30;
+    /** How far back the office manager may still edit a movement, in days. */
+    public const OFFICE_MANAGER_WINDOW_DAYS = 30;
 
     /**
      * The matrix: everything this role is allowed to do.
@@ -50,13 +50,11 @@ enum Role: string
             // every row a later phase adds.
             self::Manager => Ability::cases(),
 
-            self::Accountant => [
+            self::OfficeManager => [
                 Ability::RecordEntry,
                 // Within the window below, which the policy applies.
                 Ability::ModifyEntry,
                 Ability::ApproveEntry,
-                // Closing a month, but not opening one again.
-                Ability::LockPeriod,
                 Ability::ManageClients,
                 Ability::ManageOwnClients,
                 Ability::ReadFinancialReports,
@@ -64,6 +62,7 @@ enum Role: string
                 Ability::ReadOwnSalesReports,
                 // Bringing a file in, but not taking the database out.
                 Ability::ImportData,
+                Ability::ManagePayroll,
             ],
 
             self::Sales => [
@@ -92,7 +91,7 @@ enum Role: string
     {
         return match ($this) {
             self::Manager => null,
-            self::Accountant, self::Sales => self::ACCOUNTANT_WINDOW_DAYS,
+            self::OfficeManager, self::Sales => self::OFFICE_MANAGER_WINDOW_DAYS,
         };
     }
 

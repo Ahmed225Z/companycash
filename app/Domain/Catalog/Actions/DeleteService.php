@@ -4,9 +4,9 @@ namespace App\Domain\Catalog\Actions;
 
 use App\Domain\Catalog\Exceptions\CatalogException;
 use App\Domain\Catalog\Models\Service;
-use App\Domain\Income\Models\IncomeEntry;
 use App\Domain\Settings\Models\SettingLine;
 use App\Support\ActivityLogger;
+use App\Support\References;
 
 /**
  * Removes a service nothing was ever sold under.
@@ -33,7 +33,7 @@ class DeleteService
      */
     public function handle(Service $service): void
     {
-        $entries = IncomeEntry::countForService($service);
+        $entries = References::count('service_id', $service->getKey(), ['income_entries', 'receivables', 'recurring_templates']);
 
         if ($entries > 0) {
             throw CatalogException::serviceInUse($service, $entries);

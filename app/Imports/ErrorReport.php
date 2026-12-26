@@ -52,10 +52,18 @@ final readonly class ErrorReport
 
         fwrite($handle, CsvWriter::BOM);
 
-        $this->row($handle, [__('imports.report.row'), __('imports.report.reason')]);
+        // The file's own columns after the two of ours, so the rows can be
+        // corrected here and this same file sent back.
+        $columns = array_keys($failures[0]['cells'] ?? []);
+
+        $this->row($handle, [__('imports.report.row'), __('imports.report.reason'), ...$columns]);
 
         foreach ($failures as $failure) {
-            $this->row($handle, [(string) $failure['row'], $failure['reason']]);
+            $this->row($handle, [
+                (string) $failure['row'],
+                $failure['reason'],
+                ...array_map(fn (string $column) => $failure['cells'][$column] ?? '', $columns),
+            ]);
         }
 
         // Said in the file rather than left to be noticed: the batch kept

@@ -124,6 +124,7 @@ class Table extends Component
         $expenses = $this->perMonth(Expense::query(), 'spent_at', $from, $to);
         $income = $this->perMonth(IncomeEntry::query(), 'collected_at', $from, $to);
         $waiting = $this->perMonth(IncomeEntry::query()->waiting(), 'collected_at', $from, $to);
+        $unpaid = $this->perMonth(Expense::query()->waiting(), 'spent_at', $from, $to);
 
         $locks = PeriodLock::query()
             ->with('closer')
@@ -147,7 +148,7 @@ class Table extends Component
                 'start' => $start,
                 'expenses' => $expenses[$key] ?? 0,
                 'income' => $income[$key] ?? 0,
-                'waiting' => $waiting[$key] ?? 0,
+                'waiting' => ($waiting[$key] ?? 0) + ($unpaid[$key] ?? 0),
                 'over' => $start->copy()->endOfMonth()->isPast(),
                 'lock' => $locks->get($key),
             ];

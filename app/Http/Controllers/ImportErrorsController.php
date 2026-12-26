@@ -21,7 +21,7 @@ class ImportErrorsController extends Controller
 {
     public function show(Batches $batches, ErrorReport $report, int $batch): StreamedResponse
     {
-        $record = $batches->own($batch);
+        $record = $batches->readable($batch);
 
         abort_if($record === null, 404);
 

@@ -108,6 +108,7 @@ return [
     ],
 
     'errors' => [
+        'in_use' => 'There are :count movements on “:name” (payroll, advances or income), so they cannot be deleted — record the day they left instead.',
         'account_taken' => 'That account already belongs to “:name”. One account is one employee, because the commission is read through it.',
         'left_before_starting' => 'The leaving date is before the starting date.',
         'move_before_start' => 'They started on :date, so there is no department to record before that.',

@@ -109,6 +109,15 @@
                         :error="$errors->first('name_en')"
                         wire:model="name_en" />
 
+            <x-ui.select id="client-source-form-category"
+                         :label="__('clients.sources.fields.category')"
+                         :hint="__('clients.sources.hints.category')"
+                         :options="$categories"
+                         :selected="$expense_category_id"
+                         :placeholder="__('common.labels.none')"
+                         :error="$errors->first('expense_category_id')"
+                         wire:model="expense_category_id" />
+
             <x-ui.toggle id="client-source-form-active"
                          :label="__('base_data.fields.is_active')"
                          :description="__('clients.sources.hints.is_active')"

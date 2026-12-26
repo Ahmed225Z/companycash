@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Domain\Access\Enums\Ability;
+use App\Domain\Capital\Models\CapitalMovement;
 use App\Domain\Catalog\Models\DirectCostType;
 use App\Domain\Catalog\Models\Service;
 use App\Domain\Clients\Models\Client;
@@ -13,7 +14,10 @@ use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Income\Models\IncomeDirectCost;
 use App\Domain\Income\Models\IncomeEntry;
 use App\Domain\Organization\Models\Employee;
+use App\Domain\Payroll\Models\PayrollSheet;
 use App\Domain\Periods\Models\PeriodLock;
+use App\Domain\Receivables\Models\Receivable;
+use App\Domain\Recurring\Models\RecurringTemplate;
 use App\Domain\Treasury\Models\Account;
 use App\Domain\Treasury\Models\ExchangeRate;
 use App\Models\User;
@@ -71,6 +75,10 @@ class AppServiceProvider extends ServiceProvider
             // The closed months (P12.11): closing one and opening one
             // are the two lines that explain every reason after them.
             'period_lock' => PeriodLock::class,
+            'capital_movement' => CapitalMovement::class,
+            'receivable' => Receivable::class,
+            'payroll_sheet' => PayrollSheet::class,
+            'recurring_template' => RecurringTemplate::class,
         ]);
 
         // Assigning an attribute that is not fillable is a mistake, not
@@ -99,7 +107,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Expense::class, ExpensePolicy::class);
 
         /*
-         * And row 5 applied to one client: the manager and the accountant
+         * And row 5 applied to one client: the manager and the office manager
          * read every client, the salesperson reads the ones that are
          * theirs, and nobody but the first two deletes one (P12.6).
          */

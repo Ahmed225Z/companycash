@@ -80,7 +80,7 @@
             </div>
 
             <p class="mt-4 text-caption text-ink-subtle">
-                {{ __('users.matrix.window', ['days' => \App\Support\Format::number(Role::ACCOUNTANT_WINDOW_DAYS)]) }}
+                {{ __('users.matrix.window', ['days' => \App\Support\Format::number(Role::OFFICE_MANAGER_WINDOW_DAYS)]) }}
             </p>
         </x-ui.card>
     </div>

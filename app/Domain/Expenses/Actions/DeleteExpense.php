@@ -27,7 +27,7 @@ class DeleteExpense
         // The row belongs to the decision that raised it (§7, P14.1):
         // deleting it here would leave that decision pointing at
         // nothing.
-        if ($expense->system_source !== null) {
+        if ($expense->isSystemOwned()) {
             throw ExpenseException::systemGenerated();
         }
 

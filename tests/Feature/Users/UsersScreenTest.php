@@ -27,12 +27,12 @@ beforeEach(function () {
 });
 
 test('the screen names everybody and what their role is', function () {
-    $accountant = User::factory()->accountant()->create(['name' => 'Mona Saleh']);
+    $officeManager = User::factory()->officeManager()->create(['name' => 'Mona Saleh']);
 
     $this->get(route('users.index'))
         ->assertOk()
-        ->assertSee($accountant->name)
-        ->assertSee(Role::Accountant->label())
+        ->assertSee($officeManager->name)
+        ->assertSee(Role::OfficeManager->label())
         // The three things each row offers, by name. Spelled out because
         // a key that does not exist renders as the key itself, and the
         // screen is the only place that shows it (this caught
@@ -61,7 +61,7 @@ test('a manager adds an account with a role and a password', function () {
         ->call('create')
         ->set('name', 'Mona Saleh')
         ->set('email', 'mona@xtreme.local')
-        ->set('role', Role::Accountant->value)
+        ->set('role', Role::OfficeManager->value)
         ->set('password', 'Tahrir-2026!x')
         ->call('save')
         ->assertHasNoErrors()
@@ -69,7 +69,7 @@ test('a manager adds an account with a role and a password', function () {
 
     $created = User::where('email', 'mona@xtreme.local')->firstOrFail();
 
-    expect($created->role)->toBe(Role::Accountant)
+    expect($created->role)->toBe(Role::OfficeManager)
         ->and($created->is_active)->toBeTrue()
         // Hashed by the model's cast, never stored as typed.
         ->and($created->password)->not->toBe('Tahrir-2026!x')
@@ -79,7 +79,7 @@ test('a manager adds an account with a role and a password', function () {
     $line = DB::table('activity_logs')->where('subject_type', 'user')->latest('id')->first();
 
     expect($line->action)->toBe('created')
-        ->and($line->new_values)->toContain('accountant');
+        ->and($line->new_values)->toContain('office_manager');
 });
 
 test('a weak password is refused, and so is an address somebody already has', function () {
@@ -87,7 +87,7 @@ test('a weak password is refused, and so is an address somebody already has', fu
         ->call('create')
         ->set('name', 'Mona Saleh')
         ->set('email', 'mona@xtreme.local')
-        ->set('role', Role::Accountant->value)
+        ->set('role', Role::OfficeManager->value)
         ->set('password', 'password')
         ->call('save')
         ->assertHasErrors('password');
@@ -103,7 +103,7 @@ test('a weak password is refused, and so is an address somebody already has', fu
 });
 
 test('editing an account leaves its password alone', function () {
-    $user = User::factory()->accountant()->create();
+    $user = User::factory()->officeManager()->create();
     $before = $user->password;
 
     Livewire::test(Form::class)
@@ -144,7 +144,7 @@ test('the last active manager is told to appoint another one first', function ()
      */
     $component = Livewire::test(Form::class)
         ->call('edit', $this->manager->getKey())
-        ->set('role', Role::Accountant->value)
+        ->set('role', Role::OfficeManager->value)
         ->call('save')
         ->assertHasErrors('role');
 
@@ -165,27 +165,27 @@ test('a second manager makes the first one demotable', function () {
 
     Livewire::test(Form::class)
         ->call('edit', $second->getKey())
-        ->set('role', Role::Accountant->value)
+        ->set('role', Role::OfficeManager->value)
         ->call('save')
         ->assertHasNoErrors();
 
-    expect($second->fresh()->role)->toBe(Role::Accountant);
+    expect($second->fresh()->role)->toBe(Role::OfficeManager);
 });
 
 test('switching an account off stops it signing in and leaves its work alone', function () {
-    $accountant = User::factory()->accountant()->create();
+    $officeManager = User::factory()->officeManager()->create();
 
-    Livewire::test(Table::class)->call('toggle', $accountant->getKey());
+    Livewire::test(Table::class)->call('toggle', $officeManager->getKey());
 
-    $accountant->refresh();
+    $officeManager->refresh();
 
-    expect($accountant->is_active)->toBeFalse()
+    expect($officeManager->is_active)->toBeFalse()
         // Still there, still the author of whatever it recorded.
-        ->and(User::find($accountant->getKey()))->not->toBeNull();
+        ->and(User::find($officeManager->getKey()))->not->toBeNull();
 
-    Livewire::test(Table::class)->call('toggle', $accountant->getKey());
+    Livewire::test(Table::class)->call('toggle', $officeManager->getKey());
 
-    expect($accountant->fresh()->is_active)->toBeTrue();
+    expect($officeManager->fresh()->is_active)->toBeTrue();
 });
 
 test('nobody switches their own account off', function () {
@@ -201,7 +201,7 @@ test('nobody switches their own account off', function () {
 });
 
 test('a reset hands over a new password, once, and the old one stops working', function () {
-    $user = User::factory()->accountant()->create([
+    $user = User::factory()->officeManager()->create([
         'password' => Hash::make('old-password-here!A1'),
     ]);
 

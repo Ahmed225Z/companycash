@@ -72,6 +72,17 @@
                                  wire:model="sales_employee_id" />
                 </div>
 
+                @if ($receivables !== [])
+                    <x-ui.select id="income-form-receivable"
+                                 :label="__('receivables.fields.receivable')"
+                                 :options="$receivables"
+                                 :selected="$receivable_id"
+                                 :placeholder="__('common.labels.none')"
+                                 :hint="__('receivables.hints.receivable')"
+                                 :error="$errors->first('receivable_id')"
+                                 wire:model="receivable_id" />
+                @endif
+
                 {{-- Asked for only over a closed month, and only of whoever may
                      change one: everybody else is refused at the date. --}}
                 @if ($asksReason)

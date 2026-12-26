@@ -29,7 +29,7 @@
     @endforeach
 
     @if ($report)
-        <x-ui.dropdown-item icon="file-chart-column" wire:click="report">
+        <x-ui.dropdown-item icon="file-chart-column" wire:click="printReport">
             {{ __('reports.document.menu') }}
         </x-ui.dropdown-item>
     @endif

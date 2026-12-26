@@ -39,6 +39,22 @@
                              :selected="$group" />
             @endif
 
+            @if ($report->filtersIncome())
+                <x-ui.select name="report-service"
+                             wire:model.live="service"
+                             :label="__('reports.columns.service')"
+                             :options="$services"
+                             :selected="$service"
+                             :placeholder="__('reports.filters.all')" />
+
+                <x-ui.select name="report-seller"
+                             wire:model.live="seller"
+                             :label="__('reports.filters.seller')"
+                             :options="$sellers"
+                             :selected="$seller"
+                             :placeholder="__('reports.filters.all')" />
+            @endif
+
             {{-- The two ends stand on their own: "since March" is a period
                  somebody asks for. --}}
             @if ($report->usesPeriod() && $custom)
@@ -99,51 +115,27 @@
                 @endif
             </div>
 
-            {{-- The report in force, as a file. The printed document is
-                 offered under the one report it is built around. --}}
-            <x-export-menu :report="$report->printable()" />
+            {{-- The report in force, as a file or as a printed page. --}}
+            <x-export-menu :report="true" />
         </div>
 
         @if ($table->isEmpty())
             <x-ui.empty-state icon="file-chart-column" :title="__('reports.no_data')" />
         @else
-            <x-ui.table :wire="true">
-                <x-slot:head>
-                    @foreach ($table->headings() as $index => $heading)
-                        <x-ui.table.column wire:key="report-head-{{ $index }}"
-                                           :numeric="$table->alignments()[$index] === 'figure'">
-                            {{ $heading }}
-                        </x-ui.table.column>
-                    @endforeach
-                </x-slot:head>
-
-                @foreach ($table->rows() as $index => $row)
-                    <x-ui.table.row wire:key="report-row-{{ $report->value }}-{{ $index }}">
-                        @foreach ($row as $cell => $value)
-                            <x-ui.table.cell :numeric="$table->alignments()[$cell] === 'figure'"
-                                             @class(['font-medium' => $cell === 0])>
-                                {{ $value }}
-                            </x-ui.table.cell>
-                        @endforeach
-                    </x-ui.table.row>
-                @endforeach
-
-                @if ($table->hasTotals())
-                    <x-slot:foot>
-                        <tr class="block p-3 md:table-row md:p-0">
-                            @foreach ($table->totals() as $cell => $value)
-                                <td @class([
-                                        'block px-0 py-1 font-semibold md:table-cell md:px-4 md:py-3',
-                                        'text-end' => $table->alignments()[$cell] === 'figure',
-                                    ])
-                                    @if ($table->alignments()[$cell] === 'figure') data-numeric @endif>
-                                    {{ $value }}
-                                </td>
-                            @endforeach
-                        </tr>
-                    </x-slot:foot>
-                @endif
-            </x-ui.table>
+            <x-report-table :table="$table" :key="'report-'.$report->value" />
         @endif
     </section>
+
+    {{-- §3-4: what was spent on clients, beside the company's spending and
+         never inside it. A table of its own, with a line saying so. --}}
+    @if ($costs !== null)
+        <section class="space-y-3">
+            <div>
+                <h2 class="text-h4">{{ __('reports.client_costs.title') }}</h2>
+                <p class="mt-1 text-caption text-ink-subtle">{{ __('reports.client_costs.note') }}</p>
+            </div>
+
+            <x-report-table :table="$costs" key="client-costs" />
+        </section>
+    @endif
 </div>

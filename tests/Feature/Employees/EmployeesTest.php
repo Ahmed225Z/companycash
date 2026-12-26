@@ -50,7 +50,7 @@ beforeEach(function () {
     Carbon::setTestNow('2026-12-07 10:00:00');
 
     $this->manager = User::factory()->manager()->create(['name' => 'المدير']);
-    $this->accountant = User::factory()->accountant()->create(['name' => 'المحاسب']);
+    $this->officeManager = User::factory()->officeManager()->create(['name' => 'الأوفيس مانجر']);
     $this->sales = User::factory()->sales()->create(['name' => 'سيلز أول']);
 });
 
@@ -433,7 +433,7 @@ test('the screen hires somebody and the drawer refuses a taken account', functio
         ->set('department_id', (string) team('administration')->getKey())
         ->set('started_on', '2026-04-01')
         ->set('salary', '6000')
-        ->set('user_id', (string) $this->accountant->getKey())
+        ->set('user_id', (string) $this->officeManager->getKey())
         ->call('save')
         ->assertHasNoErrors()
         ->assertDispatched('employees-changed');
@@ -441,7 +441,7 @@ test('the screen hires somebody and the drawer refuses a taken account', functio
     $employee = Employee::query()->where('name', 'جديد')->sole();
 
     expect($employee->departmentOn('2026-04-01')->slug)->toBe('administration')
-        ->and($employee->user_id)->toBe($this->accountant->getKey());
+        ->and($employee->user_id)->toBe($this->officeManager->getKey());
 
     // The same account again, on a second row: refused against the field
     // it is about, with the row still in the form.
@@ -451,7 +451,7 @@ test('the screen hires somebody and the drawer refuses a taken account', functio
         ->set('department_id', (string) team('administration')->getKey())
         ->set('started_on', '2026-04-01')
         ->set('salary', '6000')
-        ->set('user_id', (string) $this->accountant->getKey())
+        ->set('user_id', (string) $this->officeManager->getKey())
         ->call('save')
         ->assertHasErrors('user_id');
 
@@ -500,7 +500,7 @@ test('the drawer moves somebody from a date and will not undo their first day', 
 });
 
 test('nobody but the manager reaches the employees', function () {
-    foreach ([$this->accountant, $this->sales] as $user) {
+    foreach ([$this->officeManager, $this->sales] as $user) {
         $this->actingAs($user);
 
         $this->get(route('employees.index'))->assertForbidden();

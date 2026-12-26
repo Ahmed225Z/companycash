@@ -4,6 +4,7 @@ namespace App\Livewire\Employees;
 
 use App\Domain\Access\Enums\Ability;
 use App\Domain\Organization\Actions\DeleteEmployee;
+use App\Domain\Organization\Exceptions\EmployeeException;
 use App\Domain\Organization\Models\Employee;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -92,7 +93,13 @@ class Table extends Component
 
         $name = $model->name;
 
-        $action->handle($model);
+        try {
+            $action->handle($model);
+        } catch (EmployeeException $exception) {
+            $this->dispatch('toast', message: $exception->getMessage(), variant: 'danger');
+
+            return;
+        }
 
         $this->dispatch('toast', message: __('employees.messages.deleted', ['name' => $name]), variant: 'success');
     }

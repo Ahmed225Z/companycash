@@ -8,6 +8,8 @@ use App\Domain\Clients\Actions\DeleteClientSource;
 use App\Domain\Clients\Actions\UpdateClientSource;
 use App\Domain\Clients\Exceptions\ClientException;
 use App\Domain\Clients\Models\ClientSource;
+use App\Domain\Expenses\Services\KnownCategories;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Component;
 
@@ -29,6 +31,12 @@ class Sources extends Component
     public string $name_ar = '';
 
     public string $name_en = '';
+
+    /**
+     * The category its advertising is recorded under, so §10 can divide
+     * what a channel cost by the clients it brought.
+     */
+    public ?string $expense_category_id = null;
 
     public bool $is_active = true;
 
@@ -52,6 +60,7 @@ class Sources extends Component
         $this->sourceId = $model->getKey();
         $this->name_ar = $model->name_ar;
         $this->name_en = $model->name_en;
+        $this->expense_category_id = $model->expense_category_id === null ? null : (string) $model->expense_category_id;
         $this->is_active = $model->is_active;
 
         $this->dispatch('dialog-open', name: self::DIALOG);
@@ -60,6 +69,8 @@ class Sources extends Component
     public function save(CreateClientSource $create, UpdateClientSource $update): void
     {
         $this->authorize(Ability::ManageClients->value);
+
+        $this->expense_category_id = $this->expense_category_id ?: null;
 
         $data = $this->validate();
 
@@ -96,6 +107,7 @@ class Sources extends Component
     public function render(): View
     {
         return view('livewire.clients.sources', [
+            'categories' => KnownCategories::options(KnownCategories::MARKETING),
             'sources' => ClientSource::query()->withCount('clients')->ordered()->get(),
             'heading' => __($this->sourceId === null
                 ? 'clients.sources.form.create'
@@ -111,6 +123,7 @@ class Sources extends Component
         return [
             'name_ar' => ['required', 'string', 'max:100'],
             'name_en' => ['required', 'string', 'max:100'],
+            'expense_category_id' => ['nullable', Rule::exists('expense_categories', 'id')->whereNull('deleted_at')],
             'is_active' => ['boolean'],
         ];
     }
@@ -123,6 +136,7 @@ class Sources extends Component
         return [
             'name_ar' => __('base_data.fields.name_ar'),
             'name_en' => __('base_data.fields.name_en'),
+            'expense_category_id' => __('clients.sources.fields.category'),
             'is_active' => __('base_data.fields.is_active'),
         ];
     }
@@ -137,6 +151,7 @@ class Sources extends Component
         $this->sourceId = null;
         $this->name_ar = '';
         $this->name_en = '';
+        $this->expense_category_id = null;
         $this->is_active = true;
 
         $this->resetValidation();

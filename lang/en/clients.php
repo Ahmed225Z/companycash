@@ -2,7 +2,7 @@
 
 /*
 | The clients (§5): who pays the company. This screen is row 5 of the §4
-| matrix, and that row is split in two — the manager and the accountant
+| matrix, and that row is split in two — the manager and the office manager
 | read every client, the salesperson reads the ones that are theirs, which
 | makes this the first working screen the sales role has ever had.
 |
@@ -75,7 +75,7 @@ return [
 
     'errors' => [
         'duplicate' => 'This client is already on the list: “:name”. Edit that one rather than adding it again.',
-        'in_use' => 'There are :count income movements behind “:name”, so this client cannot be deleted — mark them stopped instead, which takes them out of the choices and leaves their income in the §10 reports.',
+        'in_use' => 'There are :count movements (income or receivables) behind “:name”, so this client cannot be deleted — mark them stopped instead, which takes them out of the choices and leaves their income in the §10 reports.',
     ],
 
     'sources' => [
@@ -93,7 +93,12 @@ return [
             'create' => 'Add source',
         ],
 
+        'fields' => [
+            'category' => 'Spending category',
+        ],
+
         'hints' => [
+            'category' => 'The category this channel is advertised under — the sources report divides its spending by the clients it brought.',
             'is_active' => 'A switched-off channel leaves the client form and keeps the clients already filed under it.',
         ],
 

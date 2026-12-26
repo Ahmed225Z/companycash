@@ -15,6 +15,7 @@
     this screen like it reaches the others.
 --}}
 @php
+    use App\Domain\Approvals\Enums\ApprovalStatus;
     use App\Support\Format;
 
     // Column widths and the breakpoints each one survives to, in one place
@@ -94,6 +95,14 @@
                          :selected="$account"
                          :placeholder="__('common.labels.all')"
                          wire:model.live="account" />
+
+            <x-ui.select id="expense-status"
+                         class="w-44"
+                         :label="__('income.fields.status')"
+                         :options="$statuses"
+                         :selected="$status"
+                         :placeholder="__('common.labels.all')"
+                         wire:model.live="status" />
 
             @if (filled($beneficiaries))
                 <x-ui.select id="expense-beneficiary"
@@ -234,6 +243,14 @@
                         @endif
                     </span>
 
+                    @if ($expense->status === ApprovalStatus::Draft)
+                        <x-ui.badge size="sm" variant="warning" class="mt-1">{{ $expense->status->label() }}</x-ui.badge>
+                    @endif
+
+                    @if ($expense->is_imported)
+                        <x-ui.badge size="sm" variant="neutral" class="mt-1">{{ __('imports.mark') }}</x-ui.badge>
+                    @endif
+
                     {{-- The branch above the category and the team the
                          money was spent for, on one line: both say where
                          a row belongs, and neither is worth a column of
@@ -293,10 +310,18 @@
                         </x-slot:trigger>
 
                         {{-- Row 2 of the permission matrix, read against
-                             this row: the accountant's window has an
+                             this row: the office manager's window has an
                              edge, and a movement on the far side of it
                              has no edit button rather than one that
                              answers with a refusal (D-073). --}}
+                        @can('approve', $expense)
+                            <x-ui.dropdown-item icon="check"
+                                                wire:click="approve({{ $expense->id }})"
+                                                wire:confirm="{{ __('expenses.confirm_approve', ['amount' => money($expense->amount, $expense->currency)]) }}">
+                                {{ __('income.actions.approve') }}
+                            </x-ui.dropdown-item>
+                        @endcan
+
                         @can('update', $expense)
                             <x-ui.dropdown-item icon="pencil"
                                                 wire:click="$dispatch('expense-edit', { expense: {{ $expense->id }} })">
@@ -349,6 +374,15 @@
                 <tr class="block p-3 md:table-row md:p-0">
                     <x-ui.table.cell colspan="5" class="font-medium">
                         {{ __('expenses.table.matching', ['count' => Format::number($rows->total())]) }}
+
+                        @if ($waiting['count'] > 0)
+                            <span class="block text-caption font-normal text-warning-ink" data-numeric>
+                                {{ trans_choice('expenses.waiting', $waiting['count'], [
+                                    'count' => Format::number($waiting['count']),
+                                    'amount' => money($waiting['amount']),
+                                ]) }}
+                            </span>
+                        @endif
                     </x-ui.table.cell>
 
                     <x-ui.table.cell :class="$columns['amount'].' text-h4'"

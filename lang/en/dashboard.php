@@ -43,6 +43,15 @@ return [
     'metrics' => [
         'monthly_average' => 'Monthly average',
         'operations' => 'Transactions',
+        'yesterday' => 'Spent yesterday',
+        'week' => 'Spent this week',
+        'all_time' => 'Total since the start',
+        'daily_average' => 'Daily average this month',
+        'average_transaction' => 'Average transaction',
+        'days_remaining' => 'Days left in the month',
+        'allowance' => 'Left of the monthly ceiling',
+        'before' => 'Period before :amount',
+        'overspend' => 'Heading over the ceiling by :amount',
     ],
 
     'charts' => [
@@ -63,6 +72,9 @@ return [
         'payments' => '{0} no payments|{1} one payment|[2,*] :count payments',
         'heatmap' => 'Daily spending heatmap',
         'accounts' => 'Spending by account',
+        'cumulative' => 'Build-up through the month',
+        'same_day' => 'On the same day of :month: :amount',
+        'compare' => 'Compare categories',
         'weekdays' => 'Spending by day of the week',
         'breakdown' => 'A category and its sub-categories',
     ],
@@ -81,6 +93,9 @@ return [
     ],
 
     'sections' => [
+        'figures' => 'Quick figures',
+        'smallest' => 'Smallest 5 categories',
+        'kinds' => 'By kind of category',
         'movers' => 'Biggest movers',
         'movers_up' => 'Largest increases',
         'movers_down' => 'Largest decreases',

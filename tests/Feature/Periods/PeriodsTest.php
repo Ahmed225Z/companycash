@@ -2,16 +2,23 @@
 
 use App\Backups\Backup;
 use App\Backups\Restore;
+use App\Domain\Approvals\Actions\ApproveMovement;
+use App\Domain\Approvals\Enums\ApprovalStatus;
 use App\Domain\Catalog\Models\Service;
 use App\Domain\Clients\Models\Client;
 use App\Domain\Expenses\Actions\CreateExpense;
 use App\Domain\Expenses\Actions\DeleteExpense;
 use App\Domain\Expenses\Actions\UpdateExpense;
+use App\Domain\Expenses\DTOs\DateRange;
+use App\Domain\Expenses\Enums\SystemSource;
 use App\Domain\Expenses\Models\Expense;
-use App\Domain\Income\Actions\ApproveIncome;
+use App\Domain\Expenses\Models\ExpenseCategory;
+use App\Domain\Expenses\Services\AnalyticsService;
+use App\Domain\Expenses\Services\CategoryAnalytics;
+use App\Domain\Expenses\Services\ExpenseCalculator;
+use App\Domain\Expenses\Services\PatternAnalytics;
 use App\Domain\Income\Actions\RecordIncome;
 use App\Domain\Income\Actions\UpdateIncome;
-use App\Domain\Income\Enums\IncomeStatus;
 use App\Domain\Income\Models\IncomeEntry;
 use App\Domain\Periods\Actions\LockPeriod;
 use App\Domain\Periods\Actions\UnlockPeriod;
@@ -23,9 +30,11 @@ use App\Imports\Field;
 use App\Imports\Mapping;
 use App\Imports\RowParser;
 use App\Imports\Table;
+use App\Livewire\Approvals\Queue;
 use App\Livewire\Expenses\DeleteDialog;
 use App\Livewire\Expenses\Form as ExpenseForm;
 use App\Livewire\Expenses\QuickAdd;
+use App\Livewire\Expenses\Table as ExpenseTable;
 use App\Livewire\Income\Form as IncomeForm;
 use App\Livewire\Income\Table as IncomeTable;
 use App\Livewire\Periods\Table as PeriodsTable;
@@ -44,7 +53,7 @@ use Livewire\Livewire;
 |
 |  5. fifteen thousand with approval on at ten thousand is "waiting for
 |     approval" and in no figure until the manager approves it;
-|  6. the accountant editing in a closed month is refused, and the manager
+|  6. the office manager editing in a closed month is refused, and the manager
 |     may with a mandatory reason that is in the change log.
 |
 | Then the ways around each of them.
@@ -56,7 +65,7 @@ beforeEach(function () {
     app()->setLocale('ar');
 
     $this->manager = User::factory()->manager()->create();
-    $this->accountant = User::factory()->accountant()->create();
+    $this->officeManager = User::factory()->officeManager()->create();
     $this->client = Client::factory()->create(['name' => 'عميل أ']);
 
     $this->actingAs($this->manager);
@@ -90,6 +99,25 @@ function approvalAbove(string $amount, string $from = '2026-01-01'): void
     app(RecordSettingValue::class)->handle('approval_required_above', $amount, $from);
 }
 
+function expenseApprovalAbove(string $amount, string $from = '2026-01-01'): void
+{
+    app(RecordSettingValue::class)->handle('expense_approval_required_above', $amount, $from);
+}
+
+/**
+ * @param  array<string, mixed>  $extra
+ */
+function paidOut(string $amount, string $on = '2026-12-10', array $extra = []): Expense
+{
+    return app(CreateExpense::class)->handle($extra + [
+        'expense_category_id' => ExpenseCategory::query()->whereNotNull('default_department_id')->value('id')
+            ?? ExpenseCategory::factory()->create()->getKey(),
+        'amount' => $amount,
+        'spent_at' => $on,
+        'beneficiary' => 'مورّد',
+    ])->expense;
+}
+
 function closeNovember(): PeriodLock
 {
     return app(LockPeriod::class)->handle('2026-11-01');
@@ -100,7 +128,7 @@ function closeNovember(): PeriodLock
 test('fifteen thousand over a ten thousand threshold waits, and counts once the manager approves it (§15-5)', function () {
     approvalAbove('10000');
 
-    $this->actingAs($this->accountant);
+    $this->actingAs($this->officeManager);
 
     Livewire::test(IncomeForm::class)
         ->call('create')
@@ -114,12 +142,12 @@ test('fifteen thousand over a ten thousand threshold waits, and counts once the 
 
     $entry = IncomeEntry::query()->sole();
 
-    expect($entry->status)->toBe(IncomeStatus::Draft)
+    expect($entry->status)->toBe(ApprovalStatus::Draft)
         ->and(IncomeEntry::query()->approved()->sum('net_egp'))->toEqual(0);
 
     // On the list with its badge, and in none of the totals over it.
     Livewire::test(IncomeTable::class)
-        ->assertSee(IncomeStatus::Draft->label())
+        ->assertSee(ApprovalStatus::Draft->label())
         ->assertSee(__('income.totals', ['amount' => money('0'), 'costs' => money('0'), 'net' => money('0')]));
 
     $this->actingAs($this->manager);
@@ -128,102 +156,248 @@ test('fifteen thousand over a ten thousand threshold waits, and counts once the 
         ->call('approve', $entry->getKey())
         ->assertSee(__('income.totals', ['amount' => money('15000'), 'costs' => money('0'), 'net' => money('15000')]));
 
-    expect($entry->fresh()->status)->toBe(IncomeStatus::Approved)
+    expect($entry->fresh()->status)->toBe(ApprovalStatus::Approved)
         ->and(DB::table('activity_logs')->where('subject_type', 'income_entry')->where('action', 'updated')->sole())
         ->user_id->toBe($this->manager->getKey())
-        ->new_values->toBe('{"status":"approved"}');
+        ->new_values->toContain('"status":"approved"', '"approved_by":'.$this->manager->getKey());
 });
 
 test('nothing waits with approval off, at the threshold itself, or before the day it was switched on', function () {
-    expect(collection()->status)->toBe(IncomeStatus::Approved);
+    expect(collection()->status)->toBe(ApprovalStatus::Approved);
 
     approvalAbove('10000', '2026-12-01');
 
-    expect(collection(['amount' => '10000'])->status)->toBe(IncomeStatus::Approved)
-        ->and(collection(['amount' => '10000.01'])->status)->toBe(IncomeStatus::Draft)
-        ->and(collection(['collected_at' => '2026-11-10'])->status)->toBe(IncomeStatus::Approved);
+    $this->actingAs($this->officeManager);
+
+    expect(collection(['amount' => '10000'])->status)->toBe(ApprovalStatus::Approved)
+        ->and(collection(['amount' => '10000.01'])->status)->toBe(ApprovalStatus::Draft)
+        ->and(collection(['collected_at' => '2026-11-10'])->status)->toBe(ApprovalStatus::Approved);
 });
 
 test('the threshold is read in pounds whatever the client paid in', function () {
     approvalAbove('10000');
+    $this->actingAs($this->officeManager);
 
     expect(collection(['amount' => '1000', 'currency' => 'USD', 'fx_rate' => '50'])->status)
-        ->toBe(IncomeStatus::Draft);
+        ->toBe(ApprovalStatus::Draft);
 });
 
-test('the accountant approves what somebody else filed and never their own', function () {
+test('the office manager approves what somebody else filed and never their own (§15-10)', function () {
     approvalAbove('10000');
 
+    $this->actingAs(User::factory()->officeManager()->create());
     $theirs = collection();
 
-    $this->actingAs($this->accountant);
-
+    $this->actingAs($this->officeManager);
     $own = collection();
 
-    expect($this->accountant->can('approve', $theirs))->toBeTrue()
-        ->and($this->accountant->can('approve', $own))->toBeFalse()
+    expect($this->officeManager->can('approve', $theirs))->toBeTrue()
+        ->and($this->officeManager->can('approve', $own))->toBeFalse()
         ->and($this->manager->can('approve', $own))->toBeTrue();
 
     Livewire::test(IncomeTable::class)->call('approve', $own->getKey())->assertForbidden();
 
+    // The approval screen lists what the button would answer: theirs, and
+    // a line saying one of one's own is waiting on somebody else.
+    Livewire::test(Queue::class)
+        ->assertSeeHtml('approveIncome('.$theirs->getKey().')')
+        ->assertDontSeeHtml('approveIncome('.$own->getKey().')')
+        ->assertSee(trans_choice('approvals.elsewhere', 1))
+        ->call('approveIncome', $own->getKey())
+        ->assertForbidden();
+
+    $this->actingAs($this->manager);
+
+    Livewire::test(Queue::class)
+        ->assertSeeHtml('approveIncome('.$own->getKey().')')
+        ->call('approveIncome', $own->getKey());
+
+    expect($own->fresh())
+        ->status->toBe(ApprovalStatus::Approved)
+        ->approved_by->toBe($this->manager->getKey())
+        ->approved_at->not->toBeNull();
+
     // Editing somebody else's makes it one's own.
+    $this->actingAs($this->officeManager);
     app(UpdateIncome::class)->handle($theirs, ['amount' => '90000']);
 
-    expect($this->accountant->can('approve', $theirs->fresh()))->toBeFalse();
+    expect($this->officeManager->can('approve', $theirs->fresh()))->toBeFalse();
+});
+
+test('the general manager\'s own movement approves itself, and the row and the trail say so', function () {
+    approvalAbove('10000');
+    expenseApprovalAbove('1000');
+
+    $entry = collection();
+    $expense = paidOut('5000');
+
+    foreach ([$entry, $expense] as $movement) {
+        expect($movement->fresh())
+            ->status->toBe(ApprovalStatus::Approved)
+            ->approved_by->toBe($this->manager->getKey());
+    }
+
+    expect(DB::table('activity_logs')->where('subject_type', 'income_entry')->where('action', 'created')->value('new_values'))
+        ->toContain('"approved_by":'.$this->manager->getKey());
+
+    // Below the threshold nobody approved anything, and the row says that.
+    expect(collection(['amount' => '500'])->fresh())
+        ->status->toBe(ApprovalStatus::Approved)
+        ->approved_by->toBeNull();
+});
+
+test('the general manager correcting somebody else\'s draft does not approve it', function () {
+    approvalAbove('10000');
+
+    $this->actingAs($this->officeManager);
+    $entry = collection();
+
+    $this->actingAs($this->manager);
+    app(UpdateIncome::class)->handle($entry, ['description' => 'موقع الشركة']);
+
+    expect($entry->fresh()->status)->toBe(ApprovalStatus::Draft);
+});
+
+/* ---- the expenses, by a threshold of their own (D-085) ------------- */
+
+test('an expense above its own threshold waits outside every figure until it is approved', function () {
+    expenseApprovalAbove('1000');
+
+    $this->actingAs($this->officeManager);
+
+    $expense = paidOut('5000');
+    $range = DateRange::custom('2026-12-01', '2026-12-31');
+    $total = fn () => app(AnalyticsService::class)->thisMonth()->value;
+
+    expect($expense->status)->toBe(ApprovalStatus::Draft)
+        ->and($total())->toBe('0.00')
+        ->and(app(ExpenseCalculator::class)->total('2026-12-01', '2026-12-31'))->toBe('0.00')
+        ->and(app(PatternAnalytics::class)->accounts($range)->isEmpty())->toBeTrue()
+        ->and(app(CategoryAnalytics::class)->beneficiaries($range))->toHaveCount(0);
+
+    // On the list with its badge, out of the total and out of the file.
+    $table = Livewire::test(ExpenseTable::class)
+        ->assertSee(ApprovalStatus::Draft->label())
+        ->assertSee(trans_choice('expenses.waiting', 1, ['amount' => money('5000')]));
+
+    expect($table->instance()->query()->total())->toBe('0.00')
+        ->and($table->instance()->query()->reported()->count())->toBe(0);
+
+    $table->call('approve', $expense->getKey())->assertForbidden();
+
+    $this->actingAs($this->manager);
+    Livewire::test(Queue::class)->call('approveExpense', $expense->getKey());
+
+    expect($expense->fresh()->approved_by)->toBe($this->manager->getKey())
+        ->and($total())->toBe('5000.00');
+});
+
+test('the two thresholds are switched on and off apart, each from its own day', function () {
+    $this->actingAs($this->manager);
+    approvalAbove('10000');
+
+    $this->actingAs($this->officeManager);
+
+    expect(collection()->status)->toBe(ApprovalStatus::Draft)
+        ->and(paidOut('99999')->status)->toBe(ApprovalStatus::Approved);
+
+    $this->actingAs($this->manager);
+    expenseApprovalAbove('1000', '2026-12-15');
+    $this->actingAs($this->officeManager);
+
+    expect(paidOut('5000')->status)->toBe(ApprovalStatus::Approved)
+        ->and(paidOut('5000', '2026-12-16')->status)->toBe(ApprovalStatus::Draft);
+});
+
+test('an approved expense that is edited and still above the threshold waits again', function () {
+    expenseApprovalAbove('1000');
+
+    $expense = paidOut('5000');
+
+    $this->actingAs($this->officeManager);
+    app(UpdateExpense::class)->handle($expense, ['title' => 'إيجار']);
+
+    expect($expense->fresh())
+        ->status->toBe(ApprovalStatus::Draft)
+        ->approved_by->toBeNull();
+
+    // Down below it there is nothing to wait for.
+    app(UpdateExpense::class)->handle($expense, ['amount' => '900']);
+
+    expect($expense->fresh()->status)->toBe(ApprovalStatus::Approved);
+});
+
+test('what a write-off or a payroll run posts was approved there', function () {
+    expenseApprovalAbove('1000');
+    $this->actingAs($this->officeManager);
+
+    expect(paidOut('5000', extra: ['system_source' => SystemSource::Payroll])->status)->toBe(ApprovalStatus::Approved)
+        ->and(paidOut('5000', extra: ['system_source' => SystemSource::Recurring])->status)->toBe(ApprovalStatus::Draft);
+});
+
+test('a month with an expense still waiting is not closed', function () {
+    expenseApprovalAbove('1000');
+
+    $this->actingAs($this->officeManager);
+    paidOut('5000', '2026-11-28');
+
+    $this->actingAs($this->manager);
+
+    expect(fn () => closeNovember())->toThrow(PeriodException::class);
 });
 
 test('an edit cannot carry a movement past the threshold without being approved', function () {
     approvalAbove('10000');
 
-    $this->actingAs($this->accountant);
+    $this->actingAs($this->officeManager);
 
     $entry = collection(['amount' => '5000']);
 
-    expect($entry->status)->toBe(IncomeStatus::Approved);
+    expect($entry->status)->toBe(ApprovalStatus::Approved);
 
     app(UpdateIncome::class)->handle($entry, ['amount' => '50000']);
 
-    expect($entry->fresh()->status)->toBe(IncomeStatus::Draft);
+    expect($entry->fresh()->status)->toBe(ApprovalStatus::Draft);
 
     // Back under it there is nothing to wait for.
     app(UpdateIncome::class)->handle($entry, ['amount' => '6000']);
 
-    expect($entry->fresh()->status)->toBe(IncomeStatus::Approved);
+    expect($entry->fresh()->status)->toBe(ApprovalStatus::Approved);
 });
 
-test('an approval outlives a corrected description and the manager’s own edit', function () {
+test('any edit by the office manager to a movement above the threshold sends it back to waiting', function () {
     approvalAbove('10000');
 
     $entry = collection();
-    app(ApproveIncome::class)->handle($entry);
 
-    $this->actingAs($this->accountant);
+    $this->actingAs($this->officeManager);
+
+    // Saved without a change, it is the movement that was approved.
+    app(UpdateIncome::class)->handle($entry, []);
+    expect($entry->fresh()->status)->toBe(ApprovalStatus::Approved);
+
     app(UpdateIncome::class)->handle($entry, ['description' => 'موقع الشركة']);
-
-    expect($entry->fresh()->status)->toBe(IncomeStatus::Approved);
+    expect($entry->fresh())->status->toBe(ApprovalStatus::Draft)->approved_by->toBeNull();
 
     $this->actingAs($this->manager);
+    app(ApproveMovement::class)->handle($entry->fresh());
+
+    // The general manager's own edit is approved by the general manager.
     app(UpdateIncome::class)->handle($entry, ['amount' => '20000']);
-
-    expect($entry->fresh()->status)->toBe(IncomeStatus::Approved);
-
-    $this->actingAs($this->accountant);
-    app(UpdateIncome::class)->handle($entry, ['amount' => '30000']);
-
-    expect($entry->fresh()->status)->toBe(IncomeStatus::Draft);
+    expect($entry->fresh())->status->toBe(ApprovalStatus::Approved)->approved_by->toBe($this->manager->getKey());
 });
 
 /* ---- §15-6: a closed month ---------------------------------------- */
 
-test('the accountant is refused in a closed month, and the manager edits it with a reason on the trail (§15-6)', function () {
+test('the office manager is refused in a closed month, and the manager edits it with a reason on the trail (§15-6)', function () {
     $expense = novemberExpense();
 
     closeNovember();
 
-    // Inside the accountant's thirty days, and refused all the same.
-    expect($this->accountant->can('update', $expense))->toBeFalse();
+    // Inside the office manager's thirty days, and refused all the same.
+    expect($this->officeManager->can('update', $expense))->toBeFalse();
 
-    $this->actingAs($this->accountant);
+    $this->actingAs($this->officeManager);
 
     Livewire::test(ExpenseForm::class)->call('edit', $expense->getKey())->assertForbidden();
 
@@ -257,8 +431,8 @@ test('the same holds for a collection', function () {
     closeNovember();
 
     expect($entry->fresh()->period_locked)->toBeTrue()
-        ->and($this->accountant->can('update', $entry))->toBeFalse()
-        ->and($this->accountant->can('delete', $entry))->toBeFalse();
+        ->and($this->officeManager->can('update', $entry))->toBeFalse()
+        ->and($this->officeManager->can('delete', $entry))->toBeFalse();
 
     Livewire::test(IncomeForm::class)
         ->call('edit', $entry->getKey())
@@ -275,14 +449,14 @@ test('the same holds for a collection', function () {
         ->toBe('العميل حوّل فرق');
 });
 
-test('a movement cannot be recorded into a closed month or moved in or out of one by the accountant', function () {
+test('a movement cannot be recorded into a closed month or moved in or out of one by the office manager', function () {
     $inside = novemberExpense();
     $outside = Expense::factory()->create(['spent_at' => '2026-12-05']);
     $entry = collection();
 
     closeNovember();
 
-    $this->actingAs($this->accountant);
+    $this->actingAs($this->officeManager);
 
     $attributes = ['expense_category_id' => $outside->expense_category_id, 'amount' => '10', 'spent_at' => '2026-11-30'];
 
@@ -356,13 +530,13 @@ test('a delete in a closed month asks why, on both sides of the ledger', functio
         ->and(DB::table('activity_logs')->where('action', 'deleted')->pluck('reason')->all())->toBe(['مكرر', 'مكرر']);
 });
 
-test('a restore into a closed month is refused to the accountant and asks the manager why', function () {
+test('a restore into a closed month is refused to the office manager and asks the manager why', function () {
     $expense = novemberExpense();
     app(DeleteExpense::class)->handle($expense);
 
     closeNovember();
 
-    $this->actingAs($this->accountant);
+    $this->actingAs($this->officeManager);
 
     Livewire::test(Bin::class)->call('restore', $expense->getKey());
 
@@ -387,7 +561,9 @@ test('a restore into a closed month is refused to the accountant and asks the ma
 test('a closed month never holds a draft', function () {
     approvalAbove('10000');
 
-    $entry = collection(['collected_at' => '2026-11-10']);
+    $this->actingAs($this->officeManager);
+    $entry = collection(['collected_at' => '2026-11-26']);
+    $this->actingAs($this->manager);
 
     // Not closed over a figure nobody has decided about.
     expect(fn () => closeNovember())->toThrow(PeriodException::class)
@@ -398,7 +574,7 @@ test('a closed month never holds a draft', function () {
 
     // The manager recording into it, or restoring into it, with a reason
     // is the approval.
-    expect(collection(['collected_at' => '2026-11-20'], 'سبب')->status)->toBe(IncomeStatus::Approved);
+    expect(collection(['collected_at' => '2026-11-20'], 'سبب')->status)->toBe(ApprovalStatus::Approved);
 
     Livewire::test(Bin::class)
         ->set('tab', 'income')
@@ -412,20 +588,19 @@ test('a closed month never holds a draft', function () {
 
 /* ---- closing and opening ------------------------------------------ */
 
-test('the accountant closes a month and only the manager opens it, with a reason', function () {
+test('closing and opening a month are the general manager\'s, and opening one takes a reason', function () {
     $entry = collection(['collected_at' => '2026-11-30']);
 
-    $this->actingAs($this->accountant);
+    $this->actingAs($this->officeManager);
 
-    Livewire::test(PeriodsTable::class)
-        ->call('lock', '2026-11')
-        ->assertSee($this->accountant->name)
-        ->call('confirmUnlock', '2026-11')
-        ->assertForbidden();
+    $this->get(route('periods.index'))->assertForbidden();
+    Livewire::test(PeriodsTable::class)->assertForbidden();
 
     $this->actingAs($this->manager);
 
     Livewire::test(PeriodsTable::class)
+        ->call('lock', '2026-11')
+        ->assertSee($this->manager->name)
         ->call('confirmUnlock', '2026-11')
         ->call('unlock')
         ->assertHasErrors('reason')
@@ -477,7 +652,9 @@ test('the screen counts what each month holds and offers no button where there i
     approvalAbove('10000');
 
     novemberExpense();
+    $this->actingAs($this->officeManager);
     collection(['collected_at' => '2026-11-10']);
+    $this->actingAs($this->manager);
 
     Livewire::test(PeriodsTable::class)
         ->assertSee(trans_choice('periods.status.waiting', 1))

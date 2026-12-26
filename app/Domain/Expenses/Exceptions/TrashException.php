@@ -17,7 +17,7 @@ use RuntimeException;
  *
  * The last two are the permission matrix arriving on this screen (P12.1).
  * They are refusals and not 403s on purpose: the trash lists everything
- * that was deleted, so an accountant can reach a row that is older than
+ * that was deleted, so an office manager can reach a row that is older than
  * their window or a category that is the manager's — a sentence beside
  * the row is an answer, and an error page is not.
  */
@@ -43,6 +43,11 @@ class TrashException extends RuntimeException
         return new self(__('trash.errors.outside_window', [
             'days' => Format::number($days),
         ]));
+    }
+
+    public static function systemOwned(): self
+    {
+        return new self(__('trash.errors.system_owned'));
     }
 
     public static function notPermitted(): self

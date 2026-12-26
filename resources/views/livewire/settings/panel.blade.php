@@ -153,7 +153,7 @@
 
         It moved to its own screen with P12.1. This one is row 8 of the
         permission matrix and opens for the manager alone, so a card
-        every account needs could not stay on it — the accountant and the
+        every account needs could not stay on it — the office manager and the
         salesperson would have had no way to reach their own language
         (D-073). The appearance is still not a personal override: the
         switch in the topbar writes the system setting above, and drawing

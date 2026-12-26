@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Auth;
 /**
  * Who a client belongs to, decided once.
  *
- * Row 5 of §4 gives the manager and the accountant every client and gives
+ * Row 5 of §4 gives the manager and the office manager every client and gives
  * the salesperson "add a client, and edit their own". The second half of
  * that sentence has a consequence nobody writes down: a salesperson may
  * not hand a client to a colleague. If they could, "their own" would be a
@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Auth;
  *
  * So the rule is here rather than on the form: whoever may only manage
  * their own clients owns every client they write, whatever the request
- * said. A manager, an accountant and the importer in P13 name the
+ * said. A manager, an office manager and the importer in P13 name the
  * salesperson themselves — including naming nobody, which is a client
  * with no salesperson and not an error.
  */

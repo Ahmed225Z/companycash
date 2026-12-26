@@ -30,6 +30,14 @@ class ExpenseException extends RuntimeException
      * having no departments at all — which the schema says cannot
      * happen, said out loud rather than left to a database error.
      */
+    /**
+     * One of the branches another module posts to is in the trash.
+     */
+    public static function categoryTrashed(string $name): self
+    {
+        return new self(__('expenses.errors.category_trashed', ['name' => $name]));
+    }
+
     public static function missingDepartment(): self
     {
         return new self(__('expenses.errors.missing_department'));

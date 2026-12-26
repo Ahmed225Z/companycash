@@ -26,10 +26,10 @@ use Livewire\Component;
  * figures it was worked out with.
  *
  * The screen it sits on opens for row 5 of the matrix — "the clients and
- * the services" — so the accountant maintains this list and not only the
+ * the services" — so the office manager maintains this list and not only the
  * manager. One field on it is narrower than the card itself: the tax rate
  * is row 8 ("the settings, the taxes and the categories"), which is the
- * manager's alone. An accountant sees the figure and cannot move it, and
+ * manager's alone. An office manager sees the figure and cannot move it, and
  * the save drops it rather than trusting the form, because a field the
  * screen did not draw is a field a request can still carry (D-078).
  */
@@ -71,6 +71,12 @@ class Services extends Component
      */
     public string $tax_from = '';
 
+    /**
+     * Whether its income comes back every month: what §10-أ's recurring
+     * share counts.
+     */
+    public bool $is_recurring = false;
+
     public bool $is_active = true;
 
     public function mount(): void
@@ -97,6 +103,7 @@ class Services extends Component
         $this->net_rule = $model->net_rule->value;
         $this->tax_on_revenue_rate = $model->taxOnRevenueOn();
         $this->tax_from = Timeline::startOf(Service::TAX_ON_REVENUE, $model) ?? now()->toDateString();
+        $this->is_recurring = (bool) $model->is_recurring;
         $this->is_active = $model->is_active;
 
         $this->dispatch('dialog-open', name: self::DIALOG);
@@ -186,6 +193,7 @@ class Services extends Component
             // percentage and the scale is the scale of the column.
             'tax_on_revenue_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'tax_from' => ['required', 'date'],
+            'is_recurring' => ['boolean'],
             'is_active' => ['boolean'],
         ];
     }
@@ -202,6 +210,7 @@ class Services extends Component
             'net_rule' => __('base_data.services.fields.net_rule'),
             'tax_on_revenue_rate' => __('base_data.services.fields.tax_rate'),
             'tax_from' => __('base_data.services.fields.tax_from'),
+            'is_recurring' => __('base_data.services.fields.is_recurring'),
             'is_active' => __('base_data.fields.is_active'),
         ];
     }
@@ -228,6 +237,7 @@ class Services extends Component
         $this->net_rule = NetRule::AsIs->value;
         $this->tax_on_revenue_rate = '0.00';
         $this->tax_from = now()->toDateString();
+        $this->is_recurring = false;
         $this->is_active = true;
 
         $this->resetValidation();

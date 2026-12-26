@@ -20,7 +20,7 @@ use Livewire\WithPagination;
  *
  * This is the screen row 5 of §4 splits in two, and the split is the
  * whole reason the list is built from a scope rather than from a filter:
- * the manager and the accountant read every client, and the salesperson
+ * the manager and the office manager read every client, and the salesperson
  * reads the ones that are theirs. A screen that fetched everything and
  * hid the rest would be one `wire:model` away from leaking a colleague's
  * client list, so "mine" is a WHERE clause (Client::ownedBy) and the
@@ -121,6 +121,7 @@ class Table extends Component
         $user = auth()->user();
 
         return Client::query()
+            ->real()
             ->with(['source', 'salesperson'])
             ->unless($user->allows(Ability::ManageClients), fn (Builder $query) => $query->ownedBy($user))
             ->matching($this->search)

@@ -29,7 +29,7 @@ use RuntimeException;
  *
  * Every row goes through the action a screen would use, signed in as the
  * account that would have typed it and on the day it would have been
- * typed: the salesperson adds their own clients, the accountant and the
+ * typed: the salesperson adds their own clients, the office manager and the
  * manager record the money. So the audit trail, the ownership of a client
  * and the net on a collection are the system's own work.
  *
@@ -45,7 +45,7 @@ class DecemberDemoSeeder extends Seeder
 
     private const MANAGER = AdminUserSeeder::EMAIL;
 
-    private const ACCOUNTANT = AdminUserSeeder::ACCOUNTANT_EMAIL;
+    private const OFFICE_MANAGER = AdminUserSeeder::OFFICE_MANAGER_EMAIL;
 
     private const SALES = AdminUserSeeder::SALES_EMAIL;
 
@@ -64,11 +64,11 @@ class DecemberDemoSeeder extends Seeder
     private const CLIENTS = [
         'nile' => [1, self::SALES, 'هاني فؤاد', 'النيل للمقاولات (تجريبي)', '01000000101', 'مصر', 'EGP', 'facebook', true, 'active'],
         'smile' => [1, self::SALES, 'د. ريم عادل', 'عيادات سمايل (تجريبي)', '01000000102', 'مصر', 'EGP', 'google', true, 'active'],
-        'gulf' => [2, self::ACCOUNTANT, 'فهد العتيبي', 'Gulf Trade Demo', '01000000103', 'السعودية', 'USD', 'linkedin', true, 'active'],
+        'gulf' => [2, self::OFFICE_MANAGER, 'فهد العتيبي', 'Gulf Trade Demo', '01000000103', 'السعودية', 'USD', 'linkedin', true, 'active'],
         'tasty' => [3, self::SALES, 'مروان سامي', 'مطاعم تيستي (تجريبي)', '01000000104', 'مصر', 'EGP', 'referral', true, 'active'],
         'academy' => [6, self::MANAGER, 'سلمى حسن', 'أكاديمية المستقبل (تجريبي)', '01000000105', 'مصر', 'EGP', 'network', false, 'active'],
         'orient' => [8, self::SALES, 'طارق منير', 'أورينت للأثاث (تجريبي)', '01000000106', 'مصر', 'EGP', 'website', true, 'active'],
-        'bright' => [10, self::ACCOUNTANT, 'Sara Collins', 'Bright Demo LLC', '01000000107', 'الإمارات', 'USD', 'website', false, 'active'],
+        'bright' => [10, self::OFFICE_MANAGER, 'Sara Collins', 'Bright Demo LLC', '01000000107', 'الإمارات', 'USD', 'website', false, 'active'],
         'pharma' => [15, self::SALES, 'ياسر كمال', 'فارما بلس (تجريبي)', '01000000108', 'مصر', 'EGP', 'yellow-pages', true, 'active'],
         'travel' => [16, self::SALES, 'نهى جلال', 'رحلات سفاري (تجريبي)', '01000000109', 'مصر', 'EGP', 'facebook', true, 'stopped'],
     ];
@@ -78,26 +78,26 @@ class DecemberDemoSeeder extends Seeder
      * tax invoice, costs as [type, amount, account, vendor]
      */
     private const INCOME = [
-        [1, self::ACCOUNTANT, 'nile', 'development', 'موقع الشركة — دفعة مقدمة', 35000, 'EGP', 'bank', true, []],
-        [2, self::ACCOUNTANT, 'smile', 'smm', 'إدارة سوشيال ميديا — ديسمبر', 18000, 'EGP', 'instapay', false, [['ad-spend', 6000, 'card', 'Meta']]],
+        [1, self::OFFICE_MANAGER, 'nile', 'development', 'موقع الشركة — دفعة مقدمة', 35000, 'EGP', 'bank', true, []],
+        [2, self::OFFICE_MANAGER, 'smile', 'smm', 'إدارة سوشيال ميديا — ديسمبر', 18000, 'EGP', 'instapay', false, [['ad-spend', 6000, 'card', 'Meta']]],
         [3, self::MANAGER, 'gulf', 'sem', 'حملة جوجل — ديسمبر', 1500, 'USD', 'bank', false, [['ad-spend', 700, 'card', 'Google Ads']]],
-        [5, self::ACCOUNTANT, 'tasty', 'media-production', 'جلسة تصوير منيو', 14000, 'EGP', 'cash', false, [['external-photography', 4500, 'cash', 'مصور خارجي']]],
-        [7, self::ACCOUNTANT, 'academy', 'hosting', 'استضافة ودومين — سنة', 6500, 'EGP', 'wallet', false, [['domain', 850, 'card', 'مسجل دومينات'], ['client-hosting', 1900, 'card', 'مزود استضافة']]],
-        [8, self::ACCOUNTANT, 'tasty', 'smm', 'إدارة سوشيال ميديا — ديسمبر', 15000, 'EGP', 'instapay', false, [['ad-spend', 5000, 'card', 'Meta']]],
+        [5, self::OFFICE_MANAGER, 'tasty', 'media-production', 'جلسة تصوير منيو', 14000, 'EGP', 'cash', false, [['external-photography', 4500, 'cash', 'مصور خارجي']]],
+        [7, self::OFFICE_MANAGER, 'academy', 'hosting', 'استضافة ودومين — سنة', 6500, 'EGP', 'wallet', false, [['domain', 850, 'card', 'مسجل دومينات'], ['client-hosting', 1900, 'card', 'مزود استضافة']]],
+        [8, self::OFFICE_MANAGER, 'tasty', 'smm', 'إدارة سوشيال ميديا — ديسمبر', 15000, 'EGP', 'instapay', false, [['ad-spend', 5000, 'card', 'Meta']]],
         [9, self::MANAGER, 'orient', 'identity', 'هوية بصرية كاملة', 22000, 'EGP', 'bank', true, [['client-printing', 3200, 'cash', 'مطبعة']]],
-        [10, self::ACCOUNTANT, 'nile', 'sem', 'إعلانات جوجل — ديسمبر', 20000, 'EGP', 'bank', false, [['ad-spend', 9000, 'card', 'Google Ads']]],
-        [12, self::ACCOUNTANT, 'bright', 'development', 'Landing page — full payment', 1200, 'USD', 'bank', false, [['freelancer', 250, 'bank', 'مطور فريلانسر']]],
-        [14, self::ACCOUNTANT, 'academy', 'development', 'منصة كورسات — دفعة أولى', 40000, 'EGP', 'bank', true, [['freelancer', 8000, 'instapay', 'مصمم واجهات']]],
-        [15, self::ACCOUNTANT, 'smile', 'hosting', 'تجديد استضافة', 4200, 'EGP', 'wallet', false, [['client-hosting', 1400, 'card', 'مزود استضافة']]],
+        [10, self::OFFICE_MANAGER, 'nile', 'sem', 'إعلانات جوجل — ديسمبر', 20000, 'EGP', 'bank', false, [['ad-spend', 9000, 'card', 'Google Ads']]],
+        [12, self::OFFICE_MANAGER, 'bright', 'development', 'Landing page — full payment', 1200, 'USD', 'bank', false, [['freelancer', 250, 'bank', 'مطور فريلانسر']]],
+        [14, self::OFFICE_MANAGER, 'academy', 'development', 'منصة كورسات — دفعة أولى', 40000, 'EGP', 'bank', true, [['freelancer', 8000, 'instapay', 'مصمم واجهات']]],
+        [15, self::OFFICE_MANAGER, 'smile', 'hosting', 'تجديد استضافة', 4200, 'EGP', 'wallet', false, [['client-hosting', 1400, 'card', 'مزود استضافة']]],
         [16, self::MANAGER, 'pharma', 'identity', 'تصميم عبوات — دفعة أولى', 16000, 'EGP', 'cash', false, []],
-        [17, self::ACCOUNTANT, 'travel', 'smm', 'باقة أسبوعين', 7500, 'EGP', 'wallet', false, [['ad-spend', 2500, 'card', 'Meta']]],
-        [19, self::ACCOUNTANT, 'nile', 'development', 'موقع الشركة — دفعة ثانية', 35000, 'EGP', 'bank', true, []],
-        [20, self::ACCOUNTANT, 'orient', 'media-production', 'فيديو تعريفي', 19000, 'EGP', 'instapay', false, [['external-photography', 6000, 'cash', 'استوديو تصوير']]],
+        [17, self::OFFICE_MANAGER, 'travel', 'smm', 'باقة أسبوعين', 7500, 'EGP', 'wallet', false, [['ad-spend', 2500, 'card', 'Meta']]],
+        [19, self::OFFICE_MANAGER, 'nile', 'development', 'موقع الشركة — دفعة ثانية', 35000, 'EGP', 'bank', true, []],
+        [20, self::OFFICE_MANAGER, 'orient', 'media-production', 'فيديو تعريفي', 19000, 'EGP', 'instapay', false, [['external-photography', 6000, 'cash', 'استوديو تصوير']]],
         [21, self::MANAGER, 'gulf', 'development', 'E-commerce store — milestone 1', 2500, 'USD', 'bank', false, []],
-        [22, self::ACCOUNTANT, 'pharma', 'sem', 'إعلانات جوجل — إطلاق', 12000, 'EGP', 'instapay', false, [['ad-spend', 5500, 'card', 'Google Ads']]],
-        [23, self::ACCOUNTANT, 'tasty', 'development', 'منيو أونلاين', 9000, 'EGP', 'cash', false, []],
-        [27, self::ACCOUNTANT, 'orient', 'smm', 'إدارة سوشيال ميديا — ديسمبر', 13000, 'EGP', 'instapay', false, [['ad-spend', 4000, 'card', 'Meta']]],
-        [29, self::ACCOUNTANT, 'academy', 'development', 'منصة كورسات — دفعة ثانية', 40000, 'EGP', 'bank', true, []],
+        [22, self::OFFICE_MANAGER, 'pharma', 'sem', 'إعلانات جوجل — إطلاق', 12000, 'EGP', 'instapay', false, [['ad-spend', 5500, 'card', 'Google Ads']]],
+        [23, self::OFFICE_MANAGER, 'tasty', 'development', 'منيو أونلاين', 9000, 'EGP', 'cash', false, []],
+        [27, self::OFFICE_MANAGER, 'orient', 'smm', 'إدارة سوشيال ميديا — ديسمبر', 13000, 'EGP', 'instapay', false, [['ad-spend', 4000, 'card', 'Meta']]],
+        [29, self::OFFICE_MANAGER, 'academy', 'development', 'منصة كورسات — دفعة ثانية', 40000, 'EGP', 'bank', true, []],
         [31, self::MANAGER, 'bright', 'sem', 'Ads management — December', 900, 'USD', 'bank', false, [['ad-spend', 400, 'card', 'Google Ads']]],
     ];
 
@@ -110,44 +110,44 @@ class DecemberDemoSeeder extends Seeder
      * wrote; this is the rest of it.
      */
     private const EXPENSES = [
-        'DEC26-001' => [7, self::ACCOUNTANT, 'administrative-expenses-transport', 420, 'cash', 'مواصلات زيارة عميل', null],
-        'DEC26-002' => [7, self::ACCOUNTANT, 'administrative-expenses-hospitality', 350, 'cash', 'ضيافة اجتماع', null],
-        'DEC26-003' => [8, self::ACCOUNTANT, 'company-marketing-xtreme-ads', 3500, 'card', 'حملة فيسبوك للشركة', 'Meta'],
+        'DEC26-001' => [7, self::OFFICE_MANAGER, 'administrative-expenses-transport', 420, 'cash', 'مواصلات زيارة عميل', null],
+        'DEC26-002' => [7, self::OFFICE_MANAGER, 'administrative-expenses-hospitality', 350, 'cash', 'ضيافة اجتماع', null],
+        'DEC26-003' => [8, self::OFFICE_MANAGER, 'company-marketing-xtreme-ads', 3500, 'card', 'حملة فيسبوك للشركة', 'Meta'],
         'DEC26-004' => [8, self::MANAGER, 'servers-hosting-servers', 2600, 'card', 'سيرفر رئيسي', null],
-        'DEC26-005' => [9, self::ACCOUNTANT, 'administrative-expenses-mobile-lines', 650, 'wallet', 'شحن خطوط الشركة', null],
-        'DEC26-006' => [9, self::ACCOUNTANT, 'advances-karim', 1000, 'cash', 'سلفة', 'كريم'],
-        'DEC26-007' => [10, self::ACCOUNTANT, 'place-cost-electricity', 3900, 'bank', 'فاتورة كهربا', null],
-        'DEC26-008' => [10, self::ACCOUNTANT, 'administrative-expenses-ai-subscriptions', 2400, 'card', 'اشتراكات أدوات AI', null],
-        'DEC26-009' => [11, self::ACCOUNTANT, 'place-cost-cleaning', 750, 'cash', 'أدوات نظافة', null],
-        'DEC26-010' => [12, self::ACCOUNTANT, 'food', 600, 'cash', 'غداء الفريق', null],
-        'DEC26-011' => [13, self::ACCOUNTANT, 'recruitment-job-boards', 900, 'card', 'إعلان وظيفة مبرمج', 'وظف'],
-        'DEC26-012' => [13, self::ACCOUNTANT, 'administrative-expenses-sundries', 480, 'cash', 'نثريات مكتب', null],
+        'DEC26-005' => [9, self::OFFICE_MANAGER, 'administrative-expenses-mobile-lines', 650, 'wallet', 'شحن خطوط الشركة', null],
+        'DEC26-006' => [9, self::OFFICE_MANAGER, 'advances-karim', 1000, 'cash', 'سلفة', 'كريم'],
+        'DEC26-007' => [10, self::OFFICE_MANAGER, 'place-cost-electricity', 3900, 'bank', 'فاتورة كهربا', null],
+        'DEC26-008' => [10, self::OFFICE_MANAGER, 'administrative-expenses-ai-subscriptions', 2400, 'card', 'اشتراكات أدوات AI', null],
+        'DEC26-009' => [11, self::OFFICE_MANAGER, 'place-cost-cleaning', 750, 'cash', 'أدوات نظافة', null],
+        'DEC26-010' => [12, self::OFFICE_MANAGER, 'administrative-expenses-hospitality', 600, 'cash', 'غداء الفريق', null],
+        'DEC26-011' => [13, self::OFFICE_MANAGER, 'recruitment-job-boards', 900, 'card', 'إعلان وظيفة مبرمج', 'وظف'],
+        'DEC26-012' => [13, self::OFFICE_MANAGER, 'administrative-expenses-sundries', 480, 'cash', 'نثريات مكتب', null],
         'DEC26-013' => [14, self::MANAGER, 'taxes-government-fees-income-tax', 7000, 'bank', 'دفعة ضريبة دخل', 'مصلحة الضرائب'],
         'DEC26-014' => [15, self::MANAGER, 'salaries-engineering', 45000, 'bank', 'مرتبات برمجة — النصف الأول', null],
         'DEC26-015' => [15, self::MANAGER, 'salaries-social-media', 20000, 'bank', 'مرتبات سوشيال — النصف الأول', null],
         'DEC26-016' => [15, self::MANAGER, 'salaries-sales', 18000, 'bank', 'مرتبات سيلز — النصف الأول', null],
         'DEC26-017' => [15, self::MANAGER, 'salaries-administration-hr', 14000, 'bank', 'مرتبات إدارة — النصف الأول', null],
-        'DEC26-018' => [15, self::ACCOUNTANT, 'salaries-support-staff', 4000, 'cash', 'عمالة ونظافة — النصف الأول', null],
-        'DEC26-019' => [16, self::ACCOUNTANT, 'sales-commissions-bonuses-commissions', 4200, 'instapay', 'عمولات مبيعات', 'محمد سيلز'],
-        'DEC26-020' => [16, self::ACCOUNTANT, 'administrative-expenses-transport', 780, 'wallet', 'مشاوير مندوب', null],
-        'DEC26-021' => [17, self::ACCOUNTANT, 'company-marketing-cards-print', 950, 'cash', 'كروت شخصية', null],
-        'DEC26-022' => [17, self::ACCOUNTANT, 'programming-tools-themes-plugins', 1300, 'card', 'إضافات ووردبريس', null],
-        'DEC26-023' => [18, self::ACCOUNTANT, 'place-cost-devices-ac-maintenance', 850, 'instapay', 'صيانة تكييف', null],
-        'DEC26-024' => [19, self::ACCOUNTANT, 'advances-menna', 800, 'instapay', 'سلفة', 'منة'],
-        'DEC26-025' => [20, self::ACCOUNTANT, 'company-marketing-xtreme-ads', 4200, 'card', 'حملة جوجل للشركة', 'Google Ads'],
-        'DEC26-026' => [20, self::ACCOUNTANT, 'administrative-expenses-hospitality', 520, 'cash', 'ضيافة عملاء', null],
+        'DEC26-018' => [15, self::OFFICE_MANAGER, 'salaries-support-staff', 4000, 'cash', 'عمالة ونظافة — النصف الأول', null],
+        'DEC26-019' => [16, self::OFFICE_MANAGER, 'sales-commissions-bonuses-commissions', 4200, 'instapay', 'عمولات مبيعات', 'محمد سيلز'],
+        'DEC26-020' => [16, self::OFFICE_MANAGER, 'administrative-expenses-transport', 780, 'wallet', 'مشاوير مندوب', null],
+        'DEC26-021' => [17, self::OFFICE_MANAGER, 'company-marketing-cards-print', 950, 'cash', 'كروت شخصية', null],
+        'DEC26-022' => [17, self::OFFICE_MANAGER, 'programming-tools-themes-plugins', 1300, 'card', 'إضافات ووردبريس', null],
+        'DEC26-023' => [18, self::OFFICE_MANAGER, 'place-cost-devices-ac-maintenance', 850, 'instapay', 'صيانة تكييف', null],
+        'DEC26-024' => [19, self::OFFICE_MANAGER, 'advances-menna', 800, 'instapay', 'سلفة', 'منة'],
+        'DEC26-025' => [20, self::OFFICE_MANAGER, 'company-marketing-xtreme-ads', 4200, 'card', 'حملة جوجل للشركة', 'Google Ads'],
+        'DEC26-026' => [20, self::OFFICE_MANAGER, 'administrative-expenses-hospitality', 520, 'cash', 'ضيافة عملاء', null],
         'DEC26-027' => [21, self::MANAGER, 'sales-commissions-bonuses-sales-bonuses', 2500, 'instapay', 'مكافأة تارجت', 'محمد سيلز'],
-        'DEC26-028' => [22, self::ACCOUNTANT, 'food', 550, 'wallet', 'غداء الفريق', null],
+        'DEC26-028' => [22, self::OFFICE_MANAGER, 'administrative-expenses-hospitality', 550, 'wallet', 'غداء الفريق', null],
         'DEC26-029' => [22, self::MANAGER, 'place-cost-small-furniture', 3400, 'bank', 'كراسي مكتب', null],
-        'DEC26-030' => [23, self::ACCOUNTANT, 'administrative-expenses-sundries', 390, 'cash', 'أدوات مكتبية', null],
-        'DEC26-031' => [23, self::ACCOUNTANT, 'administrative-expenses-transport', 310, 'cash', 'مواصلات', null],
-        'DEC26-032' => [26, self::ACCOUNTANT, 'administrative-expenses-hospitality', 450, 'cash', 'ضيافة', null],
+        'DEC26-030' => [23, self::OFFICE_MANAGER, 'administrative-expenses-sundries', 390, 'cash', 'أدوات مكتبية', null],
+        'DEC26-031' => [23, self::OFFICE_MANAGER, 'administrative-expenses-transport', 310, 'cash', 'مواصلات', null],
+        'DEC26-032' => [26, self::OFFICE_MANAGER, 'administrative-expenses-hospitality', 450, 'cash', 'ضيافة', null],
         'DEC26-033' => [28, self::MANAGER, 'general-bonuses-occasion-bonuses', 3000, 'cash', 'مكافآت نهاية السنة', null],
         'DEC26-034' => [31, self::MANAGER, 'salaries-engineering', 50000, 'bank', 'مرتبات برمجة — النصف الثاني', null],
         'DEC26-035' => [31, self::MANAGER, 'salaries-social-media', 21000, 'bank', 'مرتبات سوشيال — النصف الثاني', null],
         'DEC26-036' => [31, self::MANAGER, 'salaries-sales', 20000, 'bank', 'مرتبات سيلز — النصف الثاني', null],
         'DEC26-037' => [31, self::MANAGER, 'salaries-administration-hr', 16000, 'bank', 'مرتبات إدارة — النصف الثاني', null],
-        'DEC26-038' => [31, self::ACCOUNTANT, 'salaries-support-staff', 4000, 'cash', 'عمالة ونظافة — النصف الثاني', null],
+        'DEC26-038' => [31, self::OFFICE_MANAGER, 'salaries-support-staff', 4000, 'cash', 'عمالة ونظافة — النصف الثاني', null],
     ];
 
     private string $today;
@@ -163,7 +163,7 @@ class DecemberDemoSeeder extends Seeder
 
         $this->today = today()->toDateString();
 
-        foreach ([self::MANAGER, self::ACCOUNTANT, self::SALES] as $email) {
+        foreach ([self::MANAGER, self::OFFICE_MANAGER, self::SALES] as $email) {
             $this->users[$email] = User::query()->where('email', $email)->firstOrFail();
         }
 

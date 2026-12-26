@@ -8,11 +8,14 @@ use App\Imports\Batches;
 use App\Imports\Draft;
 use App\Imports\Field;
 use App\Imports\Importer;
+use App\Imports\ImportKind;
 use App\Imports\ImportMode;
 use App\Imports\Mapping;
 use App\Imports\Readers\JsonReader;
+use App\Imports\Reconciliation;
 use App\Imports\SourceFormat;
 use App\Imports\Table;
+use App\Imports\TemplateImporter;
 use App\Imports\UnreadableFile;
 use App\Support\Format;
 use Illuminate\View\View;
@@ -68,7 +71,16 @@ class Wizard extends Component
     /** How many of the new category paths are named on the preview. */
     private const LISTED_CATEGORIES = 6;
 
+    /** How many differing months the reconciliation lists. */
+    private const LISTED_DIFFERENCES = 20;
+
     public string $step = self::UPLOAD;
+
+    /** Which of §11's five templates the file is. */
+    public string $kind = 'expenses';
+
+    /** Whether a month imported before gives way to this file. */
+    public bool $replace = false;
 
     /** The uploaded file, as Livewire is keeping it. */
     public mixed $file = null;
@@ -125,6 +137,14 @@ class Wizard extends Component
     public array $result = [];
 
     /**
+     * The file's totals and the system's, as the two last screens show
+     * them.
+     *
+     * @var array<string, mixed>
+     */
+    public array $reconciliation = [];
+
+    /**
      * A file has been chosen: read it, and decide which way it goes.
      */
     public function updatedFile(): void
@@ -164,6 +184,8 @@ class Wizard extends Component
         // one uploaded file is one batch (see Batches).
         $this->batchId = app(Batches::class)->previewed($this->batchId, $this->fileName, $preview);
 
+        $this->reconciliation = $this->reconciled($preview->reconciliation);
+
         $this->summary = [
             'rows' => $preview->rows,
             'valid' => $preview->valid,
@@ -185,6 +207,16 @@ class Wizard extends Component
     }
 
     /**
+     * Replacing changes which rows are refused, so the file is read over.
+     */
+    public function updatedReplace(): void
+    {
+        if ($this->step === self::PREVIEW) {
+            $this->previewTemplate();
+        }
+    }
+
+    /**
      * Do it.
      */
     public function confirm(): void
@@ -192,6 +224,12 @@ class Wizard extends Component
         $table = $this->table();
 
         if ($table === null) {
+            return;
+        }
+
+        if ($this->chosen() !== ImportKind::Expenses) {
+            $this->importTemplate($table);
+
             return;
         }
 
@@ -214,6 +252,8 @@ class Wizard extends Component
 
         $this->batchId = $outcome->batchId;
 
+        $this->reconciliation = $this->reconciled($outcome->reconciliation);
+
         $this->result = [
             'kind' => 'expenses',
             'rows' => $outcome->rows,
@@ -226,6 +266,7 @@ class Wizard extends Component
 
         $this->failures = $this->listed($outcome->failures);
         $this->step = self::DONE;
+        $this->dispatch('import-finished');
 
         // The expenses table and the warnings on other screens listen for
         // this, the same as they do after a form saves.
@@ -298,7 +339,7 @@ class Wizard extends Component
      */
     public function startOver(): void
     {
-        $this->reset(['file', 'fileName', 'headings', 'columns', 'batchId', 'summary', 'sample', 'failures', 'result']);
+        $this->reset(['file', 'fileName', 'headings', 'columns', 'batchId', 'summary', 'sample', 'failures', 'result', 'reconciliation', 'replace']);
 
         $this->step = self::UPLOAD;
 
@@ -307,7 +348,12 @@ class Wizard extends Component
 
     public function render(): View
     {
+        $kind = $this->chosen();
+
         return view('livewire.imports.wizard', [
+            'kinds' => ImportKind::options(),
+            'chosen' => $kind,
+            'columnNames' => array_keys($kind->columns()),
             'fields' => Field::cases(),
             'modes' => ImportMode::cases(),
             'accept' => '.'.implode(',.', array_keys(SourceFormat::EXTENSIONS)),
@@ -316,8 +362,8 @@ class Wizard extends Component
                 ? null
                 : route('data.import-errors', ['batch' => $this->batchId]),
             'templates' => [
-                'xlsx' => route('data.template', ['format' => 'xlsx']),
-                'csv' => route('data.template', ['format' => 'csv']),
+                'xlsx' => route('data.template', ['format' => 'xlsx', 'kind' => $kind->value]),
+                'csv' => route('data.template', ['format' => 'csv', 'kind' => $kind->value]),
             ],
         ]);
     }
@@ -386,9 +432,132 @@ class Wizard extends Component
             return;
         }
 
+        if ($this->chosen() !== ImportKind::Expenses) {
+            $missing = TemplateImporter::missing($this->chosen(), $table);
+
+            $missing === []
+                ? $this->previewTemplate()
+                : $this->refuse(__('imports.errors.columns_missing', ['columns' => implode(', ', $missing)]));
+
+            return;
+        }
+
         $this->headings = $table->columns();
         $this->columns = Mapping::guess($table)->toArray();
         $this->step = self::MAP;
+    }
+
+    /**
+     * The template, which is this person's to use or the page is not.
+     */
+    private function chosen(): ImportKind
+    {
+        $kind = ImportKind::tryFrom($this->kind) ?? ImportKind::Expenses;
+
+        $this->authorize($kind->ability()->value);
+
+        return $kind;
+    }
+
+    /**
+     * The dry run of one of the four fixed templates.
+     */
+    private function previewTemplate(): void
+    {
+        $table = $this->table();
+
+        if ($table === null) {
+            return;
+        }
+
+        $run = app(TemplateImporter::class)->preview($this->chosen(), $table, $this->fileName, $this->replace, $this->batchId);
+
+        $this->summary = [
+            'rows' => $run->rows,
+            'valid' => $run->written,
+            'invalid' => count($run->failures),
+            'new_clients' => count($run->newClients),
+            'client_names' => array_slice($run->newClients, 0, self::LISTED_CATEGORIES),
+            'conflicts' => array_slice($run->conflicts, 0, self::LISTED_FAILURES),
+            'more_conflicts' => max(0, count($run->conflicts) - self::LISTED_FAILURES),
+        ];
+
+        $this->sample = array_map(fn (Draft $draft) => [
+            'number' => Format::number($draft->number),
+            'cells' => array_values($draft->cells),
+            'ok' => $draft->ok(),
+            'reason' => $draft->reason(),
+        ], $run->sample);
+
+        $this->failures = $this->listed($run->failures);
+        $this->reconciliation = $this->reconciled($run->reconciliation);
+        $this->step = self::PREVIEW;
+    }
+
+    private function importTemplate(Table $table): void
+    {
+        $run = app(TemplateImporter::class)->import(
+            $this->chosen(),
+            $table,
+            $this->fileName,
+            ImportMode::tryFrom($this->mode) ?? ImportMode::AllOrNothing,
+            $this->replace,
+            $this->batchId,
+        );
+
+        $this->result = [
+            'kind' => $this->kind,
+            'rows' => $run->rows,
+            'imported' => $run->written,
+            'failed' => count($run->failures),
+            'rolled_back' => ! $run->kept,
+        ];
+
+        $this->failures = $this->listed($run->failures);
+        $this->reconciliation = $this->reconciled($run->reconciliation);
+        $this->step = self::DONE;
+
+        $this->dispatch('import-finished');
+        $this->dispatch('expenses-changed');
+        $this->dispatch(
+            'toast',
+            message: $run->kept
+                ? __('imports.messages.imported', ['count' => Format::number($run->written)])
+                : __('imports.messages.rolled_back'),
+            variant: $run->kept ? 'success' : 'danger',
+        );
+    }
+
+    /**
+     * The reconciliation as the view prints it: the years, and the months
+     * that differ.
+     *
+     * @return array<string, mixed>
+     */
+    private function reconciled(?Reconciliation $reconciliation): array
+    {
+        if ($reconciliation === null || $reconciliation->lines === []) {
+            return [];
+        }
+
+        $written = fn (array $line) => array_map(fn (string $sum) => Format::money($sum), array_intersect_key(
+            $line,
+            array_flip(['file', 'system', 'difference']),
+        )) + $line;
+
+        $years = [];
+
+        foreach ($reconciliation->years() as $year => $totals) {
+            $years[] = $written($totals) + ['year' => (string) $year];
+        }
+
+        $differences = $reconciliation->differences();
+
+        return [
+            'years' => $years,
+            'count' => Format::number(count($differences)),
+            'differences' => array_map($written, array_slice($differences, 0, self::LISTED_DIFFERENCES)),
+        ];
     }
 
     /**

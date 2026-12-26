@@ -147,7 +147,7 @@ class Form extends Component
         $this->userId = null;
         $this->name = '';
         $this->email = '';
-        $this->role = Role::Accountant->value;
+        $this->role = Role::OfficeManager->value;
         $this->password = '';
 
         $this->resetValidation();

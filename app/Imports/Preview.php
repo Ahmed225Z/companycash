@@ -30,6 +30,7 @@ final readonly class Preview
         public array $sample,
         public array $failures,
         public array $newCategories,
+        public ?Reconciliation $reconciliation = null,
     ) {}
 
     public function clean(): bool

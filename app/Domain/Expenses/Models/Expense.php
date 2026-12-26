@@ -2,9 +2,13 @@
 
 namespace App\Domain\Expenses\Models;
 
+use App\Domain\Approvals\Concerns\HasApproval;
+use App\Domain\Approvals\Contracts\Approvable;
+use App\Domain\Expenses\DTOs\DateRange;
 use App\Domain\Expenses\Enums\SystemSource;
 use App\Domain\Expenses\Observers\ExpenseObserver;
 use App\Domain\Organization\Models\Department;
+use App\Domain\Organization\Models\Employee;
 use App\Domain\Treasury\Models\Account;
 use App\Models\User;
 use Database\Factories\ExpenseFactory;
@@ -25,10 +29,10 @@ use Illuminate\Support\Carbon;
  * actually left — never by created_at.
  */
 #[ObservedBy(ExpenseObserver::class)]
-class Expense extends Model
+class Expense extends Model implements Approvable
 {
     /** @use HasFactory<ExpenseFactory> */
-    use HasFactory, SoftDeletes;
+    use HasApproval, HasFactory, SoftDeletes;
 
     /**
      * Where a receipt is kept.
@@ -55,8 +59,14 @@ class Expense extends Model
         'system_source',
         'reference',
         'beneficiary',
+        'employee_id',
+        'advance_month',
+        'payroll_line_id',
+        'recurring_template_id',
         'notes',
         'attachment_path',
+        'is_imported',
+        'import_batch_id',
         'created_by',
         'updated_by',
     ];
@@ -69,6 +79,8 @@ class Expense extends Model
         return [
             'amount' => 'decimal:2',
             'is_capital_funded' => 'boolean',
+            'is_imported' => 'boolean',
+            'advance_month' => 'date:Y-m-d',
             'system_source' => SystemSource::class,
         ];
     }
@@ -127,9 +139,47 @@ class Expense extends Model
         return $this->belongsTo(Account::class);
     }
 
-    public function creator(): BelongsTo
+    public static function approvalSetting(): string
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return 'expense_approval_required_above';
+    }
+
+    public function approvalAmount(): string
+    {
+        return (string) $this->amount;
+    }
+
+    public function approvalDate(): DateTimeInterface
+    {
+        return $this->spent_at ?? today();
+    }
+
+    /**
+     * A debt written off and a payroll run are approved as what they are,
+     * on their own screens, and not a second time as an expense.
+     */
+    public function approvedElsewhere(): bool
+    {
+        return in_array($this->system_source, [SystemSource::BadDebt, SystemSource::Payroll], true);
+    }
+
+    /**
+     * Whether another screen owns this row, so it is not edited here.
+     *
+     * A recurring expense is not one: it was raised as a draft for
+     * somebody to confirm or correct (§3-8). An advance the payroll has
+     * taken is, although a person recorded it — changing it now would
+     * change a salary that has been paid.
+     */
+    public function isSystemOwned(): bool
+    {
+        return $this->approvedElsewhere() || $this->payroll_line_id !== null;
+    }
+
+    /** @return BelongsTo<Employee, $this> */
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
     }
 
     public function updater(): BelongsTo
@@ -148,6 +198,16 @@ class Expense extends Model
     /**
      * Spending filed directly under one category.
      */
+    /**
+     * The expenses of a period, either end of which may be open.
+     */
+    public function scopeWithin(Builder $query, DateRange $range): Builder
+    {
+        return $query
+            ->when($range->start !== null, fn (Builder $query) => $query->where('spent_at', '>=', $range->start->toDateString()))
+            ->when($range->end !== null, fn (Builder $query) => $query->where('spent_at', '<=', $range->end->toDateString()));
+    }
+
     public function scopeForCategory(Builder $query, ExpenseCategory|int $category): Builder
     {
         return $query->where(

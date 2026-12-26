@@ -2,12 +2,15 @@
 
 namespace App\Domain\Expenses\Actions;
 
+use App\Domain\Approvals\Enums\ApprovalStatus;
+use App\Domain\Approvals\Services\Approval;
 use App\Domain\Expenses\DTOs\ExpenseSaveResult;
 use App\Domain\Expenses\Exceptions\TrashException;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\LimitChecker;
 use App\Domain\Periods\Exceptions\PeriodException;
+use App\Domain\Periods\Models\PeriodLock;
 use App\Domain\Periods\Services\PeriodGuard;
 use App\Support\ActivityLogger;
 
@@ -42,7 +45,19 @@ class RestoreExpense
             throw TrashException::categoryTrashed();
         }
 
+        // Deleted by the screen that made it, and made again by it: back
+        // from here it would be counted twice.
+        if ($expense->approvedElsewhere()) {
+            throw TrashException::systemOwned();
+        }
+
         $this->periods->check($reason, $expense->spent_at);
+
+        // A closed month never holds a draft: the general manager bringing
+        // one back into it, with a reason, has decided it.
+        if ($expense->status === ApprovalStatus::Draft && PeriodLock::covers($expense->spent_at)) {
+            Approval::stamp($expense);
+        }
 
         $expense->restore();
 

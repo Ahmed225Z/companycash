@@ -2,14 +2,20 @@
 
 namespace App\Livewire\Reports;
 
+use App\Domain\Catalog\Models\Service;
 use App\Domain\Expenses\DTOs\DateRange;
 use App\Domain\Expenses\Enums\DatePreset;
+use App\Domain\Organization\Models\Employee;
 use App\Exports\SheetBuilder;
+use App\Exports\Sheets\ClientCostsSheet;
 use App\Livewire\Concerns\ExportsData;
 use App\Livewire\Concerns\PrintsReport;
 use App\Reports\Grouping;
+use App\Reports\PeriodReport;
+use App\Reports\Printable;
 use App\Reports\ReadableTable;
 use App\Reports\ReportType;
+use App\Reports\SheetReport;
 use App\Support\Format;
 use Illuminate\View\View;
 use Livewire\Attributes\Url;
@@ -59,6 +65,13 @@ class Builder extends Component
 
     #[Url(except: '')]
     public string $to = '';
+
+    /** The clients report is read by service and by salesperson too. */
+    #[Url(except: '')]
+    public string $service = '';
+
+    #[Url(except: '')]
+    public string $seller = '';
 
     public function mount(): void
     {
@@ -143,15 +156,19 @@ class Builder extends Component
 
         // The sheet, read out for somebody rather than for a machine.
         $table = new ReadableTable($this->exportBuilder()->sheet());
+        $costs = $this->clientCosts();
 
         return view('livewire.reports.builder', [
             'report' => $report,
-            'reports' => ReportType::cases(),
+            'reports' => ReportType::offered(),
+            'services' => $report->filtersIncome() ? Service::query()->ordered()->get()->pluck('name', 'id')->all() : [],
+            'sellers' => $report->filtersIncome() ? Employee::query()->sales()->ordered()->pluck('name', 'id')->all() : [],
             'groupings' => Grouping::offered(),
             'presets' => DatePreset::cases(),
             'custom' => $this->range()->preset === DatePreset::Custom,
             'period' => $this->periodLine(),
             'table' => $table,
+            'costs' => $costs === null || $costs->isEmpty() ? null : $costs,
             // How many rows, said the way the language says it — one row,
             // two rows and fourteen rows are three different sentences in
             // Arabic and the count alone cannot choose between them.
@@ -188,7 +205,35 @@ class Builder extends Component
      */
     protected function exportBuilder(): SheetBuilder
     {
-        return $this->report()->builder($this->range(), Grouping::read($this->group));
+        return $this->report()->builder(
+            $this->range(),
+            Grouping::read($this->group),
+            // Read back out of a link, so checked against the tables.
+            Service::query()->whereKey((int) $this->service)->value('id'),
+            Employee::query()->whereKey((int) $this->seller)->value('id'),
+        );
+    }
+
+    /**
+     * The document of the report on screen, and not of the period: what
+     * is printed is the table somebody was looking at.
+     */
+    protected function printable(): Printable
+    {
+        return $this->report() === ReportType::Categories
+            ? PeriodReport::for($this->range())
+            : new SheetReport($this->report(), $this->exportBuilder()->sheet(), $this->range(), $this->clientCosts());
+    }
+
+    /**
+     * What was spent on clients, under the reports of the company's own
+     * spending (§3-4). Its own table, so it is in none of their totals.
+     */
+    private function clientCosts(): ?ReadableTable
+    {
+        return $this->report()->carriesClientCosts()
+            ? new ReadableTable((new ClientCostsSheet($this->range()))->sheet())
+            : null;
     }
 
     protected function reportRange(): DateRange

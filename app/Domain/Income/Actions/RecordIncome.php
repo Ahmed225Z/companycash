@@ -2,6 +2,7 @@
 
 namespace App\Domain\Income\Actions;
 
+use App\Domain\Approvals\Services\Approval;
 use App\Domain\Catalog\Models\DirectCostType;
 use App\Domain\Catalog\Models\Service;
 use App\Domain\Clients\Models\Client;
@@ -10,12 +11,13 @@ use App\Domain\Income\DTOs\SettledIncome;
 use App\Domain\Income\Exceptions\IncomeException;
 use App\Domain\Income\Models\IncomeDirectCost;
 use App\Domain\Income\Models\IncomeEntry;
-use App\Domain\Income\Services\Approval;
 use App\Domain\Income\Services\NetCalculator;
 use App\Domain\Organization\Models\Employee;
 use App\Domain\Periods\Exceptions\PeriodException;
 use App\Domain\Periods\Models\PeriodLock;
 use App\Domain\Periods\Services\PeriodGuard;
+use App\Domain\Receivables\Enums\ReceivableStatus;
+use App\Domain\Receivables\Models\Receivable;
 use App\Domain\Treasury\Models\Account;
 use App\Domain\Treasury\Models\ExchangeRate;
 use App\Support\ActivityLogger;
@@ -64,7 +66,7 @@ class RecordIncome
     public const FIELDS = [
         'collected_at', 'client_id', 'service_id', 'description', 'amount', 'currency',
         'fx_rate', 'account_id', 'sales_employee_id', 'is_tax_invoice', 'receivable_id',
-        'is_imported', 'import_ref', 'attachment_path',
+        'is_imported', 'import_ref', 'import_batch_id', 'attachment_path',
     ];
 
     /**
@@ -102,9 +104,9 @@ class RecordIncome
         return DB::transaction(function () use ($settled, $reason) {
             $entry = new IncomeEntry($settled->attributes + $settled->figures->columns());
 
-            // In the figures from the moment it is filed, or waiting for
-            // the manager where it is above the threshold (§4, §15-5).
-            $entry->status = Approval::statusFor($settled->figures->amountEgp, $entry->collected_at);
+            // In the figures from the moment it is filed, or waiting where
+            // it is above the threshold (§4, §15-5).
+            Approval::file($entry);
             $entry->period_locked = PeriodLock::covers($entry->collected_at);
             $entry->created_by = Auth::id();
             $entry->save();
@@ -147,6 +149,7 @@ class RecordIncome
         }
 
         $attributes['collected_at'] ??= now()->toDateString();
+        $attributes = $this->against($client, $attributes);
         $attributes = $this->converted($attributes);
         $attributes['account_id'] = $this->account($attributes['account_id'] ?? null);
         $attributes['sales_employee_id'] ??= Employee::forSalesUser($client->sales_user_id)?->getKey();
@@ -176,6 +179,43 @@ class RecordIncome
             $line->income_entry_id = $entry->getKey();
             $line->save();
         }
+    }
+
+    /**
+     * The receivable a collection pays: this client's, and one that can
+     * still be paid.
+     *
+     * A debt written off and then paid after all is ordinary income with
+     * «تحصيل دين معدوم» on it (§7): the expense stays where it was, and
+     * the money counts in the month it came.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     *
+     * @throws IncomeException
+     */
+    private function against(Client $client, array $attributes): array
+    {
+        if (blank($attributes['receivable_id'] ?? null)) {
+            $attributes['receivable_id'] = null;
+
+            return $attributes;
+        }
+
+        $receivable = Receivable::query()->find($attributes['receivable_id']);
+
+        if ($receivable === null || $receivable->client_id !== $client->getKey()) {
+            throw IncomeException::anotherReceivable();
+        }
+
+        $note = __('receivables.collected_after_all');
+        $description = (string) ($attributes['description'] ?? '');
+
+        if ($receivable->status === ReceivableStatus::BadDebt && ! str_contains($description, $note)) {
+            $attributes['description'] = mb_substr($note.' — '.$description, 0, 255);
+        }
+
+        return $attributes;
     }
 
     /**

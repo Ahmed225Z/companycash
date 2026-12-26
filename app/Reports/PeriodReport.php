@@ -8,6 +8,7 @@ use App\Domain\Expenses\DTOs\Metric;
 use App\Domain\Expenses\Enums\DatePreset;
 use App\Domain\Expenses\Services\AnalyticsService;
 use App\Exports\Dataset;
+use App\Exports\Sheets\ClientCostsSheet;
 use App\Exports\Sheets\ReportSheet;
 use App\Support\Format;
 use Illuminate\Support\Carbon;
@@ -36,7 +37,7 @@ use Illuminate\Support\Carbon;
  *    and in months beyond that, so a monthly report shows its days and a
  *    yearly one shows its months without either being asked for.
  */
-final readonly class PeriodReport
+final readonly class PeriodReport implements Printable
 {
     /** Past this many days the bars stop being days and become months. */
     private const DAILY_LIMIT = 62;
@@ -49,6 +50,7 @@ final readonly class PeriodReport
         public ReadableTable $table,
         public LimitDigest $exceeded,
         public ColumnChart $chart,
+        public ReadableTable $clientCosts,
     ) {}
 
     public static function for(DateRange $range, ?AnalyticsService $analytics = null): self
@@ -63,6 +65,7 @@ final readonly class PeriodReport
             table: new ReadableTable((new ReportSheet($range))->sheet()),
             exceeded: $analytics->categories()->overLimit(self::asOf($range)),
             chart: ColumnChart::of(self::series($range, $analytics)),
+            clientCosts: new ReadableTable((new ClientCostsSheet($range))->sheet()),
         );
     }
 
@@ -219,6 +222,11 @@ final readonly class PeriodReport
     public function fileName(): string
     {
         return Dataset::Report->stem($this->range->key());
+    }
+
+    public function view(): string
+    {
+        return 'reports.period';
     }
 
     /**

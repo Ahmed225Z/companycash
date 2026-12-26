@@ -58,6 +58,7 @@ class Service extends Model
         'name_en',
         'department_id',
         'net_rule',
+        'is_recurring',
         'is_active',
         'sort_order',
     ];
@@ -69,6 +70,7 @@ class Service extends Model
     {
         return [
             'net_rule' => NetRule::class,
+            'is_recurring' => 'boolean',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ];

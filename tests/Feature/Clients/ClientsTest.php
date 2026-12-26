@@ -38,7 +38,7 @@ beforeEach(function () {
     Carbon::setTestNow('2026-12-07 10:00:00');
 
     $this->manager = User::factory()->manager()->create(['name' => 'المدير']);
-    $this->accountant = User::factory()->accountant()->create(['name' => 'المحاسب']);
+    $this->officeManager = User::factory()->officeManager()->create(['name' => 'الأوفيس مانجر']);
     $this->sales = User::factory()->sales()->create(['name' => 'سيلز أول']);
     $this->other = User::factory()->sales()->create(['name' => 'سيلز تاني']);
 });
@@ -143,7 +143,7 @@ test('a salesperson reads their own clients and nobody else’s', function () {
         ->and($this->sales->can('update', $theirs))->toBeFalse()
         ->and($this->sales->can('update', $nobodys))->toBeFalse()
         ->and($this->manager->can('update', $theirs))->toBeTrue()
-        ->and($this->accountant->can('update', $theirs))->toBeTrue();
+        ->and($this->officeManager->can('update', $theirs))->toBeTrue();
 });
 
 test('a salesperson adds a client, and the client is theirs', function () {

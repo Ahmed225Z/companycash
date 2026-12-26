@@ -83,6 +83,11 @@ class EmployeeException extends RuntimeException
         ]));
     }
 
+    public static function inUse(Employee $employee, int $rows): self
+    {
+        return new self(__('employees.errors.in_use', ['name' => $employee->name, 'count' => $rows]));
+    }
+
     private static function about(string $field, string $message): self
     {
         $exception = new self($message);

@@ -64,6 +64,12 @@
             <livewire:expenses.quick-add />
         </div>
 
+        {{-- The rest of the single figures the specification names, and the
+             two short lists nobody could see (P11.3). --}}
+        <div class="col-span-12">
+            <livewire:dashboard.figures />
+        </div>
+
         {{-- Row three: the shape of the spending, and the split behind it.
              Both follow the period filter — a trend and a share have no
              period of their own, which is exactly what makes them the
@@ -87,6 +93,16 @@
 
         <div class="col-span-12 md:col-span-6">
             <livewire:dashboard.ranking />
+        </div>
+
+        {{-- The month against the one before it, and any two categories
+             against each other. --}}
+        <div class="col-span-12 md:col-span-6">
+            <livewire:dashboard.cumulative />
+        </div>
+
+        <div class="col-span-12 md:col-span-6">
+            <livewire:dashboard.compare />
         </div>
 
         {{-- Row five: when the money goes out. A year of days, and the

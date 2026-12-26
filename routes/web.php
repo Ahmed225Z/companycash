@@ -7,6 +7,7 @@ use App\Http\Controllers\ExpenseAttachmentController;
 use App\Http\Controllers\ExportDownloadController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportErrorsController;
+use App\Http\Controllers\ImportReconciliationController;
 use App\Http\Controllers\ImportTemplateController;
 use App\Http\Controllers\IncomeAttachmentController;
 use App\Http\Controllers\LocaleController;
@@ -74,6 +75,47 @@ Route::middleware('auth')->group(function () {
         ->name('income.index');
 
     /*
+     * What the clients owe (§7), and what comes round by itself (§3-8).
+     * Recording either is recording an entry, so both are row 1; writing
+     * a debt off is the general manager's, and the component asks (D-088).
+     */
+    Route::view('receivables', 'receivables.index')
+        ->middleware('can:entries.record')
+        ->name('receivables.index');
+
+    Route::view('recurring', 'recurring.index')
+        ->middleware('can:entries.record')
+        ->name('recurring.index');
+
+    /*
+     * The month's payroll sheet (§9), behind an ability of its own: §9
+     * gives the approval to the office manager, who does not reach the
+     * employees' screen (D-089).
+     */
+    Route::view('payroll', 'payroll.index')
+        ->middleware('can:payroll.manage')
+        ->name('payroll.index');
+
+    /*
+     * The monthly indicators (§10-أ), for whoever reads the reports, and
+     * a salesperson's own month (§15-9).
+     */
+    Route::view('indicators', 'indicators.index')
+        ->middleware('can:reports.financial')
+        ->name('indicators.index');
+
+    Route::view('my-sales', 'my-sales.index')
+        ->middleware('can:reports.sales-own')
+        ->name('my-sales.index');
+
+    /*
+     * The owners' money and the assets (§8). Row 8's (D-087).
+     */
+    Route::view('capital', 'capital.index')
+        ->middleware('can:settings.manage')
+        ->name('capital.index');
+
+    /*
      * Who the money comes from — row 5 of the matrix, and the screen
      * that row splits in two. It opens behind the *narrow* ability on
      * purpose: all three roles reach it, and what differs is the list
@@ -87,7 +129,7 @@ Route::middleware('auth')->group(function () {
     /*
      * The lists the income screen chooses from: the services, the kinds
      * of direct cost, the client sources, the exchange rates (§5). Behind
-     * the wide half of the same row — the accountant maintains them, the
+     * the wide half of the same row — the office manager maintains them, the
      * salesperson does not see the screen — and the tax rate inside it is
      * row 8's, so it is the manager's alone (D-078).
      */
@@ -133,9 +175,16 @@ Route::middleware('auth')->group(function () {
         ->name('reports.index');
 
     /*
-     * The months, and which of them are closed (§4, P12.11). Row 4 is two
-     * abilities: the accountant closes a month and only the manager opens
-     * one again, which the component asks for.
+     * What is waiting for approval, income and expenses together. Row 3:
+     * the component lists only what this person may approve (D-085).
+     */
+    Route::view('approvals', 'approvals.index')
+        ->middleware('can:entries.approve')
+        ->name('approvals.index');
+
+    /*
+     * The months, and which of them are closed (§4, P12.11). Row 4 is the
+     * general manager's alone, closing and opening both (D-085).
      */
     Route::view('periods', 'periods.index')
         ->middleware('can:period.lock')
@@ -149,7 +198,7 @@ Route::middleware('auth')->group(function () {
      * Row 10 is two abilities, and this is where the difference shows:
      * the screen opens for whoever may bring a file in, and the backup
      * card on it is drawn only for whoever may take the whole database
-     * out — the accountant imports, the manager does both.
+     * out — the office manager imports, the manager does both.
      */
     Route::view('data', 'data.index')
         ->middleware('can:data.import')
@@ -163,12 +212,18 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:data.backup')
         ->name('data.backup');
 
+    // One of the daily backups. The pattern keeps a name a name.
+    Route::get('data/backups/{name}', [BackupController::class, 'kept'])
+        ->where('name', '[A-Za-z0-9._-]+')
+        ->middleware('can:data.backup')
+        ->name('data.backups.show');
+
     /*
      * The blank file to fill in, and the reasons a file's rows were
      * refused. Links rather than Livewire actions: neither one carries
      * any state off a screen — see the two controllers.
      */
-    Route::get('data/template/{format}', [ImportTemplateController::class, 'show'])
+    Route::get('data/template/{format}/{kind?}', [ImportTemplateController::class, 'show'])
         ->where('format', '[a-z]+')
         ->middleware('can:data.import')
         ->name('data.template');
@@ -177,6 +232,13 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('batch')
         ->middleware('can:data.import')
         ->name('data.import-errors');
+
+    // What the file said and what the system says, side by side (§11).
+    Route::get('data/imports/{batch}/reconciliation/{format}', [ImportReconciliationController::class, 'show'])
+        ->whereNumber('batch')
+        ->where('format', '[a-z]+')
+        ->middleware('can:data.import')
+        ->name('data.reconciliation');
 
     /*
      * A receipt or an invoice, served from the private disk rather than

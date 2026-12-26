@@ -7,7 +7,7 @@
     drawn only where the policy allows them.
 --}}
 @php
-    use App\Domain\Income\Enums\IncomeStatus;
+    use App\Domain\Approvals\Enums\ApprovalStatus;
     use App\Domain\Periods\Models\PeriodLock;
     use App\Support\Format;
 
@@ -96,8 +96,12 @@
                     <span class="block truncate text-body">{{ $entry->client?->name }}</span>
                     <span class="block truncate text-caption text-ink-subtle">{{ $entry->description }}</span>
 
-                    @if ($entry->status === IncomeStatus::Draft)
+                    @if ($entry->status === ApprovalStatus::Draft)
                         <x-ui.badge size="sm" variant="warning" class="mt-1">{{ $entry->status->label() }}</x-ui.badge>
+                    @endif
+
+                    @if ($entry->is_imported)
+                        <x-ui.badge size="sm" variant="neutral" class="mt-1">{{ __('imports.mark') }}</x-ui.badge>
                     @endif
 
                     @if (PeriodLock::covers($entry->collected_at))

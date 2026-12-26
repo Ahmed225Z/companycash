@@ -63,6 +63,6 @@ return [
         'use_full_form' => 'This month is closed and needs a reason — record the expense from the full form.',
         'not_over' => ':month is not over yet. A month is closed once it has ended and been reviewed.',
         'already_closed' => ':month is already closed.',
-        'waiting' => '{1} :month has an income movement waiting for approval — approve it or delete it first.|[2,*] :month has :count income movements waiting for approval — approve them or delete them first.',
+        'waiting' => '{1} :month has a movement waiting for approval — approve it or delete it first.|[2,*] :month has :count movements waiting for approval — approve them or delete them first.',
     ],
 ];

@@ -2,10 +2,13 @@
 
 namespace App\Domain\Income\Models;
 
+use App\Domain\Approvals\Concerns\HasApproval;
+use App\Domain\Approvals\Contracts\Approvable;
 use App\Domain\Catalog\Models\Service;
 use App\Domain\Clients\Models\Client;
-use App\Domain\Income\Enums\IncomeStatus;
 use App\Domain\Organization\Models\Employee;
+use App\Domain\Receivables\Models\Receivable;
+use App\Domain\Receivables\Services\ReceivableLedger;
 use App\Domain\Treasury\Models\Account;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,8 +45,10 @@ use Illuminate\Support\Carbon;
  *
  * @property-read Carbon|null $collected_at
  */
-class IncomeEntry extends Model
+class IncomeEntry extends Model implements Approvable
 {
+    use HasApproval;
+
     /*
      * A deleted collection goes to the trash, like an expense (P12.10):
      * out of every total the moment it is deleted, back in the moment it
@@ -72,9 +77,9 @@ class IncomeEntry extends Model
         'tax_egp',
         'net_egp',
         'receivable_id',
-        'status',
         'is_imported',
         'import_ref',
+        'import_batch_id',
         'attachment_path',
         'period_locked',
         'created_by',
@@ -96,7 +101,6 @@ class IncomeEntry extends Model
             'is_tax_invoice' => 'boolean',
             'is_imported' => 'boolean',
             'period_locked' => 'boolean',
-            'status' => IncomeStatus::class,
         ];
     }
 
@@ -156,22 +160,70 @@ class IncomeEntry extends Model
     }
 
     /**
-     * The movements that have reached the reports (§7).
+     * The receivable this collection pays, where it pays one (§7).
      *
-     * The sentence every report is written with: one that forgot it
-     * would be a report counting money nobody approved (§15-5).
+     * @return BelongsTo<Receivable, $this>
      */
-    public function scopeApproved(Builder $query): Builder
+    public function receivable(): BelongsTo
     {
-        return $query->where('status', IncomeStatus::Approved->value);
+        return $this->belongsTo(Receivable::class);
     }
 
     /**
-     * The movements waiting for the manager, in no figure until then.
+     * A receivable's balance follows its payments: recorded, approved,
+     * moved to another receivable, trashed or brought back.
      */
-    public function scopeWaiting(Builder $query): Builder
+    protected static function booted(): void
     {
-        return $query->where('status', IncomeStatus::Draft->value);
+        $recount = function (self $entry): void {
+            foreach (array_unique(array_filter([$entry->getOriginal('receivable_id'), $entry->receivable_id])) as $id) {
+                ReceivableLedger::recount((int) $id);
+            }
+        };
+
+        static::saved($recount);
+        static::deleted($recount);
+        static::restored($recount);
+    }
+
+    public static function approvalSetting(): string
+    {
+        return 'approval_required_above';
+    }
+
+    /**
+     * In pounds: a thousand dollars is not a small movement. The direct
+     * costs are approved with it and are not asked about on their own.
+     */
+    public function approvalAmount(): string
+    {
+        return (string) $this->amount_egp;
+    }
+
+    public function approvalDate(): DateTimeInterface
+    {
+        return $this->collected_at;
+    }
+
+    public function approvedElsewhere(): bool
+    {
+        return false;
+    }
+
+    /**
+     * What this employee is credited with: named on the movement, or the
+     * keeper of its client where nobody was — the reading the commissions
+     * are worked out with.
+     */
+    public function scopeSoldBy(Builder $query, Employee|int $employee): Builder
+    {
+        $employee = $employee instanceof Employee ? $employee : Employee::query()->findOrFail($employee);
+
+        return $query->where(fn (Builder $query) => $query
+            ->where('income_entries.sales_employee_id', $employee->getKey())
+            ->when($employee->user_id !== null, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query
+                ->whereNull('income_entries.sales_employee_id')
+                ->whereHas('client', fn (Builder $query) => $query->ownedBy($employee->user_id)))));
     }
 
     /**
@@ -183,28 +235,5 @@ class IncomeEntry extends Model
             Carbon::parse($from)->toDateString(),
             Carbon::parse($to)->toDateString(),
         ]);
-    }
-
-    /**
-     * How many movements this client has behind them.
-     *
-     * The trash included: a deleted collection still points at its
-     * client, and it can be restored onto it (P12.10).
-     */
-    public static function countForClient(Client|int $client): int
-    {
-        return static::withTrashed()
-            ->where('client_id', $client instanceof Client ? $client->getKey() : $client)
-            ->count();
-    }
-
-    /**
-     * How many movements were sold under this service.
-     */
-    public static function countForService(Service|int $service): int
-    {
-        return static::withTrashed()
-            ->where('service_id', $service instanceof Service ? $service->getKey() : $service)
-            ->count();
     }
 }

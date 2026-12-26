@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Backups\Backup;
+use App\Backups\Vault;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -24,5 +25,15 @@ class BackupController extends Controller
     public function show(Backup $backup): StreamedResponse
     {
         return $backup->download();
+    }
+
+    /**
+     * One of the daily ones, off the private disk (§13).
+     */
+    public function kept(string $name, Vault $vault): StreamedResponse
+    {
+        abort_unless($vault->has($name), 404);
+
+        return $vault->disk()->download($vault->path($name), $name, ['Cache-Control' => 'no-store, private']);
     }
 }

@@ -18,6 +18,7 @@
 --}}
 @php
     use App\Imports\Field;
+    use App\Imports\ImportKind;
     use App\Livewire\Imports\Wizard;
     use App\Support\Format;
 @endphp
@@ -26,7 +27,7 @@
     {{-- Where the reader is, when there is a path to be along. --}}
     @unless (in_array($step, [Wizard::RESTORE], true))
         <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-subtle">
-            @foreach (['upload', 'map', 'preview', 'done'] as $name)
+            @foreach ($chosen === ImportKind::Expenses ? ['upload', 'map', 'preview', 'done'] : ['upload', 'preview', 'done'] as $name)
                 <li @class([
                     'flex items-center gap-2',
                     'font-semibold text-brand-600' => $step === $name,
@@ -45,6 +46,13 @@
     {{-- The file ------------------------------------------------------ --}}
     @if ($step === Wizard::UPLOAD)
         <div class="space-y-4">
+            <x-ui.select id="import-kind"
+                         :label="__('imports.kinds.title')"
+                         :options="$kinds"
+                         :selected="$kind"
+                         :hint="$chosen->hint()"
+                         wire:model.live="kind" />
+
             <x-ui.field :label="__('imports.upload.title')"
                         for="import-file"
                         :hint="__('imports.upload.hint', ['count' => Format::number($maxMegabytes)])"
@@ -65,6 +73,10 @@
                 <p class="text-body font-medium text-ink">{{ __('imports.upload.template') }}</p>
 
                 <p class="mt-1 text-caption text-ink-subtle">{{ __('imports.upload.template_hint') }}</p>
+
+                <p class="mt-1 text-caption text-ink-subtle" dir="auto">
+                    {{ __('imports.columns_line', ['columns' => implode(', ', $columnNames)]) }}
+                </p>
 
                 <div class="mt-3 flex flex-wrap items-center gap-2">
                     <x-ui.button size="sm" variant="secondary" icon="file-spreadsheet" :href="$templates['xlsx']">
@@ -136,7 +148,9 @@
                 <h3 class="text-h4">{{ __('imports.preview.title') }}</h3>
 
                 <p class="mt-1 text-caption text-ink-subtle">
-                    {{ __('imports.preview.subtitle', ['count' => Format::number(count($sample))]) }}
+                    {{ $chosen === ImportKind::Expenses
+                        ? __('imports.preview.subtitle', ['count' => Format::number(count($sample))])
+                        : __('imports.template_preview.subtitle') }}
                 </p>
             </div>
 
@@ -149,7 +163,42 @@
                 <x-ui.stat-card :label="__('imports.preview.invalid')" :value="$summary['invalid']" icon="circle-alert" :compact="false" />
             </div>
 
-            @if ($summary['new_categories'] > 0)
+            @if (($summary['new_clients'] ?? 0) > 0)
+                <x-ui.alert-banner variant="info" icon="briefcase">
+                    {{ __('imports.template_preview.new_clients', [
+                        'count' => Format::number($summary['new_clients']),
+                        'names' => implode(__('imports.errors.separator'), $summary['client_names']),
+                    ]) }}
+                </x-ui.alert-banner>
+            @endif
+
+            @if (($summary['conflicts'] ?? []) !== [])
+                <div class="space-y-3 rounded-card border border-line p-4">
+                    <p class="text-body font-medium">{{ __('imports.template_preview.conflicts') }}</p>
+
+                    <ul class="space-y-1 text-caption text-ink-subtle">
+                        @foreach ($summary['conflicts'] as $conflict)
+                            <li>{{ $conflict }}</li>
+                        @endforeach
+
+                        @if ($summary['more_conflicts'] > 0)
+                            <li>{{ __('imports.template_preview.more', ['count' => Format::number($summary['more_conflicts'])]) }}</li>
+                        @endif
+                    </ul>
+
+                    <x-ui.toggle id="import-replace"
+                                 :label="__('imports.template_preview.replace')"
+                                 :description="__('imports.template_preview.replace_hint')"
+                                 :checked="$replace"
+                                 wire:model.live="replace" />
+                </div>
+            @endif
+
+            @if ($reconciliation !== [])
+                @include('livewire.imports.reconciliation')
+            @endif
+
+            @if (($summary['new_categories'] ?? 0) > 0)
                 <x-ui.alert-banner variant="info" icon="folder-tree">
                     {{ __('imports.preview.new_categories', ['count' => Format::number($summary['new_categories'])]) }}
                     <span class="mt-1 block text-ink">
@@ -161,6 +210,33 @@
                 </x-ui.alert-banner>
             @endif
 
+            @if ($chosen !== ImportKind::Expenses)
+                <x-ui.table :sticky="false">
+                    <x-slot:head>
+                        <x-ui.table.column>{{ __('imports.preview.status') }}</x-ui.table.column>
+                        @foreach ($columnNames as $column)
+                            <x-ui.table.column>{{ $column }}</x-ui.table.column>
+                        @endforeach
+                    </x-slot:head>
+
+                    @foreach ($sample as $row)
+                        <x-ui.table.row>
+                            <x-ui.table.cell>
+                                <x-ui.badge :variant="$row['ok'] ? 'success' : 'danger'">{{ __($row['ok'] ? 'imports.preview.ok' : 'imports.preview.bad') }}</x-ui.badge>
+                                <span class="text-caption text-ink-subtle" data-numeric>{{ $row['number'] }}</span>
+
+                                @unless ($row['ok'])
+                                    <span class="mt-1 block text-caption text-danger-ink">{{ $row['reason'] }}</span>
+                                @endunless
+                            </x-ui.table.cell>
+
+                            @foreach ($row['cells'] as $cell)
+                                <x-ui.table.cell :muted="true">{{ $cell }}</x-ui.table.cell>
+                            @endforeach
+                        </x-ui.table.row>
+                    @endforeach
+                </x-ui.table>
+            @else
             <x-ui.table :sticky="false">
                 <x-slot:head>
                     <x-ui.table.column>{{ __('imports.preview.status') }}</x-ui.table.column>
@@ -205,6 +281,7 @@
                     </x-ui.table.row>
                 @endforeach
             </x-ui.table>
+            @endif
 
             @if ($summary['invalid'] > 0)
                 <div class="space-y-3">
@@ -268,12 +345,14 @@
                     {{ __('imports.preview.action') }}
                 </x-ui.button>
 
-                <x-ui.button variant="ghost" wire:click="backToMapping">
-                    {{ __('imports.preview.back') }}
-                </x-ui.button>
+                @if ($chosen === ImportKind::Expenses)
+                    <x-ui.button variant="ghost" wire:click="backToMapping">
+                        {{ __('imports.preview.back') }}
+                    </x-ui.button>
+                @endif
 
                 <x-ui.button variant="ghost" icon="x" wire:click="startOver">
-                    {{ __('common.actions.cancel') }}
+                    {{ __($chosen === ImportKind::Expenses ? 'common.actions.cancel' : 'imports.template_preview.back') }}
                 </x-ui.button>
             </div>
         </div>
@@ -333,8 +412,14 @@
                     <x-ui.stat-card :label="__('imports.done.rows')" :value="$result['rows']" icon="file-spreadsheet" :compact="false" />
                     <x-ui.stat-card :label="__('imports.done.written')" :value="$result['imported']" icon="circle-check" :compact="false" />
                     <x-ui.stat-card :label="__('imports.done.failed')" :value="$result['failed']" icon="circle-alert" :compact="false" />
-                    <x-ui.stat-card :label="__('imports.done.categories')" :value="$result['categories']" icon="folder-tree" :compact="false" />
+                    @isset ($result['categories'])
+                        <x-ui.stat-card :label="__('imports.done.categories')" :value="$result['categories']" icon="folder-tree" :compact="false" />
+                    @endisset
                 </div>
+
+                @if ($reconciliation !== [])
+                    @include('livewire.imports.reconciliation')
+                @endif
 
                 @if ($failures !== [])
                     <div class="rounded-card border border-line p-4">

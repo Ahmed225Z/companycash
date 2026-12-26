@@ -283,7 +283,7 @@ class PatternAnalytics
     public function categoryTypes(DateRange $range): Breakdown
     {
         return $this->analytics->remember('patterns.category_types.'.$range->key(), function () use ($range) {
-            $query = Expense::query()
+            $query = Expense::query()->approved()
                 ->join('expense_categories', 'expenses.expense_category_id', '=', 'expense_categories.id')
                 ->selectRaw('expense_categories.type as type, SUM(expenses.amount) as total, COUNT(*) as payments')
                 ->groupBy('expense_categories.type');
@@ -358,7 +358,7 @@ class PatternAnalytics
                 ->pluck('parent_id')
                 ->all();
 
-            $totals = Expense::query()
+            $totals = Expense::query()->approved()
                 ->whereIn('expense_category_id', $ids)
                 ->between($range->start, $range->end)
                 ->selectRaw('expense_category_id, SUM(amount) as total, COUNT(*) as payments, MAX(spent_at) as last_spent_at')
@@ -416,7 +416,7 @@ class PatternAnalytics
         // Aliased to "day" on purpose: read as spent_at it would come back
         // through the model's date accessor as a Carbon, which cannot key
         // an array.
-        $query = Expense::query()
+        $query = Expense::query()->approved()
             ->selectRaw('spent_at as day, SUM(amount) as total, COUNT(*) as payments')
             ->groupBy('spent_at');
 
@@ -436,7 +436,7 @@ class PatternAnalytics
      */
     private function groupedTotals(DateRange $range, string $column): Collection
     {
-        $query = Expense::query()
+        $query = Expense::query()->approved()
             ->selectRaw("COALESCE($column, '') as bucket, SUM(amount) as total, COUNT(*) as payments")
             ->groupByRaw("COALESCE($column, '')");
 
@@ -456,7 +456,7 @@ class PatternAnalytics
      */
     private function monthlyGrid(DateRange $range, Collection $categories, array $monthKeys): array
     {
-        $rows = Expense::query()
+        $rows = Expense::query()->approved()
             ->between($range->start, $range->end)
             ->selectRaw('expense_category_id, substr(spent_at, 1, 7) as month, SUM(amount) as total')
             ->groupByRaw('expense_category_id, substr(spent_at, 1, 7)')

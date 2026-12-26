@@ -268,7 +268,7 @@ class ExpenseCalculator
         DateTimeInterface|string|null $from,
         DateTimeInterface|string|null $to,
     ): Builder {
-        $query = Expense::query();
+        $query = Expense::query()->approved();
 
         if ($from !== null && $to !== null) {
             $query->between($from, $to);

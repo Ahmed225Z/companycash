@@ -220,6 +220,7 @@ return [
         'spent_at' => 'date spent',
         'account_id' => 'account',
         'reference' => 'reference',
+        'employee_id' => 'Employee',
         'beneficiary' => 'beneficiary',
         'notes' => 'notes',
         'attachment' => 'attachment',

@@ -8,10 +8,8 @@
     have screens of their own (P12.6, P14.2), which is why it says in full
     what this account may do rather than leaving them at an empty page.
 
-    No Livewire here: nothing on it is a round trip. The language switcher
-    posts a form of its own, and the password field arrives with P12.15 —
-    §13's "changed by the person themselves" — as a component beside these
-    cards. Until then a new password comes from the manager, through the
+    The password is changed here by the person themselves (§13). Somebody
+    who has forgotten theirs gets a new one from the manager, through the
     reset on the accounts screen.
 --}}
 @php
@@ -77,6 +75,8 @@
                 @endif
             @endif
         </x-ui.card>
+
+        <livewire:account.password />
 
         {{-- The one control that was on the settings screen and was never
              a system setting: it writes this browser's session, so it

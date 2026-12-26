@@ -33,6 +33,7 @@ enum Field: string
     case Amount = 'amount';
     case Currency = 'currency';
     case Notes = 'notes';
+    case Department = 'department';
 
     /**
      * Read from the expenses screen's own group rather than from the
@@ -117,6 +118,7 @@ enum Field: string
             self::Reference => ['ref', 'invoice', 'الفاتورة', 'رقم الفاتورة', 'receipt', 'document'],
             self::Amount => ['المبلغ', 'القيمة', 'value', 'total', 'الإجمالي', 'debit', 'مدين'],
             self::Currency => ['عملة', 'curr'],
+            self::Department => ['القسم', 'قسم', 'team', 'الفريق'],
             self::Notes => ['notes', 'ملاحظات', 'comment', 'تعليق', 'remarks'],
         };
     }

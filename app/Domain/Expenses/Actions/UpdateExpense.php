@@ -2,6 +2,7 @@
 
 namespace App\Domain\Expenses\Actions;
 
+use App\Domain\Approvals\Services\Approval;
 use App\Domain\Expenses\DTOs\ExpenseSaveResult;
 use App\Domain\Expenses\Exceptions\ExpenseException;
 use App\Domain\Expenses\Models\Expense;
@@ -63,6 +64,7 @@ class UpdateExpense
         }
 
         $expense->fill($attributes);
+        Approval::refile($expense);
         $expense->updated_by = Auth::id();
 
         $changes = $this->log->pendingChanges($expense);
@@ -87,7 +89,7 @@ class UpdateExpense
     private function validate(array $attributes, Expense $expense): void
     {
         // Raised by another module, which owns the figure on it.
-        if ($expense->system_source !== null) {
+        if ($expense->isSystemOwned()) {
             throw ExpenseException::systemGenerated();
         }
 

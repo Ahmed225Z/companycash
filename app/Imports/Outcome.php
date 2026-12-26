@@ -26,6 +26,7 @@ final readonly class Outcome
         public int $categoriesCreated,
         public bool $rolledBack,
         public ?int $batchId = null,
+        public ?Reconciliation $reconciliation = null,
     ) {}
 
     /**
@@ -46,6 +47,7 @@ final readonly class Outcome
             categoriesCreated: $this->categoriesCreated,
             rolledBack: $this->rolledBack,
             batchId: $batchId,
+            reconciliation: $this->reconciliation,
         );
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Expenses\Queries;
 
+use App\Domain\Approvals\Enums\ApprovalStatus;
 use App\Domain\Expenses\DTOs\DateRange;
 use App\Domain\Expenses\Enums\DatePreset;
 use App\Domain\Expenses\Models\Expense;
@@ -72,6 +73,7 @@ final readonly class ExpenseQuery
         public string $beneficiary = '',
         public ?string $amountFrom = null,
         public ?string $amountTo = null,
+        public ?ApprovalStatus $status = null,
         public string $sort = 'spent_at',
         public string $direction = 'desc',
     ) {}
@@ -104,6 +106,7 @@ final readonly class ExpenseQuery
             beneficiary: $string('beneficiary'),
             amountFrom: self::amount($string('amountFrom')),
             amountTo: self::amount($string('amountTo')),
+            status: ApprovalStatus::tryFrom($string('status')),
             sort: array_key_exists($sort, self::SORTS) ? $sort : 'spent_at',
             direction: $string('direction') === 'asc' ? 'asc' : 'desc',
         );
@@ -147,6 +150,10 @@ final readonly class ExpenseQuery
 
         if ($this->beneficiary !== '') {
             $query->forBeneficiary($this->beneficiary);
+        }
+
+        if ($this->status !== null) {
+            $query->where('expenses.status', $this->status->value);
         }
 
         if ($this->amountFrom !== null) {
@@ -210,7 +217,8 @@ final readonly class ExpenseQuery
     }
 
     /**
-     * What every matching expense adds up to, as an exact decimal string.
+     * What every matching expense that has been approved adds up to, as an
+     * exact decimal string. The waiting ones are waiting()'s.
      *
      * Summed by the database and carried through Money like every other
      * figure in the system — the footer of a filtered table is not the
@@ -218,7 +226,31 @@ final readonly class ExpenseQuery
      */
     public function total(): string
     {
-        return Money::of($this->builder()->sum('amount'));
+        return Money::of($this->builder()->approved()->sum('amount'));
+    }
+
+    /**
+     * The matching expenses still waiting: how many, and how much.
+     *
+     * @return array{count: int, amount: string}
+     */
+    public function waiting(): array
+    {
+        $row = $this->builder()->waiting()->toBase()
+            ->selectRaw('count(*) as payments, coalesce(sum(amount), 0) as total')
+            ->first();
+
+        return ['count' => (int) $row->payments, 'amount' => Money::of($row->total)];
+    }
+
+    /**
+     * The same filters over the approved expenses only, which is what a
+     * file handed to somebody holds: a report never carries a movement
+     * nobody has approved (§15-5).
+     */
+    public function reported(): self
+    {
+        return new self(...array_merge(get_object_vars($this), ['status' => ApprovalStatus::Approved]));
     }
 
     public function count(): int
@@ -241,6 +273,7 @@ final readonly class ExpenseQuery
             || $this->beneficiary !== ''
             || $this->amountFrom !== null
             || $this->amountTo !== null
+            || $this->status !== null
             || ($this->range->preset === DatePreset::Custom && ! $this->range->isUnbounded());
     }
 

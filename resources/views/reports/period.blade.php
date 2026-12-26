@@ -13,41 +13,7 @@
     resources/reports/document.css, which the PDF engine is handed
     separately — the note at the top of that file says why.
 --}}
-<htmlpagefooter name="footer">
-    <table class="footer">
-        <tr>
-            <td>{{ __('reports.generated_at', ['date' => $report->printedAt()]) }}</td>
-            <td class="page">{{ __('reports.document.page', ['page' => '{PAGENO}', 'total' => '{nbpg}']) }}</td>
-        </tr>
-    </table>
-</htmlpagefooter>
-
-<table class="masthead">
-    <tr>
-        {{-- The company's mark and the company's name: a report is read
-             by whoever it is sent to, and what they have to recognise at
-             the top of it is the company, not the software that printed
-             it. Both fall back to the system's own when nothing has been
-             set (D-068). --}}
-        <td class="mark">
-            <img src="{{ \App\Support\CompanyMark::source() }}"
-                 alt="{{ \App\Support\CompanyMark::name() }}">
-        </td>
-
-        <td>
-            <div class="name">{{ \App\Support\CompanyMark::name() }}</div>
-            <div class="kind">{{ $report->title() }}</div>
-        </td>
-
-        <td class="period">
-            <div class="headline">{{ $report->period() }}</div>
-
-            @if ($report->dates())
-                <div class="dates">{{ $report->dates() }}</div>
-            @endif
-        </td>
-    </tr>
-</table>
+@include('reports.partials.masthead')
 
 {{-- What the period came to, and what it is being measured against. --}}
 <table class="summary">
@@ -140,36 +106,6 @@
      Same rows, same totals, same owner — see App\Reports\ReadableTable. --}}
 <h2>{{ __('reports.document.sections.categories') }}</h2>
 
-@if ($report->table->isEmpty())
-    <div class="empty">{{ __('reports.no_data') }}</div>
-@else
-    <table class="grid">
-        <thead>
-            <tr>
-                @foreach ($report->table->headings() as $index => $heading)
-                    <th class="{{ $report->table->alignments()[$index] }}">{{ $heading }}</th>
-                @endforeach
-            </tr>
-        </thead>
+@include('reports.partials.table', ['table' => $report->table])
 
-        <tbody>
-            @foreach ($report->table->rows() as $row)
-                <tr @class(['stripe' => $loop->odd])>
-                    @foreach ($row as $index => $cell)
-                        <td class="{{ $report->table->alignments()[$index] }}">{{ $cell }}</td>
-                    @endforeach
-                </tr>
-            @endforeach
-        </tbody>
-
-        @if ($report->table->hasTotals())
-            <tfoot>
-                <tr>
-                    @foreach ($report->table->totals() as $index => $cell)
-                        <td class="{{ $report->table->alignments()[$index] }}">{{ $cell }}</td>
-                    @endforeach
-                </tr>
-            </tfoot>
-        @endif
-    </table>
-@endif
+@include('reports.partials.client-costs', ['table' => $report->clientCosts])

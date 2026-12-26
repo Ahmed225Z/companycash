@@ -28,6 +28,7 @@ class ClientSource extends Model
         'slug',
         'name_ar',
         'name_en',
+        'expense_category_id',
         'is_active',
         'sort_order',
     ];

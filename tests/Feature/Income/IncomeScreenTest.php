@@ -277,9 +277,9 @@ test('only the manager erases a collection for good, and its lines and invoice g
     $entry = screenEntry($this->client, ['attachment_path' => 'income-attachments/x.pdf']);
     $entry->delete();
 
-    $accountant = User::factory()->accountant()->create();
+    $officeManager = User::factory()->officeManager()->create();
 
-    $this->actingAs($accountant);
+    $this->actingAs($officeManager);
 
     Livewire::test(Bin::class)
         ->set('tab', 'income')
@@ -303,18 +303,18 @@ test('only the manager erases a collection for good, and its lines and invoice g
     Storage::disk(IncomeEntry::ATTACHMENT_DISK)->assertMissing('income-attachments/x.pdf');
 });
 
-test('the accountant edits what was collected in the last thirty days and nothing older', function () {
+test('the office manager edits what was collected in the last thirty days and nothing older', function () {
     $recent = screenEntry($this->client, ['collected_at' => '2026-12-01']);
     $old = screenEntry($this->client, ['collected_at' => '2026-10-01']);
 
-    $accountant = User::factory()->accountant()->create();
+    $officeManager = User::factory()->officeManager()->create();
 
-    expect($accountant->can('update', $recent))->toBeTrue()
-        ->and($accountant->can('update', $old))->toBeFalse()
-        ->and($accountant->can('delete', $old))->toBeFalse()
+    expect($officeManager->can('update', $recent))->toBeTrue()
+        ->and($officeManager->can('update', $old))->toBeFalse()
+        ->and($officeManager->can('delete', $old))->toBeFalse()
         ->and($this->manager->can('update', $old))->toBeTrue();
 
-    $this->actingAs($accountant);
+    $this->actingAs($officeManager);
 
     Livewire::test(Form::class)
         ->call('edit', $old->getKey())
@@ -326,7 +326,7 @@ test('the salesperson does not reach the income screen', function () {
         ->get(route('income.index'))
         ->assertForbidden();
 
-    $this->actingAs(User::factory()->accountant()->create())
+    $this->actingAs(User::factory()->officeManager()->create())
         ->get(route('income.index'))
         ->assertOk();
 });

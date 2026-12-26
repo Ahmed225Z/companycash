@@ -33,6 +33,17 @@ final readonly class Draft
         public array $errors,
     ) {}
 
+    /**
+     * The same row, refused after it was read.
+     */
+    public function refused(string $reason): self
+    {
+        return new self(
+            $this->number, $this->attributes, $this->cells, $this->categoryPath, $this->newCategory,
+            [...$this->errors, $reason],
+        );
+    }
+
     public function ok(): bool
     {
         return $this->errors === [];

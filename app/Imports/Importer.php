@@ -4,7 +4,9 @@ namespace App\Imports;
 
 use App\Domain\Expenses\Actions\CreateExpense;
 use App\Domain\Expenses\Exceptions\ExpenseException;
+use App\Domain\Expenses\Models\Expense;
 use App\Domain\Periods\Exceptions\PeriodException;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -54,15 +56,23 @@ class Importer
         $categories = app(CategoryResolver::class)->load();
         $parser = new RowParser($categories);
 
+        $repeats = new Repeats;
+
         $sample = [];
         $failures = [];
         $valid = 0;
+        $file = [];
+        $accepted = [];
 
         foreach ($table->rows as $index => $row) {
             $draft = $parser->parse($row, $table->rowNumber($index), $mapping, $createMissing, write: false);
+            $draft = $this->once($draft, $repeats);
+
+            self::tally($draft, $row, $file);
 
             if ($draft->ok()) {
                 $valid++;
+                self::tally($draft, $row, $accepted);
             } else {
                 $failures[] = $draft;
             }
@@ -79,6 +89,9 @@ class Importer
             sample: $sample,
             failures: $failures,
             newCategories: $categories->newPaths(),
+            // Nothing has been written, so what the system would hold is
+            // what it holds and what this file would add.
+            reconciliation: self::reconcile($file, $accepted),
         );
     }
 
@@ -100,7 +113,10 @@ class Importer
     ): Outcome {
         $categories = app(CategoryResolver::class)->load();
         $parser = new RowParser($categories);
+        $batchId = $this->batches->open($batchId, $fileName, ImportKind::Expenses);
+        $repeats = new Repeats($batchId);
 
+        $file = [];
         $failures = [];
         $imported = 0;
         $created = 0;
@@ -108,13 +124,15 @@ class Importer
 
         try {
             DB::transaction(function () use (
-                $table, $mapping, $createMissing, $mode, $parser, $categories,
-                &$failures, &$imported, &$created,
+                $table, $mapping, $createMissing, $mode, $parser, $categories, $repeats, $batchId,
+                &$file, &$failures, &$imported, &$created,
             ) {
                 foreach ($table->rows as $index => $row) {
                     $draft = $parser->parse($row, $table->rowNumber($index), $mapping, $createMissing, write: true);
+                    $draft = $this->once($draft, $repeats);
+                    self::tally($draft, $row, $file);
 
-                    if ($this->write($draft, $failures)) {
+                    if ($this->write($draft, $batchId, $failures)) {
                         $imported++;
 
                         continue;
@@ -144,6 +162,7 @@ class Importer
             failures: $failures,
             categoriesCreated: $created,
             rolledBack: $rolledBack,
+            reconciliation: self::reconcile($file),
         );
 
         // After the transaction, never inside it: see Batches.
@@ -160,7 +179,7 @@ class Importer
      *
      * @param  list<Draft>  $failures
      */
-    private function write(Draft $draft, array &$failures): bool
+    private function write(Draft $draft, int $batch, array &$failures): bool
     {
         if (! $draft->ok()) {
             $failures[] = $draft;
@@ -169,20 +188,67 @@ class Importer
         }
 
         try {
-            $this->expenses->handle($draft->attributes);
+            $this->expenses->handle($draft->attributes + ['is_imported' => true, 'import_batch_id' => $batch]);
         } catch (ExpenseException|PeriodException $exception) {
-            $failures[] = new Draft(
-                number: $draft->number,
-                attributes: $draft->attributes,
-                cells: $draft->cells,
-                categoryPath: $draft->categoryPath,
-                newCategory: $draft->newCategory,
-                errors: [$exception->getMessage()],
-            );
+            $failures[] = $draft->refused($exception->getMessage());
 
             return false;
         }
 
         return true;
+    }
+
+    /**
+     * The row, refused where it repeats one that has been read already.
+     */
+    private function once(Draft $draft, Repeats $repeats): Draft
+    {
+        $repeat = $draft->ok() ? $repeats->find($draft) : null;
+
+        return $repeat === null ? $draft : $draft->refused($repeat);
+    }
+
+    /**
+     * Add a row to its month, where it says a day and a figure. A total
+     * row is not one: it is the rows above it over again.
+     *
+     * @param  list<string>  $row
+     * @param  array<string, array<string, string>>  $months
+     */
+    private static function tally(Draft $draft, array $row, array &$months): void
+    {
+        ['spent_at' => $day, 'amount' => $amount] = $draft->attributes;
+
+        if ($day !== null && $amount !== null && ! Rules::isTotal($row)) {
+            $month = substr($day, 0, 7);
+            $months[$month][''] = Money::add($months[$month][''] ?? null, $amount);
+        }
+    }
+
+    /**
+     * The expenses month by month: §11's service is the income's, and an
+     * expense has none.
+     *
+     * @param  array<string, array<string, string>>  $file
+     * @param  array<string, array<string, string>>  $more  what is not in the table yet
+     */
+    private static function reconcile(array $file, array $more = []): Reconciliation
+    {
+        $system = [];
+
+        foreach (Expense::query()
+            ->whereIn(DB::raw('substr(spent_at, 1, 7)'), array_map('strval', array_keys($file)))
+            ->selectRaw('substr(spent_at, 1, 7) as month, SUM(amount) as total')
+            ->groupByRaw('substr(spent_at, 1, 7)')
+            ->toBase()
+            ->get() as $row) {
+            $system[$row->month][''] = Money::of($row->total);
+        }
+
+        foreach ($more as $month => $totals) {
+            $system[$month][''] = Money::add($system[$month][''] ?? null, $totals['']);
+        }
+
+        return Reconciliation::between($file, $system, ['' => __('common.expenses')]);
     }
 }

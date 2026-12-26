@@ -79,9 +79,13 @@
                                      style="--bar-value: {{ $row['width'] }}%"></div>
                             </div>
 
-                            <p class="text-caption text-ink-subtle" data-numeric>
-                                {{ $row['share'] }} · {{ $row['payments'] }}
-                            </p>
+                            <div class="flex items-end justify-between gap-3">
+                                <p class="text-caption text-ink-subtle" data-numeric>
+                                    {{ $row['share'] }} · {{ $row['payments'] }}
+                                </p>
+
+                                <x-ui.sparkline :series="$row['trend']" class="h-5 w-16 text-brand-500" />
+                            </div>
                         </div>
 
                         <div class="md:pt-1">

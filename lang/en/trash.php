@@ -54,6 +54,7 @@ return [
         'category_has_branch' => 'A category with categories under it cannot be erased — erase those first.',
         'category_has_expenses' => 'A category that still holds spending cannot be erased.',
         'outside_window' => 'You may only touch movements of the last :days days. Ask the manager for this one.',
+        'system_owned' => 'The system filed this from the payroll or from a bad debt, so it comes back from that screen.',
         'not_permitted' => 'This one is the manager’s to restore or erase.',
     ],
 

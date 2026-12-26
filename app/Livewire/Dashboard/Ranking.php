@@ -102,6 +102,9 @@ class Ranking extends Component
         // would say nothing about the order between them.
         $largest = $rows->first()?->value ?? Money::ZERO;
 
+        // Six months of each, whatever the period: a line needs a run.
+        $trends = $analytics->patterns()->trends();
+
         $branches = $totals
             ->pluck('parentId')
             ->filter()
@@ -125,6 +128,7 @@ class Ranking extends Component
                 'width' => Money::isZero($largest)
                     ? 0.0
                     : min(100.0, Money::percentOf($total->value, $largest)),
+                'trend' => array_map('floatval', $trends->get($total->categoryId)?->values() ?? []),
                 'report' => $reports->get($total->categoryId),
                 'drillable' => in_array($total->categoryId, $branches, true),
             ])->all(),

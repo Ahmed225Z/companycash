@@ -73,6 +73,22 @@ final class Shape
     ];
 
     /**
+     * The tables of phases 13 and 14, parents before children, which is
+     * the order they are written in and put back in.
+     *
+     * @var list<string>
+     */
+    public const BOOKS = [
+        'employees',
+        'employee_departments',
+        'payroll_sheets',
+        'payroll_lines',
+        'recurring_templates',
+        'capital_movements',
+        'receivables',
+    ];
+
+    /**
      * Which `subject_type` of a dated setting the file is responsible
      * for, and the table that holds its owner.
      *
@@ -92,6 +108,7 @@ final class Shape
     public const HISTORY_OWNERS = [
         '' => null,
         'service' => 'services',
+        'employee' => 'employees',
     ];
 
     /**
@@ -192,8 +209,16 @@ final class Shape
             'is_capital_funded' => self::BOOL,
             // Which decision raised this row, where a person did not.
             'system_source' => self::TEXT,
+            'status' => self::TEXT,
+            'approved_by' => self::INT,
+            'approved_at' => self::TIME,
             'reference' => self::TEXT,
             'beneficiary' => self::TEXT,
+            'employee_id' => self::INT,
+            'advance_month' => self::DATE,
+            'payroll_line_id' => self::INT,
+            'recurring_template_id' => self::INT,
+            'is_imported' => self::BOOL,
             'notes' => self::TEXT,
             // The path, not the file. See D-055: a receipt is on the private
             // disk and a JSON backup does not carry it.
@@ -230,6 +255,8 @@ final class Shape
             'slug' => self::TEXT,
             'name_ar' => self::TEXT,
             'name_en' => self::TEXT,
+            // Which marketing category pays for the channel (P14.6).
+            'expense_category_id' => self::INT,
             'is_active' => self::BOOL,
             'sort_order' => self::INT,
             'created_at' => self::TIME,
@@ -246,6 +273,7 @@ final class Shape
             // because it decides money: a service restored as "the amount
             // as it is" would quietly stop charging the multipliers.
             'net_rule' => self::TEXT,
+            'is_recurring' => self::BOOL,
             'is_active' => self::BOOL,
             'sort_order' => self::INT,
             'created_at' => self::TIME,
@@ -287,6 +315,7 @@ final class Shape
             'source_id' => self::INT,
             'first_deal_at' => self::DATE,
             'status' => self::TEXT,
+            'is_system' => self::BOOL,
             'created_at' => self::TIME,
             'updated_at' => self::TIME,
         ],
@@ -312,8 +341,6 @@ final class Shape
             'fx_rate' => self::RATE,
             'amount_egp' => self::MONEY,
             'account_id' => self::INT,
-            // The employees are not in the file yet (P14), so an id this
-            // installation does not have is cleared rather than kept.
             'sales_employee_id' => self::INT,
             'is_tax_invoice' => self::BOOL,
             // The four figures the engine worked out. Kept and not
@@ -326,6 +353,8 @@ final class Shape
             'net_egp' => self::MONEY,
             'receivable_id' => self::INT,
             'status' => self::TEXT,
+            'approved_by' => self::INT,
+            'approved_at' => self::TIME,
             'is_imported' => self::BOOL,
             'import_ref' => self::TEXT,
             // The invoice's path on the private disk (P12.10). The file
@@ -359,6 +388,120 @@ final class Shape
             'note' => self::TEXT,
             'created_at' => self::TIME,
             'updated_at' => self::TIME,
+        ],
+
+        // Phases 13 and 14. The batch a row was imported in is left out on
+        // purpose: the batches are not in the file (D-087).
+        'employees' => [
+            'id' => self::INT,
+            'user_id' => self::INT,
+            'name' => self::TEXT,
+            'job_title' => self::TEXT,
+            'started_on' => self::DATE,
+            'ended_on' => self::DATE,
+            'salary' => self::MONEY,
+            'is_sales' => self::BOOL,
+            'created_at' => self::TIME,
+            'updated_at' => self::TIME,
+        ],
+
+        'employee_departments' => [
+            'id' => self::INT,
+            'employee_id' => self::INT,
+            'department_id' => self::INT,
+            'from_date' => self::DATE,
+            'created_at' => self::TIME,
+            'updated_at' => self::TIME,
+        ],
+
+        'payroll_sheets' => [
+            'id' => self::INT,
+            'month' => self::DATE,
+            'status' => self::TEXT,
+            'account_id' => self::INT,
+            'approved_by' => self::INT,
+            'approved_at' => self::TIME,
+            'is_imported' => self::BOOL,
+            'created_at' => self::TIME,
+            'updated_at' => self::TIME,
+        ],
+
+        'payroll_lines' => [
+            'id' => self::INT,
+            'payroll_sheet_id' => self::INT,
+            'employee_id' => self::INT,
+            'department_id' => self::INT,
+            'salary' => self::MONEY,
+            'bonus' => self::MONEY,
+            'commission' => self::MONEY,
+            'deduction' => self::MONEY,
+            'advance' => self::MONEY,
+            'note' => self::TEXT,
+            'created_at' => self::TIME,
+            'updated_at' => self::TIME,
+        ],
+
+        'recurring_templates' => [
+            'id' => self::INT,
+            'kind' => self::TEXT,
+            'frequency' => self::TEXT,
+            'title' => self::TEXT,
+            'amount' => self::MONEY,
+            'currency' => self::TEXT,
+            'expense_category_id' => self::INT,
+            'department_id' => self::INT,
+            'account_id' => self::INT,
+            'beneficiary' => self::TEXT,
+            'client_id' => self::INT,
+            'service_id' => self::INT,
+            'starts_on' => self::DATE,
+            'next_on' => self::DATE,
+            'ends_on' => self::DATE,
+            'is_active' => self::BOOL,
+            'created_by' => self::INT,
+            'created_at' => self::TIME,
+            'updated_at' => self::TIME,
+        ],
+
+        'capital_movements' => [
+            'id' => self::INT,
+            'type' => self::TEXT,
+            'moved_at' => self::DATE,
+            'party' => self::TEXT,
+            'description' => self::TEXT,
+            'amount' => self::MONEY,
+            'currency' => self::TEXT,
+            'fx_rate' => self::RATE,
+            'amount_egp' => self::MONEY,
+            'department_id' => self::INT,
+            'account_id' => self::INT,
+            'is_imported' => self::BOOL,
+            'created_by' => self::INT,
+            'updated_by' => self::INT,
+            'created_at' => self::TIME,
+            'updated_at' => self::TIME,
+        ],
+
+        'receivables' => [
+            'id' => self::INT,
+            'client_id' => self::INT,
+            'service_id' => self::INT,
+            'description' => self::TEXT,
+            'due_at' => self::DATE,
+            'amount' => self::MONEY,
+            'currency' => self::TEXT,
+            'fx_rate' => self::RATE,
+            'amount_egp' => self::MONEY,
+            'paid_egp' => self::MONEY,
+            'status' => self::TEXT,
+            'bad_debt_expense_id' => self::INT,
+            'written_off_at' => self::DATE,
+            'is_imported' => self::BOOL,
+            'created_by' => self::INT,
+            'updated_by' => self::INT,
+            'created_at' => self::TIME,
+            'updated_at' => self::TIME,
+            'recurring_template_id' => self::INT,
         ],
 
         // The closed months (P12.11). In the file because a restore that

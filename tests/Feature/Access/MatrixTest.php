@@ -29,29 +29,31 @@ function matrix(): array
 {
     return [
         // Row 1 — record income and expenses.
-        Ability::RecordEntry->value => [Role::Manager, Role::Accountant],
-        // Row 2 — edit or delete a movement (the accountant inside a window).
-        Ability::ModifyEntry->value => [Role::Manager, Role::Accountant],
+        Ability::RecordEntry->value => [Role::Manager, Role::OfficeManager],
+        // Row 2 — edit or delete a movement (the office manager inside a window).
+        Ability::ModifyEntry->value => [Role::Manager, Role::OfficeManager],
         // Row 3 — review and approve.
-        Ability::ApproveEntry->value => [Role::Manager, Role::Accountant],
+        Ability::ApproveEntry->value => [Role::Manager, Role::OfficeManager],
         // Row 4 — close a month, and open one again.
-        Ability::LockPeriod->value => [Role::Manager, Role::Accountant],
+        Ability::LockPeriod->value => [Role::Manager],
         Ability::UnlockPeriod->value => [Role::Manager],
         // Row 5 — the clients and the services, and "their own clients".
-        Ability::ManageClients->value => [Role::Manager, Role::Accountant],
-        Ability::ManageOwnClients->value => [Role::Manager, Role::Accountant, Role::Sales],
+        Ability::ManageClients->value => [Role::Manager, Role::OfficeManager],
+        Ability::ManageOwnClients->value => [Role::Manager, Role::OfficeManager, Role::Sales],
         // Row 6 — the full financial reports.
-        Ability::ReadFinancialReports->value => [Role::Manager, Role::Accountant],
+        Ability::ReadFinancialReports->value => [Role::Manager, Role::OfficeManager],
         // Row 7 — the sales reports, and "their own clients and commission".
-        Ability::ReadSalesReports->value => [Role::Manager, Role::Accountant],
-        Ability::ReadOwnSalesReports->value => [Role::Manager, Role::Accountant, Role::Sales],
+        Ability::ReadSalesReports->value => [Role::Manager, Role::OfficeManager],
+        Ability::ReadOwnSalesReports->value => [Role::Manager, Role::OfficeManager, Role::Sales],
         // Row 8 — the settings, the taxes and the categories.
         Ability::ManageSettings->value => [Role::Manager],
         // Row 9 — the accounts and their permissions.
         Ability::ManageUsers->value => [Role::Manager],
         // Row 10 — import, and the backup.
-        Ability::ImportData->value => [Role::Manager, Role::Accountant],
+        Ability::ImportData->value => [Role::Manager, Role::OfficeManager],
         Ability::BackupData->value => [Role::Manager],
+        // §9 — the month's payroll sheet.
+        Ability::ManagePayroll->value => [Role::Manager, Role::OfficeManager],
     ];
 }
 
@@ -85,10 +87,10 @@ test('the salesperson has two abilities and they are both their own', function (
     ]);
 });
 
-test('the accountant edits inside a window and the manager does not have one', function () {
+test('the office manager edits inside a window and the manager does not have one', function () {
     expect(Role::Manager->modifyWindowDays())->toBeNull()
-        ->and(Role::Accountant->modifyWindowDays())->toBe(30)
-        ->and(Role::ACCOUNTANT_WINDOW_DAYS)->toBe(30);
+        ->and(Role::OfficeManager->modifyWindowDays())->toBe(30)
+        ->and(Role::OFFICE_MANAGER_WINDOW_DAYS)->toBe(30);
 });
 
 test('an account with no role can do nothing at all', function () {
@@ -110,11 +112,11 @@ test('an account that is switched off can do nothing, whatever its role', functi
 });
 
 test('each ability is a gate, asking the account the same question', function () {
-    $accountant = User::factory()->accountant()->create();
+    $officeManager = User::factory()->officeManager()->create();
 
     foreach (Ability::cases() as $ability) {
-        expect(Gate::forUser($accountant)->allows($ability->value))
-            ->toBe($accountant->allows($ability), $ability->value);
+        expect(Gate::forUser($officeManager)->allows($ability->value))
+            ->toBe($officeManager->allows($ability), $ability->value);
     }
 });
 

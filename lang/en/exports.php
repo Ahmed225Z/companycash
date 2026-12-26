@@ -17,6 +17,23 @@ return [
         'report' => 'Period report',
         'limits' => 'Limit warnings',
         'subscriptions' => 'Recurring subscriptions',
+        'client_costs' => 'Client costs',
+        'ledger' => 'Profit and loss ledger',
+        'balances' => 'Account balances',
+        'taxes' => 'Taxes due',
+        'departments' => 'Department profitability',
+        'clients' => 'Clients',
+        'sources' => 'Client sources',
+        'sales' => 'Sales performance',
+        'commissions' => 'Commissions',
+        'advances' => 'Advance balances',
+        'turnover' => 'Staff turnover',
+        'trend' => 'Year by year',
+        'service_years' => 'Service income by year',
+        'aging' => 'Receivables by age',
+        'bad_debts' => 'Bad debts',
+        'net_position' => 'Company net position',
+        'assets' => 'Assets',
     ],
 
     'formats' => [
@@ -49,9 +66,13 @@ return [
     'backup' => [
         'title' => 'Full backup',
         'action' => 'Download a backup',
-        'holds' => 'Categories with their tree, every expense, the limit overrides and the saved settings — deleted rows included, so a backup taken after a mistake still has what was removed.',
+        'holds' => 'Every book: income, expenses and categories with their limits, clients and receivables, employees and payroll, capital, and the settings with their dates — deleted rows included, so a backup taken after a mistake still has what was removed.',
         'excludes' => 'Receipt files are not in it: they stay on the private disk, and the backup carries the path to each one.',
         'restore' => 'Restoring from a file replaces everything that is here now — upload a backup in the import below and it is recognised on its own.',
+        'daily' => [
+            'title' => 'Daily automatic backups',
+            'empty' => 'No daily backup yet. If the system has been running for more than a day, the schedule is not set up on the server.',
+        ],
         'errors' => [
             'unreadable' => 'This file is not a backup this system can read.',
             'format' => 'This backup was written in format :found; this version reads format :expected.',

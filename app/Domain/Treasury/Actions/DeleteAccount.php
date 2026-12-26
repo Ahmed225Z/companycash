@@ -5,6 +5,7 @@ namespace App\Domain\Treasury\Actions;
 use App\Domain\Treasury\Exceptions\AccountException;
 use App\Domain\Treasury\Models\Account;
 use App\Support\ActivityLogger;
+use App\Support\References;
 
 /**
  * Removes an account that nothing was ever paid out of.
@@ -32,7 +33,9 @@ class DeleteAccount
             throw AccountException::isDefault($account);
         }
 
-        $expenses = $account->expenses()->withTrashed()->count();
+        $expenses = References::count('account_id', $account->getKey(), [
+            'expenses', 'income_entries', 'income_direct_costs', 'capital_movements', 'payroll_sheets', 'recurring_templates',
+        ]);
 
         if ($expenses > 0) {
             throw AccountException::inUse($account, $expenses);

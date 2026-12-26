@@ -523,7 +523,7 @@ class Bin extends Component
      *
      * The policy answers both halves of row 2 of the matrix: whoever may
      * not edit movements is not here in the first place, and the
-     * accountant's thirty-day window is what refuses an old one. Raised
+     * office manager's thirty-day window is what refuses an old one. Raised
      * as a refusal rather than thrown as a 403 — the screen lists
      * everything deleted, so reaching a row outside the window is an
      * ordinary thing to do and deserves a sentence (P12.1).
@@ -638,7 +638,7 @@ class Bin extends Component
             }
 
             // Ending the only record that a row existed is not an edit,
-            // and it is not the accountant's — see ExpensePolicy.
+            // and it is not the office manager's — see ExpensePolicy.
             $this->guardExpense($expense, 'forceDelete');
 
             $expenses->handle($expense);

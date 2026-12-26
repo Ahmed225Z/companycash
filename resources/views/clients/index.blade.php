@@ -2,7 +2,7 @@
     The clients screen — row 5 of the matrix, and the first screen the
     salesperson has ever had.
 
-    The row splits in two: the manager and the accountant read every
+    The row splits in two: the manager and the office manager read every
     client, and the salesperson reads the ones that are theirs. The split
     is a WHERE clause in the component and a policy per row, not a hidden
     column here — see App\Livewire\Clients\Table (D-078).

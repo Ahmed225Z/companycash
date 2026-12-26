@@ -4,7 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Exports\Exporter;
 use App\Exports\ExportFormat;
-use App\Imports\Template;
+use App\Imports\ImportKind;
+use App\Imports\TemplateSheet;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -23,12 +24,15 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ImportTemplateController extends Controller
 {
-    public function show(Exporter $exporter, string $format): Response
+    public function show(Exporter $exporter, string $format, string $kind = 'expenses'): Response
     {
         $chosen = ExportFormat::tryFrom($format);
 
-        abort_if($chosen === null, 404);
+        $template = ImportKind::tryFrom($kind);
 
-        return $exporter->download(new Template, $chosen);
+        abort_if($chosen === null || $template === null, 404);
+        abort_unless((bool) auth()->user()?->allows($template->ability()), 403);
+
+        return $exporter->download(new TemplateSheet($template), $chosen);
     }
 }

@@ -49,6 +49,7 @@ class Client extends Model
         'source_id',
         'first_deal_at',
         'status',
+        'is_system',
     ];
 
     /**
@@ -59,6 +60,7 @@ class Client extends Model
         return [
             'first_deal_at' => 'date',
             'status' => ClientStatus::class,
+            'is_system' => 'boolean',
         ];
     }
 
@@ -117,6 +119,32 @@ class Client extends Model
     private static function handle(string $value): string
     {
         return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $value)));
+    }
+
+    /**
+     * The clients somebody deals with: not the one the imported monthly
+     * totals are filed under.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeReal(Builder $query): Builder
+    {
+        return $query->where('clients.is_system', false);
+    }
+
+    /**
+     * «إجمالي مستورد»: who a month's imported total is filed under, for
+     * the years nobody kept the detail of (§11). Made the first time a
+     * total is imported.
+     */
+    public static function importedTotals(): self
+    {
+        return static::query()->where('is_system', true)->first() ?? static::query()->create([
+            'name' => 'إجمالي مستورد',
+            'status' => ClientStatus::Active,
+            'is_system' => true,
+        ]);
     }
 
     /**

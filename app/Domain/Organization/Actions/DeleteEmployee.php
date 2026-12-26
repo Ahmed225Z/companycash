@@ -2,9 +2,11 @@
 
 namespace App\Domain\Organization\Actions;
 
+use App\Domain\Organization\Exceptions\EmployeeException;
 use App\Domain\Organization\Models\Employee;
 use App\Domain\Settings\Models\SettingLine;
 use App\Support\ActivityLogger;
+use App\Support\References;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -32,8 +34,18 @@ class DeleteEmployee
 {
     public function __construct(private readonly ActivityLogger $log) {}
 
+    /**
+     * @throws EmployeeException
+     */
     public function handle(Employee $employee): void
     {
+        $rows = References::count('employee_id', $employee->getKey(), ['payroll_lines', 'expenses'])
+            + References::count('sales_employee_id', $employee->getKey(), ['income_entries']);
+
+        if ($rows > 0) {
+            throw EmployeeException::inUse($employee, $rows);
+        }
+
         // Read before the row goes, so the trail keeps what it said.
         $departing = $this->log->departing($employee) + [
             'department' => ['from' => $employee->departmentOn()?->name, 'to' => null],

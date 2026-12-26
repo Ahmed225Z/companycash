@@ -74,20 +74,21 @@ class Settings
          * movement goes straight in" is said — the specification calls
          * approval optional and says that with the setting off nothing
          * waits — so the figure it suggests (10,000) is on the field and
-         * not in this default. App\Domain\Income\Services\Approval
+         * not in this default. App\Domain\Approvals\Services\Approval
          * reads it.
          */
         'approval_required_above' => null,
+        // The expenses have a threshold of their own, on and off apart
+        // from the income's (D-085).
+        'expense_approval_required_above' => null,
 
         /*
          * How the shared expenses are spread over the teams when §10 asks
-         * what a department cost (P14.4). "Not at all" to begin with,
-         * because that is what the system does today: the shared
-         * department is a row of its own in every report (P12.3), which
-         * is an answer somebody can check rather than a share of a total
-         * nobody typed.
+         * what a department cost (P14.4). By what each one brought in to
+         * begin with, which is §10's own default. "Not at all" keeps the
+         * shared department as a row of its own.
          */
-        'shared_allocation_method' => self::SHARE_NONE,
+        'shared_allocation_method' => self::SHARE_REVENUE,
 
         /*
          * §10-أ's alert thresholds: the figures the monthly dashboard
@@ -129,6 +130,7 @@ class Settings
         'vat_on_ad_spend_percent',
         'extra_discount_percent',
         'approval_required_above',
+        'expense_approval_required_above',
         'shared_allocation_method',
         'alert_payroll_share_max',
         'alert_sales_share_max',
@@ -182,6 +184,7 @@ class Settings
         'extra_discount_percent' => 'tax',
 
         'approval_required_above' => 'policy',
+        'expense_approval_required_above' => 'policy',
         'shared_allocation_method' => 'policy',
 
         'alert_payroll_share_max' => 'alerts',
@@ -253,6 +256,7 @@ class Settings
         'extra_discount_percent' => self::RATE,
 
         'approval_required_above' => self::MONEY,
+        'expense_approval_required_above' => self::MONEY,
         'shared_allocation_method' => self::CHOICE,
 
         'alert_payroll_share_max' => self::PERCENT,
@@ -297,6 +301,7 @@ class Settings
 
             // Empty is "no approval needed", as with the global ceiling.
             'approval_required_above' => ['nullable', 'numeric', 'gt:0', 'max:9999999999999.99'],
+            'expense_approval_required_above' => ['nullable', 'numeric', 'gt:0', 'max:9999999999999.99'],
             'shared_allocation_method' => ['required', 'string', 'in:'.implode(',', self::ALLOCATIONS)],
 
             'alert_payroll_share_max' => ['required', 'integer', 'between:1,100'],

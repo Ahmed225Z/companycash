@@ -2,10 +2,10 @@
 
 namespace App\Livewire\Income;
 
+use App\Domain\Approvals\Actions\ApproveMovement;
+use App\Domain\Approvals\Enums\ApprovalStatus;
 use App\Domain\Catalog\Models\Service;
-use App\Domain\Income\Actions\ApproveIncome;
 use App\Domain\Income\Actions\DeleteIncome;
-use App\Domain\Income\Enums\IncomeStatus;
 use App\Domain\Income\Models\IncomeEntry;
 use App\Domain\Periods\Exceptions\PeriodException;
 use App\Domain\Periods\Services\PeriodGuard;
@@ -28,7 +28,7 @@ use Livewire\WithPagination;
  * list agreeing with every report that will be written on top of it.
  *
  * The edit and the delete are drawn per row from the policy, so the
- * accountant's thirty-day window shows as a row without the buttons
+ * office manager's thirty-day window shows as a row without the buttons
  * rather than as a button that refuses.
  *
  * A movement waiting for approval is on the list with a badge and in none
@@ -147,7 +147,7 @@ class Table extends Component
         $this->dispatch('toast', message: __('income.messages.deleted'), variant: 'success');
     }
 
-    public function approve(int $entry, ApproveIncome $action): void
+    public function approve(int $entry, ApproveMovement $action): void
     {
         $model = IncomeEntry::findOrFail($entry);
 
@@ -191,7 +191,7 @@ class Table extends Component
                 ->toBase()
                 ->selectRaw('count(*) as entries, coalesce(sum(amount_egp), 0) as amount')
                 ->first(),
-            'statuses' => IncomeStatus::options(),
+            'statuses' => ApprovalStatus::options(),
             'services' => Service::options(),
             'base' => ExchangeRate::base(),
         ]);
@@ -214,7 +214,7 @@ class Table extends Component
             ))
             ->when($this->service !== '', fn (Builder $query) => $query->where('service_id', (int) $this->service))
             ->when(
-                IncomeStatus::tryFrom($this->status) !== null,
+                ApprovalStatus::tryFrom($this->status) !== null,
                 fn (Builder $query) => $query->where('status', $this->status),
             );
     }

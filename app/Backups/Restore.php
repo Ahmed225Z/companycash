@@ -88,14 +88,21 @@ class Restore
     private const WIPE_ORDER = [
         'income_direct_costs',
         'income_entries',
+        'receivables',
         'expenses',
+        'recurring_templates',
+        'payroll_lines',
+        'payroll_sheets',
+        'capital_movements',
+        'employee_departments',
+        'employees',
+        'client_sources',
         'category_limit_overrides',
         'expense_categories',
         'clients',
         'direct_cost_type_service',
         'direct_cost_types',
         'services',
-        'client_sources',
         'exchange_rates',
         'accounts',
         'period_locks',
@@ -143,17 +150,31 @@ class Restore
         $base['services'] = $this->delivered($base['services']);
         $base['clients'] = $this->sold($base['clients']);
 
-        $entries = $this->collected($this->rows('income_entries', $document['income_entries'] ?? []), $accounts);
+        $books = [];
+
+        foreach (Shape::BOOKS as $table) {
+            $books[$table] = $this->rows($table, $document[$table] ?? []);
+        }
+
+        [$base, $books, $expenses] = $this->bound($base, $books, $expenses, $categories, $accounts);
+
+        $entries = $this->collected(
+            $this->rows('income_entries', $document['income_entries'] ?? []),
+            $accounts,
+            $books['employees'],
+            $books['receivables'],
+        );
         $costs = $this->accounted($this->rows('income_direct_costs', $document['income_direct_costs'] ?? []), $accounts);
-        $history = $this->dated($this->rows('settings_history', $document['settings_history'] ?? []), $base, $carried);
+        $history = $this->dated($this->rows('settings_history', $document['settings_history'] ?? []), $base + $books, $carried);
 
         $locks = $this->closed($this->rows('period_locks', $document['period_locks'] ?? []));
 
         $this->check($categories, $overrides, $expenses);
         $this->checkLedger($base, $entries, $costs);
+        $this->checkBooks($base, $books);
         $this->checkItStands($carried);
 
-        DB::transaction(function () use ($carried, $accounts, $categories, $overrides, $expenses, $settings, $base, $entries, $costs, $history, $locks) {
+        DB::transaction(function () use ($carried, $accounts, $categories, $overrides, $expenses, $settings, $base, $books, $entries, $costs, $history, $locks) {
             $this->wipe($carried);
 
             // The accounts first, because the expenses name one; then the
@@ -162,7 +183,6 @@ class Restore
             $this->fill('accounts', $accounts);
             $this->fill('expense_categories', $categories);
             $this->fill('category_limit_overrides', $overrides);
-            $this->fill('expenses', $expenses);
             $this->fill('settings', $settings);
 
             // Then the income side, in the order its foreign keys allow:
@@ -170,6 +190,16 @@ class Restore
             foreach (self::BASE_DATA as $table) {
                 $this->fill($table, $base[$table]);
             }
+
+            // The people, the payroll and the templates before the
+            // expenses that name them; the receivables after, because a
+            // debt written off names its expense.
+            foreach (array_diff(Shape::BOOKS, ['receivables']) as $table) {
+                $this->fill($table, $books[$table]);
+            }
+
+            $this->fill('expenses', $expenses);
+            $this->fill('receivables', $books['receivables']);
 
             $this->fill('income_entries', $entries);
             $this->fill('income_direct_costs', $costs);
@@ -200,6 +230,122 @@ class Restore
             incomeEntries: count($entries),
             incomeCosts: count($costs),
         );
+    }
+
+    /**
+     * The nullable ids of phases 13 and 14, read against what will exist
+     * when the restore is done: the file's own rows where it carries the
+     * table, and the ones here where it does not.
+     *
+     * An id that means nothing is cleared, or falls back to the shared
+     * department and the default account where the column cannot be empty
+     * — the reading every other id in this class is given.
+     *
+     * @param  array<string, list<array<string, mixed>>>  $base
+     * @param  array<string, list<array<string, mixed>>>  $books
+     * @param  list<array<string, mixed>>  $expenses
+     * @param  list<array<string, mixed>>  $categories
+     * @param  list<array<string, mixed>>  $accounts
+     * @return array{array<string, list<array<string, mixed>>>, array<string, list<array<string, mixed>>>, list<array<string, mixed>>}
+     */
+    private function bound(array $base, array $books, array $expenses, array $categories, array $accounts): array
+    {
+        $ids = fn (array $rows): Collection => collect($rows)->pluck('id')->flip();
+        $here = fn (string $table): Collection => DB::table($table)->pluck('id')->flip();
+        [$catalogue, $default] = $this->catalogue($accounts);
+
+        $users = $here('users');
+        $departments = $here('departments');
+        $shared = $this->sharedDepartment();
+        $tree = $ids($categories);
+        $employees = $books['employees'] === [] ? $here('employees') : $ids($books['employees']);
+        $lines = $ids($books['payroll_lines']);
+        $templates = $ids($books['recurring_templates']);
+        $spent = $ids($expenses);
+
+        $read = function (array $rows, array $rules): array {
+            foreach ($rows as $i => $row) {
+                foreach ($rules as $column => [$known, $otherwise]) {
+                    if (($row[$column] ?? null) === null ? $otherwise !== null : ! $known->has($row[$column])) {
+                        $rows[$i][$column] = $otherwise;
+                    }
+                }
+            }
+
+            return $rows;
+        };
+
+        $by = ['created_by' => [$users, null], 'updated_by' => [$users, null]];
+        $account = [$catalogue, $default];
+
+        $base['client_sources'] = $read($base['client_sources'], ['expense_category_id' => [$tree, null]]);
+
+        // Not in a file from before P13: no client was a system one, and
+        // no service had been marked as coming round every month.
+        foreach (['clients' => 'is_system', 'services' => 'is_recurring'] as $table => $flag) {
+            foreach ($base[$table] as $i => $row) {
+                $base[$table][$i][$flag] ??= false;
+            }
+        }
+
+        $books['employees'] = $read($books['employees'], ['user_id' => [$users, null]]);
+        $books['employee_departments'] = $read($books['employee_departments'], ['department_id' => [$departments, $shared]]);
+        $books['payroll_sheets'] = $read($books['payroll_sheets'], ['approved_by' => [$users, null], 'account_id' => [$catalogue, null]]);
+        $books['payroll_lines'] = $read($books['payroll_lines'], ['department_id' => [$departments, $shared]]);
+        $books['recurring_templates'] = $read($books['recurring_templates'], [
+            'created_by' => [$users, null],
+            'department_id' => [$departments, null],
+            'account_id' => [$catalogue, null],
+        ]);
+        $books['capital_movements'] = $read($books['capital_movements'], $by + [
+            'department_id' => [$departments, null],
+            'account_id' => $account,
+        ]);
+        $books['receivables'] = $read($books['receivables'], $by + [
+            'bad_debt_expense_id' => [$spent, null],
+            'recurring_template_id' => [$templates, null],
+        ]);
+
+        $expenses = array_map(
+            fn (array $expense) => ['is_imported' => $expense['is_imported'] ?? false] + $expense,
+            $read($expenses, [
+                'employee_id' => [$employees, null],
+                'payroll_line_id' => [$lines, null],
+                'recurring_template_id' => [$templates, null],
+            ]),
+        );
+
+        return [$base, $books, $expenses];
+    }
+
+    /**
+     * Refuse a file whose payroll or receivables name somebody it left
+     * out, before a row is touched — checkLedger's reading.
+     *
+     * @param  array<string, list<array<string, mixed>>>  $base
+     * @param  array<string, list<array<string, mixed>>>  $books
+     */
+    private function checkBooks(array $base, array $books): void
+    {
+        $needs = [
+            ['employee_departments', 'employee_id', 'employees'],
+            ['payroll_lines', 'payroll_sheet_id', 'payroll_sheets'],
+            ['payroll_lines', 'employee_id', 'employees'],
+            ['recurring_templates', 'client_id', 'clients'],
+            ['recurring_templates', 'service_id', 'services'],
+            ['receivables', 'client_id', 'clients'],
+            ['receivables', 'service_id', 'services'],
+        ];
+
+        foreach ($needs as [$table, $column, $owner]) {
+            $known = array_flip(array_column($books[$owner] ?? $base[$owner] ?? [], 'id'));
+
+            foreach ($books[$table] as $row) {
+                if ($row[$column] !== null && ! isset($known[$row[$column]])) {
+                    throw InvalidBackup::missingRow($owner, (int) $row[$column]);
+                }
+            }
+        }
     }
 
     /**
@@ -258,11 +404,15 @@ class Restore
         $users = DB::table('users')->pluck('id')->flip();
 
         return array_map(function (array $expense) use ($users) {
-            foreach (['created_by', 'updated_by'] as $column) {
+            foreach (['created_by', 'updated_by', 'approved_by'] as $column) {
                 if ($expense[$column] !== null && ! $users->has($expense[$column])) {
                     $expense[$column] = null;
                 }
             }
+
+            // A file from before D-085: every expense in it was in the
+            // figures already.
+            $expense['status'] ??= 'approved';
 
             return $expense;
         }, $expenses);
@@ -545,7 +695,7 @@ class Restore
      * @param  list<array<string, mixed>>  $accounts  the ones in the file
      * @return list<array<string, mixed>>
      */
-    private function collected(array $entries, array $accounts): array
+    private function collected(array $entries, array $accounts, array $staff, array $receivables): array
     {
         if ($entries === []) {
             return [];
@@ -554,9 +704,14 @@ class Restore
         [$catalogue, $default] = $this->catalogue($accounts);
 
         $users = DB::table('users')->pluck('id')->flip();
-        $employees = DB::table('employees')->pluck('id')->flip();
+        $employees = $staff === [] ? DB::table('employees')->pluck('id')->flip() : collect($staff)->pluck('id')->flip();
+        $receivables = collect($receivables)->pluck('id')->flip();
 
-        return array_map(function (array $entry) use ($catalogue, $default, $users, $employees) {
+        return array_map(function (array $entry) use ($catalogue, $default, $users, $employees, $receivables) {
+            if ($entry['receivable_id'] !== null && ! $receivables->has($entry['receivable_id'])) {
+                $entry['receivable_id'] = null;
+            }
+
             if (! $catalogue->has($entry['account_id'])) {
                 $entry['account_id'] = $default;
             }
@@ -565,7 +720,7 @@ class Restore
                 $entry['sales_employee_id'] = null;
             }
 
-            foreach (['created_by', 'updated_by'] as $column) {
+            foreach (['created_by', 'updated_by', 'approved_by'] as $column) {
                 if ($entry[$column] !== null && ! $users->has($entry[$column])) {
                     $entry[$column] = null;
                 }
@@ -824,12 +979,16 @@ class Restore
      */
     private function checkItStands(array $carried): void
     {
-        if (in_array('income_entries', $carried, true)) {
-            return;
-        }
+        // The same for the books of phases 13 and 14: a file from before
+        // them would take away the clients and accounts they stand on.
+        // The employees alone are safe, because no table such a file
+        // empties is under them.
+        $standing = ['income_entries', 'receivables', 'payroll_sheets', 'recurring_templates', 'capital_movements'];
 
-        if (DB::table('income_entries')->exists()) {
-            throw InvalidBackup::missingLedger();
+        foreach (array_diff($standing, $carried) as $table) {
+            if (DB::table($table)->exists()) {
+                throw InvalidBackup::missingLedger();
+            }
         }
     }
 

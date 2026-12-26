@@ -114,6 +114,19 @@
                     @endif
                 </x-ui.field>
 
+                {{-- Whose salary or advance it is, in those two branches
+                     alone. --}}
+                @if ($employees !== [])
+                    <x-ui.select id="expense-form-employee"
+                                 :label="__('expenses.fields.employee')"
+                                 :options="$employees"
+                                 :selected="$employee_id"
+                                 :hint="__('expenses.hints.employee')"
+                                 :placeholder="__('common.labels.none')"
+                                 :error="$errors->first('employee_id')"
+                                 wire:model.live="employee_id" />
+                @endif
+
                 {{-- The team this was spent for. It comes down from the
                      category above it the moment one is chosen, and it
                      stays open: the category knows where its spending

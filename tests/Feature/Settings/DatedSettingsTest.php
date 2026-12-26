@@ -48,7 +48,7 @@ beforeEach(function () {
     Carbon::setTestNow('2026-12-08 10:00:00');
 
     $this->manager = User::factory()->manager()->create();
-    $this->accountant = User::factory()->accountant()->create();
+    $this->officeManager = User::factory()->officeManager()->create();
 
     $this->actingAs($this->manager);
 });
@@ -286,7 +286,7 @@ test('the screen refuses a rate nobody can hold, where the reader is looking', f
 });
 
 test('the dated card is the manager’s, like the settings it sits with', function () {
-    Livewire::actingAs($this->accountant)
+    Livewire::actingAs($this->officeManager)
         ->test(Dated::class)
         ->assertForbidden();
 });

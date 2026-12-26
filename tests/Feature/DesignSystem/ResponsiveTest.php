@@ -53,16 +53,17 @@ test('every widget on the dashboard is a whole column before it is half of one',
     }
 });
 
-test('the tablet gets two columns and the four full-width widgets stay whole', function () {
+test('the tablet gets two columns and the five full-width widgets stay whole', function () {
     $dashboard = File::get(resource_path('views/dashboard.blade.php'));
 
-    // Four widgets are the width of the screen at every size: the figures,
+    // Five widgets are the width of the screen at every size: the cards and
+    // the short figures,
     // the warning that needs an answer, the year of days, and the ledger.
-    $whole = ['kpis', 'warnings', 'heatmap', 'latest'];
+    $whole = ['kpis', 'warnings', 'figures', 'heatmap', 'latest'];
 
     preg_match_all('/class="(col-span-[^"]*)">\s*<livewire:([a-z.\-]+)/', $dashboard, $matches, PREG_SET_ORDER);
 
-    expect($matches)->toHaveCount(14);
+    expect($matches)->toHaveCount(17);
 
     foreach ($matches as [, $classes, $widget]) {
         $name = last(explode('.', $widget));

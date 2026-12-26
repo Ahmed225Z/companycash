@@ -46,11 +46,6 @@
                     @enderror
                 </div>
 
-                <label class="flex items-center gap-2 text-sm text-ink-muted">
-                    <input type="checkbox" name="remember" value="1" class="rounded border-line-strong accent-brand-500">
-                    {{ __('common.remember_me') }}
-                </label>
-
                 <button type="submit"
                         class="w-full rounded-control bg-brand-gradient px-4 py-2.5 font-medium text-white shadow-glow transition hover:brightness-110">
                     {{ __('common.login') }}

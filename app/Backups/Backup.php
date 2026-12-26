@@ -99,7 +99,7 @@ final class Backup
          * are read whole; the collections and their cost lines grow with
          * every month, so they are streamed like the expenses.
          */
-        foreach (['client_sources', 'services', 'direct_cost_types', 'direct_cost_type_service', 'clients', 'exchange_rates'] as $table) {
+        foreach (['client_sources', 'services', 'direct_cost_types', 'direct_cost_type_service', 'clients', 'exchange_rates', ...Shape::BOOKS] as $table) {
             $write($this->member(Shape::key($table), $this->rows($table)).',');
         }
 

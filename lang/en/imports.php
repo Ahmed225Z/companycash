@@ -13,13 +13,37 @@
 
 return [
     'title' => 'Import from a file',
-    'subtitle' => 'Expenses out of Excel, CSV or JSON — mapped, previewed, and only then written.',
+    'subtitle' => 'Expenses, income, payroll and capital out of Excel, CSV or JSON — previewed, and only then written.',
 
     'formats' => [
         'xlsx' => 'Excel (.xlsx)',
         'csv' => 'CSV (.csv)',
         'json' => 'JSON (.json)',
     ],
+
+    'mark' => 'Imported',
+
+    // The five templates of §11 and Annex C.
+    'kinds' => [
+        'title' => 'What are you importing',
+        'expenses' => 'Expenses',
+        'income_detailed' => 'Detailed income',
+        'income_monthly' => 'Monthly income totals',
+        'payroll' => 'Payroll',
+        'capital_assets_receivables' => 'Capital, assets and receivables',
+    ],
+
+    'kind_hints' => [
+        'expenses' => "A row for each expense. The category by name, path or code; an empty department takes the category's own.",
+        'income_detailed' => 'A row for each collection. Service: Development, SMM, SEM, Hosting, Identity or Media. Cost type: ad_spend, domain, hosting, photography, freelancer, printing or other. A new client is made once you confirm.',
+        'income_monthly' => 'A row for each month and service with its net income, for the years with no detail. Filed under the client “إجمالي مستورد”.',
+        'payroll' => 'A row for each employee in each month (a month looks like 2025-05). The employee has to be on the employees screen already, even if they have left.',
+        'capital_assets_receivables' => 'Type: capital_deposit, capital_withdraw, asset_purchase, asset_sale or receivable. A receivable needs a client.',
+    ],
+
+    'columns_line' => 'Columns: :columns',
+    'monthly_description' => 'Net income for :month',
+    'conflict' => ':service — :month (:count imported movements)',
 
     'steps' => [
         'upload' => 'The file',
@@ -33,12 +57,8 @@ return [
         'hint' => 'Excel, CSV or JSON, up to :count MB. The first row is read as the headings.',
         'reading' => 'Reading the file…',
         'template' => 'Start from the empty template',
-        'template_hint' => 'The same columns this import reads, in the right order, with nothing in them.',
+        'template_hint' => 'One sheet called data, headings in the first row. Dates like 2025-03-15, figures only in the amounts, and no total rows.',
         'backup' => 'A full backup is recognised on its own, and restoring from one replaces everything that is here.',
-    ],
-
-    'template' => [
-        'sheet' => 'Expenses to import',
     ],
 
     'map' => [
@@ -81,6 +101,42 @@ return [
         'back' => 'Back to the columns',
     ],
 
+    'template_preview' => [
+        'subtitle' => 'Nothing has been written yet. The whole file was tried and taken back, so what is below is what would happen.',
+        'new_clients' => ':count new clients would be made: :names',
+        'more' => 'and :count more',
+        'conflicts' => 'These months have been imported before',
+        'replace' => 'Replace what was imported',
+        'replace_hint' => 'The older movements of the same month and service go to the trash, and the rows of this file take their place.',
+        'back' => 'Choose another file',
+    ],
+
+    'reconciliation' => [
+        'title' => 'Reconciliation',
+        'subtitle' => "The file's total beside the system's for the same months. A refused row shows here as a difference.",
+        'matches' => 'The file and the system agree in every month.',
+        'differs' => 'The file and the system differ in :count places.',
+        'year' => 'Year',
+        'month' => 'Month',
+        'group' => 'Service or type',
+        'file' => 'File',
+        'system' => 'System',
+        'difference' => 'Difference',
+    ],
+
+    'batches' => [
+        'title' => 'Imported files',
+        'subtitle' => 'Every file that came in, and who brought it. Cancelling takes all of its rows out at once.',
+        'empty' => 'Nothing has been imported yet.',
+        'file' => 'File',
+        'rows' => 'Rows',
+        'cancelled' => 'Cancelled',
+        'cancel' => 'Cancel the import',
+        'cancel_body' => 'Its expenses and income go to the trash; its payroll, capital and receivables are removed. The clients it introduced stay.',
+        'reason' => 'Reason for cancelling',
+        'gone' => 'Import cancelled: :count rows taken out.',
+    ],
+
     'modes' => [
         'all' => 'All or nothing',
         'all_hint' => 'One bad row, and nothing at all is written. The file is fixed and sent again.',
@@ -102,7 +158,7 @@ return [
         'rolled_back' => 'Nothing was imported',
         'restored' => 'The backup is back',
         'rows' => 'Rows read',
-        'written' => 'Expenses recorded',
+        'written' => 'Rows written',
         'failed' => 'Rows refused',
         'categories' => 'Categories created',
         'rolled_back_why' => 'A row could not be imported and the whole file was set to be all or nothing, so everything it had written was undone.',
@@ -118,7 +174,7 @@ return [
     ],
 
     'messages' => [
-        'imported' => ':count expenses were imported.',
+        'imported' => ':count rows were imported.',
         'rolled_back' => 'Nothing was written — the file has rows that cannot be imported.',
         'restored' => 'The backup has been restored.',
     ],
@@ -129,6 +185,29 @@ return [
         'unreadable' => 'This file could not be read. It may be damaged, or not be the format its name says.',
         'empty' => 'There is nothing in this file to import — no heading row, or no rows under it.',
         'unmapped' => 'Choose the column holding :field.',
+        'columns_missing' => 'The file is missing columns: :columns. Start from the blank template.',
+        'total_row' => 'A total row — the system adds up its own totals',
+        'repeated' => 'The same as row :row',
+        'already_imported' => 'Imported before, with the same details',
+        'imported_before' => ':service in :month was imported before — turn replacing on if this file is newer',
+        'detailed_exists' => ':service in :month was imported in detail, and detail comes before a total',
+        'bad_month' => 'The month :value cannot be read',
+        'negative' => 'The value :value is below zero',
+        'bad_currency' => 'The currency :value is not one the system uses',
+        'missing_rate' => 'Write the rate of :currency in the fx_rate column',
+        'cost_type_missing' => 'There is a cost amount with no type',
+        'nothing_paid' => 'Nothing to pay :value',
+        'unknown_type' => 'The type :value is not one of the allowed ones',
+        'unknown_service' => 'No service is called :value',
+        'unknown_cost_type' => 'No cost type is called :value',
+        'unknown_department' => 'No department is called :value',
+        'unknown_source' => 'No client source is called :value',
+        'unknown_employee' => 'No employee is called :value — add them on the employees screen first',
+        'ambiguous_service' => 'More than one service is called :value',
+        'ambiguous_cost_type' => 'More than one cost type is called :value',
+        'ambiguous_department' => 'More than one department is called :value',
+        'ambiguous_source' => 'More than one source is called :value',
+        'ambiguous_employee' => 'More than one employee is called :value — write their number from the employees screen',
         'missing' => ':field is empty',
         'bad_date' => 'the date :value cannot be read',
         'closed_month' => 'the date :value is in a closed month — open the month first, or record the movement on screen with a reason',

@@ -2,7 +2,7 @@
     The services, the team behind each one, and the tax on its revenue.
 
     The rate is read-only for anybody who is not the manager: row 5 of the
-    matrix gives the accountant the services, and row 8 keeps the taxes
+    matrix gives the office manager the services, and row 8 keeps the taxes
     with the manager. The save behind this card drops the field for the
     same reason, because a field a screen did not draw is a field a
     request can still carry.
@@ -175,6 +175,12 @@
                                   :error="$errors->first('tax_from')"
                                   wire:model="tax_from" />
             </div>
+
+            <x-ui.toggle id="service-form-recurring"
+                         :label="__('base_data.services.fields.is_recurring')"
+                         :description="__('base_data.services.hints.is_recurring')"
+                         :checked="$is_recurring"
+                         wire:model="is_recurring" />
 
             <x-ui.toggle id="service-form-active"
                          :label="__('base_data.fields.is_active')"

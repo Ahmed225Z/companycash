@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Hash;
  * fresh installation. The administrator is created everywhere; the other
  * two exist so that the three roles in §4 can actually be looked at
  * during development, and they are not created on a production
- * installation — a real one gets its accountant and its sales accounts
+ * installation — a real one gets its office manager and its sales accounts
  * from the users screen, with a password the manager hands over.
  *
  * The credentials below are for local development — change the password
@@ -26,7 +26,8 @@ class AdminUserSeeder extends Seeder
 
     public const PASSWORD = '!zW7pQq86YUYY@WzSSNL';
 
-    public const ACCOUNTANT_EMAIL = 'accountant@xtreme.local';
+    /** The address predates the role's name; the login people use stays. */
+    public const OFFICE_MANAGER_EMAIL = 'accountant@xtreme.local';
 
     public const SALES_EMAIL = 'sales@xtreme.local';
 
@@ -38,7 +39,7 @@ class AdminUserSeeder extends Seeder
             return;
         }
 
-        $this->account(self::ACCOUNTANT_EMAIL, 'Xtreme Accountant', Role::Accountant);
+        $this->account(self::OFFICE_MANAGER_EMAIL, 'Xtreme Office Manager', Role::OfficeManager);
         $this->account(self::SALES_EMAIL, 'Xtreme Sales', Role::Sales);
     }
 

@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Domain\Access\Enums\Ability;
-use App\Domain\Income\Enums\IncomeStatus;
 use App\Domain\Income\Models\IncomeEntry;
 use App\Domain\Periods\Models\PeriodLock;
 use App\Models\User;
@@ -15,7 +14,7 @@ use App\Models\User;
  * Row 1 of §4 says "record income and expenses" in one breath and row 2
  * says "edit or delete a movement" in another, so a collection answers to
  * the same two abilities an expense does and to the same window: the
- * accountant edits what was collected in the last thirty days, measured
+ * office manager edits what was collected in the last thirty days, measured
  * against the day the money arrived (`collected_at`) and not the day it
  * was typed in — the cash basis of §2's fifth principle.
  *
@@ -58,23 +57,12 @@ class IncomeEntryPolicy
     }
 
     /**
-     * Row 3: review and approve — a movement that is waiting, and not
-     * one's own.
-     *
-     * The matrix ticks this row for the accountant, and the sentence
-     * under it says an amount above the threshold waits for the manager.
-     * Both are true only if the accountant approves what somebody else
-     * filed: approving one's own is not an approval. Whoever sets the
-     * threshold (row 8) is the person it waits for, so they approve any.
+     * Row 3: a movement that is waiting, and for the office manager not one
+     * they recorded or last edited (HasApproval::mayBeApprovedBy).
      */
     public function approve(User $user, IncomeEntry $entry): bool
     {
-        if ($entry->status !== IncomeStatus::Draft || ! $user->allows(Ability::ApproveEntry)) {
-            return false;
-        }
-
-        return $user->allows(Ability::ManageSettings)
-            || ! in_array($user->getKey(), [$entry->created_by, $entry->updated_by], true);
+        return $entry->mayBeApprovedBy($user);
     }
 
     public function delete(User $user, IncomeEntry $entry): bool

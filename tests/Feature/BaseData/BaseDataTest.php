@@ -35,7 +35,7 @@ beforeEach(function () {
     Carbon::setTestNow('2026-12-07 10:00:00');
 
     $this->manager = User::factory()->manager()->create();
-    $this->accountant = User::factory()->accountant()->create();
+    $this->officeManager = User::factory()->officeManager()->create();
 });
 
 afterEach(function () {
@@ -96,12 +96,12 @@ test('the eight channels clients come from arrive with the schema', function () 
     ]);
 });
 
-test('the tax rate is the manager’s, and the accountant’s save cannot move it', function () {
+test('the tax rate is the manager’s, and the office manager’s save cannot move it', function () {
     $smm = Service::query()->where('code', 'smm')->firstOrFail();
 
     // Row 8 of §4: the settings, the taxes and the categories. The
-    // accountant has the screen (row 5) and not this field.
-    Livewire::actingAs($this->accountant)
+    // office manager has the screen (row 5) and not this field.
+    Livewire::actingAs($this->officeManager)
         ->test(Services::class)
         ->call('edit', $smm->getKey())
         ->set('name_ar', 'سوشيال ميديا وإعلانات')
@@ -159,7 +159,7 @@ test('a cost type is saved with the services it is offered on', function () {
     $smm = Service::query()->where('code', 'smm')->firstOrFail();
     $sem = Service::query()->where('code', 'sem')->firstOrFail();
 
-    Livewire::actingAs($this->accountant)
+    Livewire::actingAs($this->officeManager)
         ->test(CostTypes::class)
         ->call('create')
         ->set('name_ar', 'أدوات تحليل للعميل')
@@ -174,7 +174,7 @@ test('a cost type is saved with the services it is offered on', function () {
 
     // Edited down to one service: the links are the pairing, so the
     // screen says what it is and not only what it gained.
-    Livewire::actingAs($this->accountant)
+    Livewire::actingAs($this->officeManager)
         ->test(CostTypes::class)
         ->call('edit', $added->getKey())
         ->set('services', [(string) $sem->getKey()])
@@ -183,7 +183,7 @@ test('a cost type is saved with the services it is offered on', function () {
 
     expect($added->fresh()->services->pluck('code')->all())->toBe(['sem']);
 
-    Livewire::actingAs($this->accountant)
+    Livewire::actingAs($this->officeManager)
         ->test(CostTypes::class)
         ->call('remove', $added->getKey());
 

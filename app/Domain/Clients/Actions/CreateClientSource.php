@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  */
 class CreateClientSource
 {
-    public const FIELDS = ['name_ar', 'name_en', 'is_active', 'sort_order'];
+    public const FIELDS = ['name_ar', 'name_en', 'expense_category_id', 'is_active', 'sort_order'];
 
     public function __construct(private readonly ActivityLogger $log) {}
 

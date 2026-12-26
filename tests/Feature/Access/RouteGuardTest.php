@@ -26,33 +26,41 @@ use Database\Seeders\ExpenseCategorySeeder;
 function screens(): array
 {
     return [
-        'dashboard' => [Role::Manager, Role::Accountant],
+        'dashboard' => [Role::Manager, Role::OfficeManager],
         // Row 1 says "income and expenses" in one breath (P12.10).
-        'income.index' => [Role::Manager, Role::Accountant],
-        'expenses.index' => [Role::Manager, Role::Accountant],
+        'income.index' => [Role::Manager, Role::OfficeManager],
+        'expenses.index' => [Role::Manager, Role::OfficeManager],
         // Row 5, and the one screen all three roles open: what differs is
         // the list each of them is shown (P12.6).
-        'clients.index' => [Role::Manager, Role::Accountant, Role::Sales],
-        // The wide half of the same row: the accountant maintains the
+        'clients.index' => [Role::Manager, Role::OfficeManager, Role::Sales],
+        // The wide half of the same row: the office manager maintains the
         // services and the salesperson does not reach them.
-        'base-data.index' => [Role::Manager, Role::Accountant],
+        'base-data.index' => [Role::Manager, Role::OfficeManager],
+        // Rows 1 and 8, and the payroll's own row of §9 (D-087..D-089).
+        'receivables.index' => [Role::Manager, Role::OfficeManager],
+        'recurring.index' => [Role::Manager, Role::OfficeManager],
+        'payroll.index' => [Role::Manager, Role::OfficeManager],
+        'capital.index' => [Role::Manager],
         'categories.index' => [Role::Manager],
         // The payroll has no row in §4, so the people the company pays
         // sit behind row 9 with the accounts and the trail (P12.7).
         'employees.index' => [Role::Manager],
-        'limits.index' => [Role::Manager, Role::Accountant],
-        'reports.index' => [Role::Manager, Role::Accountant],
-        // Row 4: both close a month; opening one is asked inside (P12.11).
-        'periods.index' => [Role::Manager, Role::Accountant],
-        'data.index' => [Role::Manager, Role::Accountant],
+        'limits.index' => [Role::Manager, Role::OfficeManager],
+        'indicators.index' => [Role::Manager, Role::OfficeManager],
+        'my-sales.index' => [Role::Manager, Role::OfficeManager, Role::Sales],
+        'reports.index' => [Role::Manager, Role::OfficeManager],
+        // Row 3, and row 4: closing and opening are the manager's (D-085).
+        'approvals.index' => [Role::Manager, Role::OfficeManager],
+        'periods.index' => [Role::Manager],
+        'data.index' => [Role::Manager, Role::OfficeManager],
         'data.backup' => [Role::Manager],
-        'trash.index' => [Role::Manager, Role::Accountant],
+        'trash.index' => [Role::Manager, Role::OfficeManager],
         'users.index' => [Role::Manager],
         // The trail names people and what they did, so it opens for
         // whoever decides who the people are (P12.2).
         'audit.index' => [Role::Manager],
         'settings.index' => [Role::Manager],
-        'account.index' => [Role::Manager, Role::Accountant, Role::Sales],
+        'account.index' => [Role::Manager, Role::OfficeManager, Role::Sales],
     ];
 }
 
@@ -109,7 +117,7 @@ test('the salesperson lands on their own screen and the others on the dashboard'
         ->get('/')
         ->assertRedirect(route('clients.index'));
 
-    $this->actingAs(User::factory()->accountant()->create())
+    $this->actingAs(User::factory()->officeManager()->create())
         ->get('/')
         ->assertRedirect(route('dashboard'));
 
@@ -124,9 +132,9 @@ test('the backup card is drawn for whoever may take the backup out', function ()
         ->assertOk()
         ->assertSee(__('exports.backup.title'));
 
-    // The accountant imports and does not export the database: row 10 is
+    // The office manager imports and does not export the database: row 10 is
     // two abilities, and this is the one they do not have.
-    $this->actingAs(User::factory()->accountant()->create())
+    $this->actingAs(User::factory()->officeManager()->create())
         ->get(route('data.index'))
         ->assertOk()
         ->assertSee(__('imports.title'))
@@ -144,7 +152,7 @@ test('the salesperson does not carry the company’s figures in the top bar', fu
         ->assertDontSee(__('exports.tray.title'))
         ->assertDontSee(__('limits.bell.clear'));
 
-    $this->actingAs(User::factory()->accountant()->create())
+    $this->actingAs(User::factory()->officeManager()->create())
         ->get(route('account.index'))
         ->assertOk()
         ->assertSee(__('exports.tray.title'))

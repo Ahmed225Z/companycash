@@ -114,7 +114,9 @@ test('the formatter has nothing to say', function () {
 
     expect($pint)->toBeReadableFile();
 
-    $result = Process::path(base_path())->run([PHP_BINARY, $pint, '--test']);
+    // Fifteen seconds alone, and several times that when the whole suite
+    // is running beside it with nothing cached.
+    $result = Process::path(base_path())->timeout(240)->run([PHP_BINARY, $pint, '--test']);
 
     expect($result->successful())->toBeTrue($result->output().$result->errorOutput());
 });

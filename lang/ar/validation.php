@@ -206,6 +206,7 @@ return [
         'spent_at' => 'تاريخ الصرف',
         'account_id' => 'الحساب',
         'reference' => 'المرجع',
+        'employee_id' => 'الموظف',
         'beneficiary' => 'المستفيد',
         'notes' => 'الملاحظات',
         'attachment' => 'المرفق',

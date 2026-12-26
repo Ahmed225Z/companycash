@@ -49,7 +49,7 @@ class Account extends Model
      */
     public const LEGACY_METHODS = [
         'cash' => ['cash', 'نقدي'],
-        'bank' => ['bank', 'تحويل بنكي'],
+        'bank' => ['bank', 'تحويل بنكي', 'بنك'],
         'card' => ['card', 'بطاقة'],
         'wallet' => ['wallet', 'محفظة إلكترونية'],
     ];

@@ -132,7 +132,8 @@ it('reads every screen inside its query budget', function () {
     spending(2000);
 
     $budgets = [
-        '/dashboard' => 140,
+        // 140 until the last indicators of §8 got their cards (P11.3).
+        '/dashboard' => 150,
         '/categories' => 40,
         '/expenses' => 40,
         '/limits' => 30,
@@ -175,7 +176,7 @@ it('reads the dashboard inside its budget at ten thousand expenses', function ()
     $warm = DB::getRawQueryLog();
     DB::disableQueryLog();
 
-    expect($cold['queries'])->toBeLessThanOrEqual(140)
+    expect($cold['queries'])->toBeLessThanOrEqual(150)
         ->and($cold['ms'])->toBeLessThan(300.0, 'cold: '.round($cold['ms']).'ms in queries')
         ->and(count($warm))->toBeLessThan($cold['queries'])
         ->and(array_sum(array_column($warm, 'time')))->toBeLessThan(300.0);

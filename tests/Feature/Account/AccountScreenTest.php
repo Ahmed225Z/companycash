@@ -15,16 +15,16 @@ use App\Models\User;
 */
 
 test('the screen says who you are and what your role may do', function () {
-    $user = User::factory()->accountant()->create(['name' => 'Mona Saleh']);
+    $user = User::factory()->officeManager()->create(['name' => 'Mona Saleh']);
 
     $page = $this->actingAs($user)->get(route('account.index'))->assertOk();
 
     $page->assertSee($user->name)
         ->assertSee($user->email)
-        ->assertSee(Role::Accountant->label())
-        ->assertSee(Role::Accountant->description());
+        ->assertSee(Role::OfficeManager->label())
+        ->assertSee(Role::OfficeManager->description());
 
-    foreach (Role::Accountant->abilities() as $ability) {
+    foreach (Role::OfficeManager->abilities() as $ability) {
         $page->assertSee($ability->label());
     }
 });
@@ -38,8 +38,8 @@ test('it says nothing about abilities the role does not have', function () {
         ->assertDontSee(__('enums.ability.data_backup'));
 });
 
-test('the accountant is told how far back they may edit', function () {
-    $this->actingAs(User::factory()->accountant()->create())
+test('the office manager is told how far back they may edit', function () {
+    $this->actingAs(User::factory()->officeManager()->create())
         ->get(route('account.index'))
         ->assertOk()
         ->assertSee(__('account.abilities.window', ['days' => 30]));

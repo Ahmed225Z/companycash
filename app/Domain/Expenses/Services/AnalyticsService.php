@@ -287,7 +287,7 @@ class AnalyticsService
     public function count(DateRange $range, ?ExpenseCategory $category = null): int
     {
         return $this->remember('count.'.$this->scope($range, $category), function () use ($range, $category) {
-            $query = Expense::query();
+            $query = Expense::query()->approved();
 
             if (! $range->isUnbounded()) {
                 $query->between($range->start, $range->end);
@@ -393,7 +393,7 @@ class AnalyticsService
      */
     private function monthlyTotals(DateRange $range, ?ExpenseCategory $category, bool $rollup = true): array
     {
-        $query = Expense::query()
+        $query = Expense::query()->approved()
             ->between($range->start, $range->end)
             ->selectRaw('substr(spent_at, 1, 7) as month, SUM(amount) as total')
             ->groupByRaw('substr(spent_at, 1, 7)');
@@ -450,7 +450,7 @@ class AnalyticsService
 
     private function firstSpendingDay(): Carbon
     {
-        $earliest = Expense::query()->min('spent_at');
+        $earliest = Expense::query()->approved()->min('spent_at');
 
         return $earliest === null ? today() : Carbon::parse($earliest)->startOfDay();
     }

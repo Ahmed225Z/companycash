@@ -2,13 +2,16 @@
 
 namespace App\Livewire\Expenses;
 
+use App\Domain\Approvals\Enums\ApprovalStatus;
 use App\Domain\Expenses\Actions\CreateExpense;
 use App\Domain\Expenses\Actions\UpdateExpense;
 use App\Domain\Expenses\Exceptions\ExpenseException;
 use App\Domain\Expenses\Models\Expense;
 use App\Domain\Expenses\Models\ExpenseCategory;
 use App\Domain\Expenses\Services\CategoryTreeService;
+use App\Domain\Expenses\Services\KnownCategories;
 use App\Domain\Organization\Models\Department;
+use App\Domain\Organization\Models\Employee;
 use App\Domain\Periods\Exceptions\PeriodException;
 use App\Domain\Periods\Services\PeriodGuard;
 use App\Domain\Treasury\Models\Account;
@@ -119,6 +122,13 @@ class Form extends Component
 
     public ?string $beneficiary = null;
 
+    /**
+     * Whose salary or advance it is, asked for in those two branches
+     * alone (P14.3): the reports by employee need the person, and a name
+     * typed three ways is three people.
+     */
+    public ?string $employee_id = null;
+
     public ?string $notes = null;
 
     /**
@@ -162,7 +172,7 @@ class Form extends Component
         $model = Expense::findOrFail($expense);
 
         // Row 2 of the matrix, on this movement: the manager edits any of
-        // them, the accountant the last thirty days (ExpensePolicy).
+        // them, the office manager the last thirty days (ExpensePolicy).
         $this->authorize('update', $model);
 
         $this->blank();
@@ -181,6 +191,7 @@ class Form extends Component
         $this->is_capital_funded = (bool) $model->is_capital_funded;
         $this->reference = $model->reference;
         $this->beneficiary = $model->beneficiary;
+        $this->employee_id = $model->employee_id === null ? null : (string) $model->employee_id;
         $this->notes = $model->notes;
         $this->attachmentPath = $model->attachment_path;
         $this->storedPath = $model->attachment_path;
@@ -199,6 +210,23 @@ class Form extends Component
         $this->department_id = $this->departmentFor($category);
 
         $this->resetValidation(['expense_category_id', 'department_id']);
+    }
+
+    /**
+     * The person answers the beneficiary and the team as well, the way a
+     * category answers its department — and both fields stay open.
+     */
+    public function updatedEmployeeId(): void
+    {
+        $employee = Employee::query()->find((int) $this->employee_id);
+
+        if ($employee === null) {
+            return;
+        }
+
+        $this->beneficiary = $employee->name;
+        $this->department_id = (string) ($employee->departmentOn(Carbon::parse($this->day($this->spent_at) ?? today()))?->getKey()
+            ?? $this->department_id);
     }
 
     /**
@@ -269,6 +297,7 @@ class Form extends Component
             // show where the money came from would move it on save.
             'accounts' => Account::options($this->account_id === null ? null : (int) $this->account_id),
             'departments' => $this->departmentOptions(),
+            'employees' => $this->namesEmployee() ? $this->employees() : [],
             'editing' => $this->expenseId !== null,
             'asksReason' => PeriodGuard::asksReason($this->storedDate, $this->spent_at),
             'heading' => __($this->expenseId === null ? 'expenses.form.create' : 'expenses.form.edit'),
@@ -304,6 +333,7 @@ class Form extends Component
             'is_capital_funded' => ['boolean'],
             'reference' => ['nullable', 'string', 'max:100'],
             'beneficiary' => ['nullable', 'string', 'max:150'],
+            'employee_id' => ['nullable', 'integer', Rule::exists('employees', 'id')],
             'notes' => ['nullable', 'string', 'max:2000'],
             'reason' => ['nullable', 'string', 'max:'.ActivityLogger::REASON_LIMIT],
             'attachment' => [
@@ -349,6 +379,19 @@ class Form extends Component
 
         unset($data['attachment'], $data['reason']);
 
+        // An advance comes off the salary of the month it was given in, or
+        // the first one after it that is still open (P13.5). The month is
+        // kept where it was already set: GiveAdvance may have named a
+        // later one.
+        if (! $this->namesEmployee()) {
+            $data['employee_id'] = null;
+        }
+
+        $advance = $data['employee_id'] !== null && in_array((int) $data['expense_category_id'], KnownCategories::under(KnownCategories::ADVANCES), true);
+        $kept = $this->expenseId === null ? null : Expense::query()->find($this->expenseId)?->advance_month?->toDateString();
+
+        $data['advance_month'] = $advance ? ($kept ?? substr($data['spent_at'], 0, 7).'-01') : null;
+
         $data['attachment_path'] = $this->attachmentFor();
 
         $creating = $this->expenseId === null;
@@ -383,6 +426,7 @@ class Form extends Component
         $this->dispatch('expenses-changed', expense: $result->expense->getKey());
 
         $this->dispatch('toast', message: __(match (true) {
+            $result->expense->status === ApprovalStatus::Draft => 'expenses.messages.waiting',
             $keepOpen => 'expenses.form.saved_and_new',
             $creating => 'expenses.messages.created',
             default => 'expenses.messages.updated',
@@ -418,6 +462,30 @@ class Form extends Component
             ->ordered()
             ->get()
             ->mapWithKeys(fn (Department $department) => [$department->getKey() => $department->name])
+            ->all();
+    }
+
+    private function namesEmployee(): bool
+    {
+        return $this->expense_category_id !== null && in_array(
+            (int) $this->expense_category_id,
+            KnownCategories::under(KnownCategories::SALARIES, KnownCategories::ADVANCES),
+            true,
+        );
+    }
+
+    /**
+     * Everybody, the ones who left included: a last salary is paid after
+     * the last day.
+     *
+     * @return array<int, string>
+     */
+    private function employees(): array
+    {
+        return Employee::query()
+            ->ordered()
+            ->get()
+            ->mapWithKeys(fn (Employee $employee) => [$employee->getKey() => $employee->name])
             ->all();
     }
 
@@ -581,7 +649,7 @@ class Form extends Component
      */
     private function normalise(): void
     {
-        foreach (['reference', 'beneficiary', 'notes', 'account_id', 'amount', 'department_id'] as $field) {
+        foreach (['reference', 'beneficiary', 'notes', 'account_id', 'amount', 'department_id', 'employee_id'] as $field) {
             if (is_string($this->{$field}) && trim($this->{$field}) === '') {
                 $this->{$field} = null;
             }

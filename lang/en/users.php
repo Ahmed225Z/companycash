@@ -76,6 +76,6 @@ return [
         'ability' => 'Permission',
         'allowed' => 'Allowed',
         'denied' => 'Not allowed',
-        'window' => 'The accountant edits or deletes movements of the last :days days; the manager, any movement.',
+        'window' => 'The office manager edits or deletes movements of the last :days days, and approves only what somebody else recorded; the general manager, any movement.',
     ],
 ];

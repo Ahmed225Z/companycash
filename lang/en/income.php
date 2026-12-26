@@ -124,6 +124,7 @@ return [
         'service' => 'A movement has to name a service that exists. One movement is one service (§6), and the rule the net is worked out with is read from the service row.',
         'account' => 'There is no account for the money to have been collected into, and no default one to answer — set one on the settings screen first.',
         'rate' => 'Type the :currency rate for the day it was collected. The system suggests the last recorded rate and never invents one (principle 6).',
+        'receivable' => 'That receivable belongs to another client.',
         'cost' => 'A direct cost line needs a kind from the list and an amount greater than zero.',
     ],
 ];

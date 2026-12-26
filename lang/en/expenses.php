@@ -30,6 +30,7 @@ return [
     ],
 
     'fields' => [
+        'employee' => 'Employee',
         'category' => 'Category',
         'department' => 'Department',
         'department_from_category' => 'From the category',
@@ -46,6 +47,7 @@ return [
     ],
 
     'hints' => [
+        'employee' => 'Whose salary or advance this is. An advance comes off the salary of its month.',
         'title' => 'Optional — a short line to tell this expense apart in the table.',
         'beneficiary' => 'Who the money went to — this is what the advances ranking reports on.',
         'reference' => 'Invoice, receipt or transfer number.',
@@ -124,8 +126,12 @@ return [
         'no_matches' => 'No expense matches these filters. Widen the period, or loosen a condition.',
     ],
 
+    'confirm_approve' => 'Approve this expense of :amount? It goes into the reports and the limits at once.',
+    'waiting' => '{1} One expense of :amount is waiting for approval and is not in the total.|[2,*] :count expenses worth :amount are waiting for approval and are not in the total.',
+
     'messages' => [
         'created' => 'The expense has been recorded.',
+        'waiting' => 'Recorded, and waiting for approval — it stays out of the reports and the limits until then.',
         'updated' => 'Changes to the expense have been saved.',
         'deleted' => 'The expense has been deleted.',
         'restored' => 'The expense has been restored.',
@@ -134,6 +140,7 @@ return [
     ],
 
     'errors' => [
+        'category_trashed' => '“:name” is in the trash and the system files under it. Restore it first.',
         'non_positive_amount' => 'An expense amount must be greater than zero.',
         'missing_category' => 'An expense must be filed under a category.',
         'missing_department' => 'There is no department to file this expense under — none is defined.',

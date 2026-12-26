@@ -24,6 +24,23 @@ enum Dataset: string
     case Report = 'report';
     case Limits = 'limits';
     case Subscriptions = 'subscriptions';
+    case ClientCosts = 'client_costs';
+    case Ledger = 'ledger';
+    case Balances = 'balances';
+    case Taxes = 'taxes';
+    case Departments = 'departments';
+    case Clients = 'clients';
+    case Sources = 'sources';
+    case Sales = 'sales';
+    case Commissions = 'commissions';
+    case Advances = 'advances';
+    case Turnover = 'turnover';
+    case Trend = 'trend';
+    case ServiceYears = 'service_years';
+    case Aging = 'aging';
+    case BadDebts = 'bad_debts';
+    case NetPosition = 'net_position';
+    case Assets = 'assets';
 
     public function label(): string
     {

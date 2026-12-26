@@ -4,8 +4,8 @@ namespace App\Domain\Clients\Actions;
 
 use App\Domain\Clients\Exceptions\ClientException;
 use App\Domain\Clients\Models\Client;
-use App\Domain\Income\Models\IncomeEntry;
 use App\Support\ActivityLogger;
+use App\Support\References;
 
 /**
  * Removes a client.
@@ -37,7 +37,7 @@ class DeleteClient
      */
     public function handle(Client $client): void
     {
-        $entries = IncomeEntry::countForClient($client);
+        $entries = References::count('client_id', $client->getKey(), ['income_entries', 'receivables', 'recurring_templates']);
 
         if ($entries > 0) {
             throw ClientException::inUse($client, $entries);

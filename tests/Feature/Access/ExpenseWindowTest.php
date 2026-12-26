@@ -28,26 +28,26 @@ function expenseOn(string $date): Expense
     ]);
 }
 
-test('the accountant edits a movement inside the window', function () {
-    $accountant = User::factory()->accountant()->create();
+test('the office manager edits a movement inside the window', function () {
+    $officeManager = User::factory()->officeManager()->create();
     $expense = expenseOn(today()->subDays(29)->toDateString());
 
-    expect(Gate::forUser($accountant)->allows('update', $expense))->toBeTrue()
-        ->and(Gate::forUser($accountant)->allows('delete', $expense))->toBeTrue();
+    expect(Gate::forUser($officeManager)->allows('update', $expense))->toBeTrue()
+        ->and(Gate::forUser($officeManager)->allows('delete', $expense))->toBeTrue();
 });
 
-test('the accountant does not edit a movement older than the window', function () {
-    $accountant = User::factory()->accountant()->create();
+test('the office manager does not edit a movement older than the window', function () {
+    $officeManager = User::factory()->officeManager()->create();
     $expense = expenseOn(today()->subDays(31)->toDateString());
 
-    expect(Gate::forUser($accountant)->allows('update', $expense))->toBeFalse()
-        ->and(Gate::forUser($accountant)->allows('delete', $expense))->toBeFalse();
+    expect(Gate::forUser($officeManager)->allows('update', $expense))->toBeFalse()
+        ->and(Gate::forUser($officeManager)->allows('delete', $expense))->toBeFalse();
 });
 
 test('the edge of the window is the thirtieth day and it is inside', function () {
-    $accountant = User::factory()->accountant()->create();
+    $officeManager = User::factory()->officeManager()->create();
 
-    expect(Gate::forUser($accountant)->allows('update', expenseOn(today()->subDays(30)->toDateString())))
+    expect(Gate::forUser($officeManager)->allows('update', expenseOn(today()->subDays(30)->toDateString())))
         ->toBeTrue();
 });
 
@@ -73,11 +73,11 @@ test('erasing a movement for good is the manager’s alone', function () {
     expect(Gate::forUser(User::factory()->manager()->create())->allows('forceDelete', $expense))->toBeTrue()
         // Inside their window, and still not theirs to end: the trash is
         // a way back from a mistake, and emptying it is not an edit.
-        ->and(Gate::forUser(User::factory()->accountant()->create())->allows('forceDelete', $expense))->toBeFalse();
+        ->and(Gate::forUser(User::factory()->officeManager()->create())->allows('forceDelete', $expense))->toBeFalse();
 });
 
 test('a movement outside the window has no edit button rather than a refusal', function () {
-    $this->actingAs(User::factory()->accountant()->create());
+    $this->actingAs(User::factory()->officeManager()->create());
 
     $recent = expenseOn(today()->subDays(2)->toDateString());
     $old = expenseOn(today()->subDays(90)->toDateString());
@@ -90,12 +90,12 @@ test('a movement outside the window has no edit button rather than a refusal', f
 });
 
 test('the trash answers an old movement with a sentence, not an error page', function () {
-    $accountant = User::factory()->accountant()->create();
+    $officeManager = User::factory()->officeManager()->create();
 
     $expense = expenseOn(today()->subDays(120)->toDateString());
     $expense->delete();
 
-    $this->actingAs($accountant);
+    $this->actingAs($officeManager);
 
     Livewire::test(Bin::class)
         ->call('restore', $expense->getKey())
@@ -105,12 +105,12 @@ test('the trash answers an old movement with a sentence, not an error page', fun
 });
 
 test('the trash puts back a movement inside the window', function () {
-    $accountant = User::factory()->accountant()->create();
+    $officeManager = User::factory()->officeManager()->create();
 
     $expense = expenseOn(today()->subDays(5)->toDateString());
     $expense->delete();
 
-    $this->actingAs($accountant);
+    $this->actingAs($officeManager);
 
     Livewire::test(Bin::class)->call('restore', $expense->getKey());
 

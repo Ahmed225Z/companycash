@@ -52,6 +52,18 @@ return [
 
     'override' => [
         'active_now' => 'In force now',
+        'title' => 'Exceptional limits',
+        'how' => 'A different limit for one category over a set period, such as Ramadan or a campaign. A field left empty keeps the category\'s own limit, and everything goes back afterwards.',
+        'empty' => 'There are no exceptional limits.',
+        'create' => 'Add an exceptional limit',
+        'edit' => 'Edit the exceptional limit',
+        'from' => 'From',
+        'to' => 'To',
+        'reason' => 'Reason',
+        'as_is' => 'Category limit',
+        'saved' => 'The exceptional limit was saved.',
+        'deleted' => 'The exceptional limit was deleted.',
+        'confirm_delete' => 'Delete the exceptional limit for “:name”? The category goes back to its own limits.',
     ],
 
     'errors' => [

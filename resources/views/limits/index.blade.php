@@ -10,5 +10,7 @@
         </div>
 
         <livewire:limits.overview />
+
+        <livewire:limits.overrides />
     </div>
 @endsection

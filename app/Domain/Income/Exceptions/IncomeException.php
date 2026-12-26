@@ -47,6 +47,11 @@ class IncomeException extends RuntimeException
         return new self(__('income.errors.rate', ['currency' => $currency]));
     }
 
+    public static function anotherReceivable(): self
+    {
+        return new self(__('income.errors.receivable'));
+    }
+
     public static function invalidCost(): self
     {
         return new self(__('income.errors.cost'));
