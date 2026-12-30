@@ -66,6 +66,22 @@ class Navigation
     ];
 
     /**
+     * The screen being read, or null on one the map does not name.
+     *
+     * @return array{key: string, route: string, label: string, icon: string, keywords: string, url: ?string, available: bool, permitted: bool, current: bool}|null
+     */
+    public static function current(): ?array
+    {
+        foreach (self::items() as $item) {
+            if ($item['current']) {
+                return $item;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Every destination, in the order the sidebar lists them.
      *
      * The whole map, whoever is reading it. This is the list the system

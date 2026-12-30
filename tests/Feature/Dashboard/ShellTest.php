@@ -206,6 +206,7 @@ test('the shell is written in logical properties alone', function () {
     // The guard in LocaleTest covers every view; this says the same thing
     // about the one piece of markup that mirrors most visibly.
     expect($shell)->not->toContain('translateX')
-        ->and($shell)->toContain('border-e')
-        ->and($shell)->toContain('start-0');
+        ->and($shell)->toContain('border-s')
+        ->and($shell)->toContain('text-start')
+        ->and(File::get(resource_path('css/app.css')))->toContain('inset-inline-start: var(--shell-gap);');
 });

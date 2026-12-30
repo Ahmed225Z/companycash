@@ -119,8 +119,6 @@ return [
         'card_subtitle' => 'A subtitle explaining the purpose',
         'card_body' => 'Content sits here. The padding comes from the spacing token and the corners from the card token.',
         'card_footer' => 'Updated today',
-        'card_sheen' => 'Card with an inner wash',
-        'card_sheen_body' => 'The same card with the faint gradient used on the KPI cards.',
 
         'kpi_month' => 'Spent this month',
         'kpi_daily' => 'Daily average',

@@ -129,6 +129,24 @@ window.matchMedia('(width >= 48rem)').addEventListener('change', (event) => {
     }
 });
 
+/*
+| The list is taller than the screen, so a page opened from the bottom of
+| it would otherwise come back with the list at the top and its own name
+| out of sight. Set rather than animated: nobody asked for a movement.
+*/
+function reveal() {
+    const list = document.querySelector('[data-sidebar-nav]');
+    const here = list?.querySelector('[aria-current="page"]');
+
+    if (here) {
+        list.scrollTop += here.getBoundingClientRect().top
+            - list.getBoundingClientRect().top
+            - (list.clientHeight - here.offsetHeight) / 2;
+    }
+}
+
+reveal();
+
 window.sidebar = { collapse, drawer };
 
 announce();

@@ -217,7 +217,7 @@ test('a chart is drawn when it is reached, over the time the phase names', funct
         ->toContain("await import('apexcharts')")
         // New figures redraw the paths from the beginning rather than
         // morphing the shape that was there.
-        ->toContain('entry.chart.updateOptions(build(config), true, true);')
+        ->toContain('entry.chart.updateOptions(build(node, config), true, true);')
         // And not one timing of its own, here or anywhere near it.
         ->and($charts)->not->toMatch('/\d+\s*ms\b|cubic-bezier\(|\.animate\(/');
 });

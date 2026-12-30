@@ -16,34 +16,34 @@
 
 <aside id="sidebar"
        data-sidebar-panel
-       class="shell-sidebar fixed inset-y-0 start-0 z-40 flex flex-col overflow-hidden border-e border-line bg-surface">
-    <div class="flex h-topbar shrink-0 items-center gap-3 border-b border-line px-4">
+       class="shell-sidebar fixed z-40 flex flex-col surface-rail overflow-hidden max-md:bg-surface">
+    <div class="flex shrink-0 items-center justify-center px-2 pt-5 pb-3">
         {{-- The company's own mark where one has been uploaded, and the
              square the system draws itself where none has (D-068). The
              name beside it is the product's, not the company's: this is
              the corner that says what you are looking at. --}}
         @php($logo = \App\Support\CompanyMark::url())
 
-        <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-3">
+        <a href="{{ route('dashboard') }}" class="flex min-w-0 flex-col items-center gap-2 text-center">
             @if ($logo !== null)
-                <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-sunken">
+                <span class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-pill bg-knob">
                     <img src="{{ $logo }}"
                          alt="{{ \App\Support\CompanyMark::name() }}"
                          class="size-full object-contain">
                 </span>
             @else
-                <span class="flex size-9 shrink-0 items-center justify-center rounded-control bg-brand-gradient text-white">
-                    <x-ui.icon name="wallet" :size="18" />
+                <span class="flex size-12 shrink-0 items-center justify-center rounded-pill bg-knob text-knob-ink">
+                    <x-ui.icon name="wallet" :size="22" />
                 </span>
             @endif
 
-            <span class="shell-label min-w-0 truncate font-semibold tracking-tight">
+            <span class="shell-label min-w-0 text-caption font-semibold">
                 {{ __('common.app_name') }}
             </span>
         </a>
     </div>
 
-    <nav class="flex-1 overflow-y-auto p-3" aria-label="{{ __('common.navigation') }}">
+    <nav data-sidebar-nav class="shell-nav flex-1 overflow-y-auto p-2" aria-label="{{ __('common.navigation') }}">
         <ul class="flex flex-col gap-1">
             @foreach ($items as $item)
                 <li>
@@ -52,23 +52,31 @@
                            @if ($item['current']) aria-current="page" @endif
                            title="{{ $item['label'] }}"
                            @class([
-                               'shell-nav-link flex items-center gap-3 rounded-control px-3 py-2.5 text-body font-medium transition',
-                               'bg-brand-soft text-brand-ink' => $item['current'],
-                               'text-ink-muted hover:bg-surface-sunken hover:text-ink' => ! $item['current'],
+                               'shell-nav-link group flex flex-col items-center gap-1.5 rounded-control px-2 py-1.5 text-center text-caption font-medium transition',
+                               'text-ink' => $item['current'],
+                               'text-ink-muted hover:text-ink' => ! $item['current'],
                            ])>
-                            <x-ui.icon :name="$item['icon']" :size="18" class="shrink-0" />
+                            <span @class([
+                                'flex size-10 shrink-0 items-center justify-center rounded-pill transition',
+                                'bg-knob text-knob-ink shadow-sm' => $item['current'],
+                                'group-hover:bg-surface-sunken' => ! $item['current'],
+                            ])>
+                                <x-ui.icon :name="$item['icon']" :size="18" />
+                            </span>
 
-                            <span class="shell-label min-w-0 truncate">{{ $item['label'] }}</span>
+                            <span class="shell-label min-w-0">{{ $item['label'] }}</span>
                         </a>
                     @else
                         <span aria-disabled="true"
                               title="{{ $item['label'] }} — {{ __('common.soon') }}"
-                              class="shell-nav-link flex cursor-not-allowed items-center gap-3 rounded-control px-3 py-2.5 text-body font-medium text-ink-subtle opacity-60">
-                            <x-ui.icon :name="$item['icon']" :size="18" class="shrink-0" />
+                              class="shell-nav-link flex cursor-not-allowed flex-col items-center gap-1.5 rounded-control px-2 py-2 text-center text-caption font-medium text-ink-subtle opacity-60">
+                            <span class="flex size-10 shrink-0 items-center justify-center rounded-pill">
+                                <x-ui.icon :name="$item['icon']" :size="18" />
+                            </span>
 
-                            <span class="shell-label min-w-0 truncate">{{ $item['label'] }}</span>
+                            <span class="shell-label min-w-0">{{ $item['label'] }}</span>
 
-                            <span class="shell-label ms-auto shrink-0 text-caption">{{ __('common.soon') }}</span>
+                            <span class="shell-label shrink-0 text-caption">{{ __('common.soon') }}</span>
                         </span>
                     @endif
                 </li>
@@ -81,18 +89,18 @@
          tablet it is icons because the screen has no 272px to spare
          (P10.3). The button appears at 1280px, with the preference it
          sets. --}}
-    <div class="hidden shrink-0 border-t border-line p-3 xl:block">
+    <div class="hidden shrink-0 border-t border-line p-2 xl:block">
         <button type="button"
                 data-sidebar-toggle
                 aria-controls="sidebar"
                 aria-expanded="true"
                 aria-label="{{ __('common.toggle_sidebar') }}"
-                class="shell-nav-link flex w-full items-center gap-3 rounded-control px-3 py-2.5 text-body font-medium text-ink-muted transition hover:bg-surface-sunken hover:text-ink">
+                class="shell-nav-link flex w-full flex-col items-center gap-1.5 rounded-control px-2 py-2 text-center text-caption font-medium text-ink-muted transition hover:bg-surface-sunken hover:text-ink">
             <x-ui.icon name="panel-left-close" :size="18" class="shell-icon-open shrink-0 rtl:rotate-180" />
 
             <x-ui.icon name="panel-left-open" :size="18" class="shell-icon-closed shrink-0 rtl:rotate-180" />
 
-            <span aria-hidden="true" class="shell-label min-w-0 truncate">
+            <span aria-hidden="true" class="shell-label min-w-0">
                 {{ __('common.collapse_sidebar') }}
             </span>
         </button>

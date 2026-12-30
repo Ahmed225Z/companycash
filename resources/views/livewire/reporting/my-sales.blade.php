@@ -22,7 +22,7 @@
         <x-ui.empty-state icon="user" :title="__('my_sales.unlinked')" />
     @else
         <div class="grid gap-4 sm:grid-cols-3">
-            <x-ui.stat-card :label="__('reports.columns.net_income')" :value="$net" icon="hand-coins" :compact="false" />
+            <x-ui.stat-card :featured="true" :label="__('reports.columns.net_income')" :value="$net" icon="hand-coins" :compact="false" />
             <x-ui.stat-card :label="__('reports.columns.commission')" :value="$commission" icon="banknote" :compact="false" />
             <x-ui.stat-card :label="__('reports.columns.collections')" :value="$collections" icon="receipt" :compact="false" />
         </div>

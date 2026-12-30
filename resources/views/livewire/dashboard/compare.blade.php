@@ -30,7 +30,7 @@
                         :height="260"
                         class="mt-3"
                         :options="[
-                            'colors' => ['--color-brand-500', '--color-accent-500', '--color-info', '--color-warning', '--color-ink-subtle'],
+                            'colors' => ['--color-chart-1', '--color-chart-2', '--color-chart-3', '--color-chart-4', '--color-chart-5'],
                             'stroke' => ['curve' => 'smooth', 'width' => 2.5],
                             'markers' => ['size' => 3, 'strokeWidth' => 0],
                         ]" />

@@ -39,12 +39,22 @@ const pending = new WeakSet();
 /** Charts drawn as a ring rather than against axes. */
 const CIRCULAR = ['donut', 'pie', 'radialBar', 'polarArea'];
 
-function token(name, fallback = '') {
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+/**
+ * What the tokens say where this chart stands.
+ *
+ * Read off the chart's own element rather than off <html>: the featured
+ * card re-declares them for everything inside it (D-094), and a chart in
+ * one has to draw in the card's ink rather than in the page's.
+ */
+function reader(node) {
+    const styles = getComputedStyle(node);
+
+    return (name, fallback = '') => styles.getPropertyValue(name).trim() || fallback;
 }
 
-function isDark() {
-    return document.documentElement.classList.contains('dark');
+/** Dark is a fact about the card, not only about the page. */
+function isDark(node) {
+    return getComputedStyle(node).colorScheme.includes('dark');
 }
 
 function isRtl() {
@@ -70,10 +80,11 @@ function written(config, seriesIndex, pointIndex) {
 }
 
 /** Everything about a chart that the theme or the direction decides. */
-function appearance() {
+function appearance(node) {
+    const token = reader(node);
     const ink = token('--color-ink-muted');
     const line = token('--color-line');
-    const mode = isDark() ? 'dark' : 'light';
+    const mode = isDark(node) ? 'dark' : 'light';
 
     return {
         theme: { mode },
@@ -124,7 +135,7 @@ function appearance() {
  * with colours, so what it asked for is re-read on every theme change
  * like everything else here.
  */
-function palette(config, base) {
+function palette(config, base, token) {
     const asked = config.options?.colors;
 
     if (!Array.isArray(asked)) {
@@ -199,11 +210,11 @@ function centre(config) {
  * and where it is missing the share the ring is drawn at is the honest
  * second answer.
  */
-function radial(config) {
+function radial(config, token) {
     return {
         radialBar: {
             hollow: { size: '44%' },
-            track: { background: token('--color-surface-sunken'), margin: 6 },
+            track: { background: token('--color-track'), margin: 6 },
             dataLabels: {
                 name: { fontSize: '12px', offsetY: -4 },
                 value: {
@@ -227,12 +238,13 @@ function radial(config) {
 }
 
 /** Whichever middle this ring has — a donut's hole, or a radial's. */
-function plot(config) {
-    return config.type === 'radialBar' ? radial(config) : centre(config);
+function plot(config, token) {
+    return config.type === 'radialBar' ? radial(config, token) : centre(config);
 }
 
-function build(config) {
-    const base = appearance();
+function build(node, config) {
+    const token = reader(node);
+    const base = appearance(node);
 
     const chart = {
         ...base.chart,
@@ -257,14 +269,16 @@ function build(config) {
             stroke: { colors: [token('--color-surface')], width: 2 },
             dataLabels: {
                 enabled: true,
-                style: { fontSize: '11px', fontWeight: 600 },
+                style: { fontSize: '11px', fontWeight: 600, colors: [token('--color-ink-inverted')] },
                 dropShadow: { enabled: false },
-                formatter: (value) => `${number(value, 1)}%`,
+                // A slice this thin has no room for its own figure; the
+                // tooltip and the table behind the chart still say it.
+                formatter: (value) => (value < 5 ? '' : `${number(value, 1)}%`),
             },
-            plotOptions: plot(config),
+            plotOptions: plot(config, token),
             tooltip: tooltips(base, config),
             ...config.options,
-            colors: palette(config, base),
+            colors: palette(config, base, token),
         };
     }
 
@@ -282,7 +296,7 @@ function build(config) {
         },
         tooltip: tooltips(base, config),
         ...config.options,
-        colors: palette(config, base),
+        colors: palette(config, base, token),
     };
 }
 
@@ -345,7 +359,7 @@ function refresh(node) {
     // it had: a filter was changed, and the answer to that is a chart
     // seen to be redrawn — the same reading as the figures above it
     // counting their new total up from zero (P9.3).
-    entry.chart.updateOptions(build(config), true, true);
+    entry.chart.updateOptions(build(node, config), true, true);
 }
 
 /**
@@ -375,7 +389,7 @@ async function draw(node) {
 
     canvas.innerHTML = '';
 
-    const chart = new ApexCharts(canvas, build(config));
+    const chart = new ApexCharts(canvas, build(node, config));
     const watcher = new MutationObserver(() => refresh(node));
 
     watcher.observe(node, { attributes: true, attributeFilter: ['data-chart'] });
@@ -406,8 +420,8 @@ function boot() {
 }
 
 function repaint() {
-    charts.forEach(({ chart, config }) => {
-        chart.updateOptions(build(config), false, false);
+    charts.forEach(({ chart, config }, node) => {
+        chart.updateOptions(build(node, config), false, false);
     });
 }
 

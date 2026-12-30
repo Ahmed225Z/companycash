@@ -24,7 +24,7 @@
 
 <span {{ $attributes->class([
     'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-pill font-semibold',
-    'bg-brand-soft text-brand-ink' => ! $src,
+    'bg-knob text-knob-ink' => ! $src,
     $sizes[$size] ?? $sizes['md'],
 ]) }}
       @if ($name) title="{{ $name }}" @endif>

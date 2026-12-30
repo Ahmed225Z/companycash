@@ -35,7 +35,7 @@
         out, and what changed since last time.
     --}}
     <div data-motion="card" data-motion-children data-motion-scroll
-         class="mt-section grid grid-cols-12 gap-gutter">
+         class="mt-section grid grid-cols-12 gap-gutter [&>*>*:not(.hidden)]:h-full">
         {{-- Row one: the four figures somebody opens the dashboard to
              read. They keep their own periods — see D-039. --}}
         <div class="col-span-12">
@@ -91,17 +91,19 @@
             <livewire:dashboard.stack />
         </div>
 
-        <div class="col-span-12 md:col-span-6">
+        {{-- Twice the height of what stands beside it, so it takes two
+             rows and the running total comes up into the second one. --}}
+        <div class="col-span-12 md:col-span-6 md:row-span-2">
             <livewire:dashboard.ranking />
         </div>
 
-        {{-- The month against the one before it, and any two categories
-             against each other. --}}
+        {{-- The month against the one before it, beside the ranking; then
+             any two categories against each other, across the screen. --}}
         <div class="col-span-12 md:col-span-6">
             <livewire:dashboard.cumulative />
         </div>
 
-        <div class="col-span-12 md:col-span-6">
+        <div class="col-span-12">
             <livewire:dashboard.compare />
         </div>
 

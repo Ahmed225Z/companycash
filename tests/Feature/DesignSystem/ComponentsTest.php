@@ -44,7 +44,7 @@ test('a link cannot be disabled, so it is marked and made inert instead', functi
 test('each button intent paints from its own tokens', function (string $variant, string $marker) {
     $this->blade('<x-ui.button variant="'.$variant.'">x</x-ui.button>')->assertSee($marker, false);
 })->with([
-    ['primary', 'bg-brand-gradient'],
+    ['primary', 'bg-primary'],
     ['secondary', 'border-line-strong'],
     ['ghost', 'hover:bg-surface-sunken'],
     ['danger', 'bg-danger'],

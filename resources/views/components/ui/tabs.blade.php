@@ -41,7 +41,7 @@
              invisible and the open tab carries its own background. --}}
         <span data-tabs-indicator
               wire:ignore
-              class="pointer-events-none absolute inset-y-1 start-0 rounded-pill bg-surface-raised shadow-xs"></span>
+              class="pointer-events-none absolute inset-y-1 start-0 rounded-pill bg-primary shadow-xs"></span>
 
         @foreach ($tabs as $key => $label)
             <button type="button"
@@ -52,7 +52,7 @@
                     aria-selected="{{ $key === $active ? 'true' : 'false' }}"
                     tabindex="{{ $key === $active ? '0' : '-1' }}"
                     @if ($wire) wire:click="$set('{{ $wire }}', '{{ $key }}')" @endif
-                    class="relative z-10 rounded-pill px-3 py-1.5 text-caption font-medium text-ink-muted transition hover:text-ink aria-selected:text-brand-ink">
+                    class="relative z-10 rounded-pill px-3 py-1.5 text-caption font-medium text-ink-muted transition hover:text-ink aria-selected:text-primary-ink">
                 {{ $label }}
             </button>
         @endforeach

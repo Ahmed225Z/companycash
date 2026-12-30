@@ -10,39 +10,59 @@ use Illuminate\Support\Facades\File;
 
 $tokens = fn (): string => File::get(resource_path('css/app.css'));
 
-test('the brand and semantic hues are the ones the brand sheet fixes', function () use ($tokens) {
-    expect($tokens())
-        ->toContain('--color-brand-500: #6d5bff;')
-        ->toContain('--color-brand-blue: #3b82f6;')
-        ->toContain('--color-accent-500: #00d1b2;')
-        ->toContain('--color-success: #10b981;')
-        ->toContain('--color-warning: #f59e0b;')
-        ->toContain('--color-danger: #ef4444;')
-        ->toContain('--color-info: #3b82f6;');
-});
+test('the brand and semantic hues are the ones D-094 fixes, in both modes', function () use ($tokens) {
+    [$light, $dark] = explode("\n.dark {", $tokens());
 
-test('the brand gradient runs from the violet into the blue', function () use ($tokens) {
-    expect($tokens())
-        ->toContain('--gradient-brand: linear-gradient(135deg, var(--color-brand-500), var(--color-brand-blue));');
-});
-
-test('both surface sets are defined, light as the default and dark on .dark', function () use ($tokens) {
-    $css = $tokens();
-
-    // Light.
-    expect($css)
-        ->toContain('--color-canvas: #f7f8fb;')
-        ->toContain('--color-surface: #ffffff;')
-        ->toContain('--color-line: #e6e8ef;');
-
-    // Dark, including the translucent lines that replace black shadows.
-    $dark = Str::after($css, '.dark {');
+    expect($light)
+        ->toContain('--color-brand-500: #0b7a61;')
+        ->toContain('--color-accent-500: #c2553c;')
+        ->toContain('--color-success: #0b7a61;')
+        ->toContain('--color-warning: #b57a10;')
+        ->toContain('--color-danger: #a43c27;')
+        ->toContain('--color-info: #2f5d78;');
 
     expect($dark)
-        ->toContain('--color-canvas: #0b0c10;')
-        ->toContain('--color-surface: #13151c;')
-        ->toContain('--color-surface-raised: #1c1f2a;')
-        ->toContain('--color-line: rgb(255 255 255 / 0.08);');
+        ->toContain('--color-brand-500: #75dac0;')
+        ->toContain('--color-accent-500: #ff9177;')
+        ->toContain('--color-success: #75dac0;')
+        ->toContain('--color-warning: #f1be58;')
+        ->toContain('--color-danger: #ff9177;')
+        ->toContain('--color-info: #a9c9dc;');
+});
+
+test('the brand gradient is the pine of the featured card', function () use ($tokens) {
+    expect($tokens())
+        ->toContain('--gradient-brand: linear-gradient(145deg, #1e7461, #08443a);');
+});
+
+test('both sets of glass are defined, light as the default and dark on .dark', function () use ($tokens) {
+    [$light, $dark] = explode("\n.dark {", $tokens());
+
+    foreach (['canvas', 'surface', 'surface-raised', 'pane', 'stage', 'rail', 'rim', 'line', 'ink', 'primary'] as $name) {
+        expect($light)->toContain("--color-{$name}:")
+            ->and($dark)->toContain("--color-{$name}:");
+    }
+
+    // What opens over the page has text underneath it, so it is solid.
+    foreach ([$light, $dark] as $set) {
+        expect($set)->toMatch('/--color-surface: #[0-9a-f]{6};/')
+            ->toMatch('/--color-surface-raised: #[0-9a-f]{6};/');
+    }
+});
+
+test('the photograph behind the page is served from here, one for each mode', function () use ($tokens) {
+    foreach (['light', 'dark'] as $mode) {
+        expect($tokens())->toContain("url('../images/backdrop-{$mode}.webp')")
+            ->and(File::exists(resource_path("images/backdrop-{$mode}.webp")))->toBeTrue()
+            ->and(File::size(resource_path("images/backdrop-{$mode}.webp")))->toBeLessThan(80 * 1024);
+    }
+});
+
+test('a card does not blur what is behind it', function () use ($tokens) {
+    $pane = Str::before(Str::after($tokens(), '@utility surface-pane {'), "\n}");
+
+    expect($pane)->toContain('background-color: var(--color-pane);')
+        ->not->toContain('backdrop-filter');
 });
 
 test('the corners are 12, 20 and 28', function () use ($tokens) {

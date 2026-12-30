@@ -9,7 +9,7 @@
             <x-language-switcher />
         </div>
 
-        <div class="rounded-card border border-line bg-surface bg-kpi-sheen p-8 shadow-md">
+        <div class="surface-pane rounded-modal p-8">
             <h1 class="text-h1">{{ __('common.login_title') }}</h1>
             <p class="mt-2 text-caption text-ink-subtle">{{ __('common.login_subtitle') }}</p>
 
@@ -47,7 +47,7 @@
                 </div>
 
                 <button type="submit"
-                        class="w-full rounded-control bg-brand-gradient px-4 py-2.5 font-medium text-white shadow-glow transition hover:brightness-110">
+                        class="w-full rounded-pill bg-primary px-4 py-2.5 font-medium text-primary-ink shadow-glow transition hover:brightness-110">
                     {{ __('common.login') }}
                 </button>
             </form>

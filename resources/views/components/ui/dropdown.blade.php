@@ -26,7 +26,7 @@
     $sizes = ['sm' => 'h-8 gap-1.5 px-2 text-caption', 'md' => 'h-10 gap-2 px-3 text-body'];
 
     $variants = [
-        'default' => 'border border-line-strong bg-surface text-ink hover:bg-surface-sunken',
+        'default' => 'border border-line-strong bg-surface-sunken text-ink hover:shadow-glow',
         'ghost' => 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
     ];
 @endphp
@@ -38,7 +38,7 @@
             aria-haspopup="true"
             aria-expanded="false"
             @class([
-                'inline-flex items-center rounded-control transition',
+                'inline-flex items-center rounded-pill transition',
                 $sizes[$size] ?? $sizes['md'],
                 $variants[$variant] ?? $variants['default'],
             ])>

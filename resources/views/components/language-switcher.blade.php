@@ -29,7 +29,7 @@
                 name="locale"
                 value="{{ $code }}"
                 aria-pressed="{{ app()->getLocale() === $code ? 'true' : 'false' }}"
-                class="rounded-pill px-2.5 py-1 text-caption font-medium text-ink-subtle transition hover:text-ink aria-pressed:bg-surface-raised aria-pressed:text-brand-ink aria-pressed:shadow-xs">
+                class="rounded-pill px-2.5 py-1 text-caption font-medium text-ink-subtle transition hover:text-ink aria-pressed:bg-primary aria-pressed:text-primary-ink aria-pressed:shadow-xs">
             {{ $name }}
         </button>
     @endforeach

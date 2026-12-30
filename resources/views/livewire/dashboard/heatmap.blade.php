@@ -106,7 +106,7 @@
                                data-numeric
                                title="{{ $row['value'] }}">{{ $row['compact'] }}</p>
 
-                            <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-pill bg-surface-sunken"
+                            <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-pill bg-track"
                                  role="presentation">
                                 <div class="bar-fill h-full rounded-pill bg-brand-500"
                                      style="--bar-value: {{ $row['width'] }}%"></div>

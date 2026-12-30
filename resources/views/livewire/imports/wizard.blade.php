@@ -30,7 +30,7 @@
             @foreach ($chosen === ImportKind::Expenses ? ['upload', 'map', 'preview', 'done'] : ['upload', 'preview', 'done'] as $name)
                 <li @class([
                     'flex items-center gap-2',
-                    'font-semibold text-brand-600' => $step === $name,
+                    'font-semibold text-brand-ink' => $step === $name,
                     'text-ink-muted' => $step !== $name,
                 ])>
                     @unless ($loop->first)

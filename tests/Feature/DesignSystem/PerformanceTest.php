@@ -194,7 +194,7 @@ test('the sidebar changes width without animating it', function () {
 
     // What the drawer does instead, which the compositor can carry.
     expect($css)
-        ->toContain('translate: calc(var(--flow) * -100%);')
+        ->toContain('translate: calc(var(--flow) * (-100% - var(--shell-gap) * 2));')
         ->toContain('transition: translate var(--duration-base) var(--ease-entrance);')
         // And the label fade, which is the only motion left in a collapse.
         ->and(File::get(resource_path('js/ui/sidebar.js')))

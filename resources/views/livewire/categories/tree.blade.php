@@ -90,7 +90,7 @@
                             title="{{ __('categories.tree.'.$key.'_total') }}"
                             @class([
                                 'rounded-pill px-3 py-1.5 text-caption font-medium transition',
-                                'bg-surface text-ink shadow-sm' => $rollup === (bool) $value,
+                                'bg-primary text-primary-ink shadow-sm' => $rollup === (bool) $value,
                                 'text-ink-muted hover:text-ink' => $rollup !== (bool) $value,
                             ])>
                         {{ __('categories.tree.'.$key) }}

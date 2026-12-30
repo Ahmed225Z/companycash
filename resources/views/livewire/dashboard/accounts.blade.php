@@ -21,12 +21,12 @@
                         :height="260"
                         :options="[
                             'colors' => [
-                                '--color-brand-500',
-                                '--color-accent-500',
-                                '--color-info',
-                                '--color-warning',
-                                '--color-brand-300',
-                                '--color-ink-subtle',
+                                '--color-chart-1',
+                                '--color-chart-2',
+                                '--color-chart-3',
+                                '--color-chart-4',
+                                '--color-chart-5',
+                                '--color-chart-6',
                             ],
                             // A ring has no slices to separate, and a
                             // rounded end reads as a bar rather than as a

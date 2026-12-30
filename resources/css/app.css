@@ -46,7 +46,7 @@
     --text-display--letter-spacing: -0.025em;
     --text-display--font-weight: 700;
 
-    --text-h1: 2rem;
+    --text-h1: 2.125rem;
     --text-h1--line-height: 1.2;
     --text-h1--letter-spacing: -0.02em;
     --text-h1--font-weight: 700;
@@ -72,100 +72,140 @@
     --text-caption--line-height: 1.5;
 
     /*
-    | Brand — electric violet. 500 is the Xtreme primary (#6D5BFF); the ramp
-    | exists so a single hue can carry fills, borders, tints and text.
+    | Brand — the pine of the featured card (D-094). 500 is the primary; the
+    | ramp exists so a single hue can carry fills, borders, tints and text.
     */
-    --color-brand-50: #f2f0ff;
-    --color-brand-100: #e5e0ff;
-    --color-brand-200: #cbc4ff;
-    --color-brand-300: #aea3ff;
-    --color-brand-400: #8c7cff;
-    --color-brand-500: #6d5bff;
-    --color-brand-600: #5844e6;
-    --color-brand-700: #4634bf;
-    --color-brand-800: #362896;
-    --color-brand-900: #291e73;
-    --color-brand-950: #171140;
+    --color-brand-50: #eefaf5;
+    --color-brand-100: #d5f1e6;
+    --color-brand-200: #b8f1dd;
+    --color-brand-300: #93e3cb;
+    --color-brand-400: #75dac0;
+    --color-brand-500: #0b7a61;
+    --color-brand-600: #0a6a54;
+    --color-brand-700: #09644f;
+    --color-brand-800: #08443a;
+    --color-brand-900: #06352d;
+    --color-brand-950: #04241f;
 
-    /* The blue the brand gradient runs into. */
-    --color-brand-blue: #3b82f6;
+    /* Accent — coral, used sparingly for emphasis. */
+    --color-accent-50: #fff3ee;
+    --color-accent-100: #ffe2d8;
+    --color-accent-200: #ffc8b8;
+    --color-accent-300: #ffad98;
+    --color-accent-400: #ff9177;
+    --color-accent-500: #c2553c;
+    --color-accent-600: #a43c27;
+    --color-accent-700: #862e1d;
+    --color-accent-800: #682317;
+    --color-accent-900: #4d1a11;
+    --color-accent-950: #2e0e08;
 
-    /* Accent — the signal teal (#00D1B2), used sparingly for emphasis. */
-    --color-accent-50: #e6fbf7;
-    --color-accent-100: #c6f6ec;
-    --color-accent-200: #8deddb;
-    --color-accent-300: #4fe0c6;
-    --color-accent-400: #15d6b8;
-    --color-accent-500: #00d1b2;
-    --color-accent-600: #00a892;
-    --color-accent-700: #008374;
-    --color-accent-800: #00665c;
-    --color-accent-900: #004d46;
-    --color-accent-950: #00302c;
+    /*
+    | The categorical order of a chart: one hue per series, always taken
+    | from the first and never cycled. The set belongs to the room the
+    | cards stand in — cream, pine, coral and ochre first, and their
+    | quieter relatives after them. Neighbours are kept apart in lightness
+    | as well as in hue, which is what is left of a hue to somebody who
+    | does not see it: a colour moved here has to be checked again.
+    */
+    --color-chart-1: #40332d;
+    --color-chart-2: #0f8a6e;
+    --color-chart-3: #b04a32;
+    --color-chart-4: #c48a1e;
+    --color-chart-5: #6f594b;
+    --color-chart-6: #7cc4b0;
+    --color-chart-7: #a8623f;
+    --color-chart-8: #cdb9a8;
 
-    /* Semantics — one hue per meaning, identical in both modes. */
-    --color-success: #10b981;
-    --color-warning: #f59e0b;
-    --color-danger: #ef4444;
-    --color-info: #3b82f6;
+    /* Semantics — one hue per meaning, a deeper cut of it in light mode. */
+    --color-success: #0b7a61;
+    --color-warning: #b57a10;
+    --color-danger: #a43c27;
+    --color-info: #2f5d78;
 
     /*
     | Surfaces (light mode defaults).
-    | canvas = page · surface = card · raised = popover/dropdown ·
-    | sunken = wells, table stripes, inputs.
+    | canvas = what is behind the photograph while it loads · surface and
+    | surface-raised = what opens over the page, solid because there is
+    | text underneath it · sunken = wells, table stripes, inputs: a tint of
+    | whatever it lies on.
     */
-    --color-canvas: #f7f8fb;
-    --color-surface: #ffffff;
-    --color-surface-raised: #ffffff;
-    --color-surface-sunken: #eff1f7;
+    --color-canvas: #c9b29d;
+    --color-surface: #f6ece2;
+    --color-surface-raised: #fffaf3;
+    --color-surface-sunken: rgb(255 250 245 / 0.5);
+
+    /* The empty part of a bar: it has to show on a pane, which a well does not. */
+    --color-track: rgb(81 49 32 / 0.14);
+
+    /*
+    | Glass (D-094). pane = a card · stage = the sheet the cards lie on ·
+    | rail = the sidebar and the topbar. The rim, the edge light and the
+    | sheen are what make a flat translucent box read as glass.
+    */
+    --color-pane: rgb(250 242 232 / 0.78);
+    --color-pane-sheen: rgb(255 251 245 / 0.34);
+    --color-stage: rgb(247 234 219 / 0.6);
+    --color-rail: rgb(243 228 213 / 0.72);
+    --color-gloss: rgb(255 251 242 / 0.45);
+    --color-rim: rgb(255 253 246 / 0.51);
+    --color-edge-light: rgb(255 254 247 / 0.84);
+    --color-edge-shade: rgb(57 40 28 / 0.19);
 
     /* Lines. */
-    --color-line: #e6e8ef;
-    --color-line-strong: #d4d8e5;
+    --color-line: rgb(74 49 33 / 0.17);
+    --color-line-strong: rgb(74 49 33 / 0.3);
 
-    /* Text, from loudest to quietest. */
-    --color-ink: #0e1017;
-    --color-ink-muted: #565d75;
-    --color-ink-subtle: #868da2;
-    --color-ink-inverted: #ffffff;
+    /*
+    | Text, from loudest to quietest. The quietest stays a plain hex: a
+    | chart draws the previous period in it, and an opacity there would be
+    | read as one of the fill's.
+    */
+    --color-ink: #25201e;
+    --color-ink-muted: #3d322c;
+    --color-ink-subtle: #4a3e37;
+    --color-ink-inverted: #fffaf5;
+
+    /* The one loud control: a primary button, a pressed chip. */
+    --color-primary: #261e1b;
+    --color-primary-ink: #fffaf5;
+
+    /* The pale disc: the mark, the open destination, a person's initials. */
+    --color-knob: #fff9f3;
+    --color-knob-ink: #241b17;
 
     /* Semantic tints: a soft fill plus a readable text colour on top. */
-    --color-success-soft: #e8f8f1;
-    --color-success-ink: #047857;
-    --color-warning-soft: #fef5e7;
-    --color-warning-ink: #b45309;
-    --color-danger-soft: #fdeded;
-    --color-danger-ink: #b91c1c;
-    --color-info-soft: #eaf2fe;
-    --color-info-ink: #1d4ed8;
-    --color-brand-soft: #efecff;
-    --color-brand-ink: #4634bf;
+    --color-success-soft: rgb(9 100 79 / 0.14);
+    --color-success-ink: #085543;
+    --color-warning-soft: rgb(133 86 0 / 0.15);
+    --color-warning-ink: #6b4500;
+    --color-danger-soft: rgb(164 60 39 / 0.15);
+    --color-danger-ink: #8f301d;
+    --color-info-soft: rgb(47 93 120 / 0.15);
+    --color-info-ink: #264d64;
+    --color-brand-soft: rgb(9 100 79 / 0.14);
+    --color-brand-ink: #085543;
 
     /*
     | The calendar heatmap's scale (light mode defaults).
     | Five steps, and the first one is "nothing went out" rather than the
     | faint end of the ramp: a quiet day is a different statement from a
-    | cheap one. The four above it are the brand ramp, so a year of
-    | spending is read in the product's own hue.
+    | cheap one. The rest climb through the pine to the loudest ink.
     */
-    --color-heat-0: #eceef5;
-    --color-heat-1: #e0daff;
-    --color-heat-2: #bdb2ff;
-    --color-heat-3: #8c7cff;
-    --color-heat-4: #5844e6;
+    --color-heat-0: rgb(81 49 32 / 0.14);
+    --color-heat-1: #a9cbbb;
+    --color-heat-2: #5fa390;
+    --color-heat-3: #0b7a61;
+    --color-heat-4: #40332d;
 
-    /* Focus ring and the dotted grid behind headers. */
-    --color-ring: #6d5bff;
-    --color-grid-dot: rgb(14 16 23 / 0.08);
+    /* Focus ring. */
+    --color-ring: #09644f;
 
-    /* Glass, for the topbar and drawers only. */
-    --color-glass: rgb(255 255 255 / 0.72);
-    --color-glass-line: rgb(14 16 23 / 0.06);
-
-    /* Radii: 12 for controls, 20 for cards, 28 for modals. */
+    /* Radii: 12 for controls, 20 for cards, 28 for modals; a stage is rounder still. */
     --radius-control: 12px;
     --radius-card: 20px;
     --radius-modal: 28px;
+    --radius-stage: 34px;
     --radius-pill: 999px;
 
     /* Spacing: the 0.25rem step plus the few named rhythms of the shell. */
@@ -173,25 +213,28 @@
     --spacing-gutter: 1.5rem;
     --spacing-section: 2rem;
     --spacing-card: 1.25rem;
-    --spacing-sidebar: 17rem;
+    --spacing-sidebar: 9.5rem;
     --spacing-sidebar-collapsed: 4.5rem;
     --spacing-topbar: 4rem;
 
     /* The content column caps at 1600px. */
     --container-app: 1600px;
 
-    /* Shadows: soft and layered in light mode. */
-    --shadow-xs: 0 1px 2px rgb(14 16 23 / 0.05);
-    --shadow-sm: 0 1px 2px rgb(14 16 23 / 0.05), 0 2px 6px -1px rgb(14 16 23 / 0.06);
-    --shadow-md: 0 2px 4px rgb(14 16 23 / 0.04), 0 8px 20px -4px rgb(14 16 23 / 0.1);
-    --shadow-lg: 0 4px 8px rgb(14 16 23 / 0.04), 0 18px 40px -8px rgb(14 16 23 / 0.14);
-    --shadow-xl: 0 8px 16px rgb(14 16 23 / 0.05), 0 32px 64px -12px rgb(14 16 23 / 0.18);
-    --shadow-glow: 0 0 0 1px rgb(109 91 255 / 0.2), 0 12px 32px -8px rgb(109 91 255 / 0.3);
+    /* Shadows: warm, because what they fall on is. */
+    --shadow-xs: 0 1px 2px rgb(35 21 14 / 0.08);
+    --shadow-sm: 0 1px 2px rgb(35 21 14 / 0.06), 0 2px 6px -1px rgb(35 21 14 / 0.08);
+    --shadow-md: 0 2px 4px rgb(35 21 14 / 0.06), 0 8px 20px -4px rgb(35 21 14 / 0.14);
+    --shadow-lg: 0 4px 8px rgb(35 21 14 / 0.06), 0 18px 40px -8px rgb(35 21 14 / 0.22);
+    --shadow-xl: 0 8px 16px rgb(35 21 14 / 0.08), 0 32px 64px -12px rgb(35 21 14 / 0.3);
+    --shadow-glow: 0 6px 18px -8px rgb(35 21 14 / 0.4);
+    --shadow-pane: inset 0 1px 1px var(--color-edge-light), inset 0 -1px 1px var(--color-edge-shade),
+        0 6px 18px rgb(35 21 14 / 0.09);
+    --shadow-stage: inset 1px 1px 1px var(--color-edge-light), inset -1px -1px 1px var(--color-edge-shade),
+        0 12px 36px rgb(35 21 14 / 0.18);
 
     /* Gradients. */
-    --gradient-brand: linear-gradient(135deg, var(--color-brand-500), var(--color-brand-blue));
-    --gradient-accent: linear-gradient(135deg, var(--color-accent-500), var(--color-brand-blue));
-    --gradient-kpi: linear-gradient(160deg, rgb(109 91 255 / 0.07), rgb(59 130 246 / 0) 65%);
+    --gradient-brand: linear-gradient(145deg, #1e7461, #08443a);
+    --gradient-featured: radial-gradient(ellipse at 5% -20%, #3a9381, transparent 68%), var(--gradient-brand);
 
     /*
     | Motion (P9.1). Everything that moves on this site is timed from here:
@@ -238,58 +281,85 @@
 }
 
 /*
-| Dark mode — the product is dark-first. Depth comes from the lighter
-| surfaces and translucent lines rather than from black shadows, with a
-| faint brand glow where a light-mode card would have cast one.
+| Dark mode — the product is dark-first. The same glass with the lights
+| down: espresso panes, cream ink, and the light that catches their edges
+| doing the work a shadow does in light mode.
 */
 .dark {
     color-scheme: dark;
 
-    --color-canvas: #0b0c10;
-    --color-surface: #13151c;
-    --color-surface-raised: #1c1f2a;
-    --color-surface-sunken: #0f1117;
+    --color-canvas: #40322b;
+    --color-surface: #3b302c;
+    --color-surface-raised: #4a3d38;
+    --color-surface-sunken: rgb(78 61 56 / 0.49);
+    --color-track: rgb(245 226 212 / 0.16);
 
-    --color-line: rgb(255 255 255 / 0.08);
-    --color-line-strong: rgb(255 255 255 / 0.16);
+    --color-pane: rgb(47 36 34 / 0.74);
+    --color-pane-sheen: rgb(106 88 81 / 0.3);
+    --color-stage: rgb(42 31 29 / 0.4);
+    --color-rail: rgb(45 32 30 / 0.62);
+    --color-gloss: rgb(255 237 213 / 0.13);
+    --color-rim: rgb(255 236 212 / 0.31);
+    --color-edge-light: rgb(255 242 225 / 0.49);
+    --color-edge-shade: rgb(11 6 5 / 0.3);
 
-    --color-ink: #f4f6fb;
-    --color-ink-muted: #a6adc2;
-    --color-ink-subtle: #737a91;
-    --color-ink-inverted: #0b0c10;
+    --color-line: rgb(243 221 198 / 0.19);
+    --color-line-strong: rgb(255 236 212 / 0.31);
 
-    --color-success-soft: rgb(16 185 129 / 0.14);
-    --color-success-ink: #6ee7b7;
-    --color-warning-soft: rgb(245 158 11 / 0.14);
-    --color-warning-ink: #fcd34d;
-    --color-danger-soft: rgb(239 68 68 / 0.14);
-    --color-danger-ink: #fca5a5;
-    --color-info-soft: rgb(59 130 246 / 0.14);
-    --color-info-ink: #93c5fd;
-    --color-brand-soft: rgb(109 91 255 / 0.16);
-    --color-brand-ink: #aea3ff;
+    --color-ink: #fff6e9;
+    --color-ink-muted: #e5d5c7;
+    --color-ink-subtle: #d3c2b4;
+    --color-ink-inverted: #231a16;
 
-    /* The heatmap climbs out of the surface rather than down into it. */
-    --color-heat-0: rgb(255 255 255 / 0.05);
-    --color-heat-1: rgb(109 91 255 / 0.3);
-    --color-heat-2: rgb(109 91 255 / 0.55);
-    --color-heat-3: rgb(109 91 255 / 0.8);
-    --color-heat-4: #aea3ff;
+    --color-primary: #f3ddca;
+    --color-primary-ink: #231a16;
+    --color-knob: #f9eee0;
 
-    --color-ring: #8c7cff;
-    --color-grid-dot: rgb(255 255 255 / 0.07);
+    --color-brand-500: #75dac0;
+    --color-accent-500: #ff9177;
 
-    --color-glass: rgb(19 21 28 / 0.72);
-    --color-glass-line: rgb(255 255 255 / 0.08);
+    --color-success: #75dac0;
+    --color-success-soft: rgb(117 218 192 / 0.15);
+    --color-success-ink: #75dac0;
+    --color-warning: #f1be58;
+    --color-warning-soft: rgb(241 190 88 / 0.15);
+    --color-warning-ink: #f1be58;
+    --color-danger: #ff9177;
+    --color-danger-soft: rgb(255 145 119 / 0.16);
+    --color-danger-ink: #ff9f88;
+    --color-info: #a9c9dc;
+    --color-info-soft: rgb(169 201 220 / 0.15);
+    --color-info-ink: #a9c9dc;
+    --color-brand-soft: rgb(117 218 192 / 0.15);
+    --color-brand-ink: #75dac0;
 
-    --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.5);
-    --shadow-md: 0 8px 24px -6px rgb(0 0 0 / 0.6);
-    --shadow-lg: 0 18px 48px -12px rgb(0 0 0 / 0.7);
-    --shadow-xl: 0 32px 72px -16px rgb(0 0 0 / 0.8);
-    --shadow-glow: 0 0 0 1px rgb(140 124 255 / 0.28), 0 16px 40px -12px rgb(109 91 255 / 0.45);
+    --color-chart-1: #e7d9cd;
+    --color-chart-2: #4fc0a2;
+    --color-chart-3: #ff9177;
+    --color-chart-4: #f6cf7a;
+    --color-chart-5: #96796a;
+    --color-chart-6: #8fe6cf;
+    --color-chart-7: #b9714f;
+    --color-chart-8: #6b5a51;
 
-    --gradient-kpi: linear-gradient(160deg, rgb(109 91 255 / 0.16), rgb(59 130 246 / 0) 65%);
+    --color-heat-0: rgb(245 226 212 / 0.16);
+    --color-heat-1: #365e54;
+    --color-heat-2: #4a9381;
+    --color-heat-3: #75dac0;
+    --color-heat-4: #f3ddca;
+
+    --color-ring: #75dac0;
+
+    --shadow-xs: 0 1px 2px rgb(10 4 3 / 0.3);
+    --shadow-sm: 0 1px 3px rgb(10 4 3 / 0.35);
+    --shadow-md: 0 8px 24px -6px rgb(10 4 3 / 0.45);
+    --shadow-lg: 0 18px 48px -12px rgb(10 4 3 / 0.6);
+    --shadow-xl: 0 32px 72px -16px rgb(10 4 3 / 0.7);
+    --shadow-glow: 0 6px 20px -8px rgb(10 4 3 / 0.6);
+    --shadow-pane: inset 0 1px 1px var(--color-edge-light), inset 0 -1px 1px var(--color-edge-shade),
+        0 6px 18px rgb(10 4 3 / 0.14);
+    --shadow-stage: inset 1px 1px 1px var(--color-edge-light), inset -1px -1px 1px var(--color-edge-shade),
+        0 12px 36px rgb(10 4 3 / 0.24);
 }
 
 @layer base {
@@ -339,6 +409,38 @@
     }
 
     /*
+    | The room everything stands in (D-094): a desk with a calculator and
+    | last month's charts on it. The softness, the warmth and the dimming
+    | are baked into the two pictures rather than asked for with a filter,
+    | so the glass over them costs the compositor nothing to scroll. Fixed
+    | on a layer of its own for the same reason — a fixed background on the
+    | body would be painted again on every frame.
+    */
+    body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: url('../images/backdrop-light.webp') center / cover no-repeat;
+    }
+
+    .dark body::before {
+        background-image: url('../images/backdrop-dark.webp');
+    }
+
+    @media print {
+        body::before {
+            display: none;
+        }
+    }
+
+    /* A native list opens outside the card its field belongs to. */
+    option {
+        background-color: var(--color-surface-raised);
+        color: var(--color-ink);
+    }
+
+    /*
     | Money and figures must never shift width as they change — tables, and
     | anything else carrying figures (KPI cards mark themselves with
     | data-numeric).
@@ -374,15 +476,24 @@
     color: transparent;
 }
 
-/* The faint inner wash on KPI cards. */
-@utility bg-kpi-sheen {
-    background-image: var(--gradient-kpi);
+/*
+| The sheet of glass every card, table and banner is (D-094). No blur of
+| its own: what is behind it is already soft, and a blur per card is what
+| makes a page of glass stutter.
+*/
+@utility surface-pane {
+    border: 1px solid var(--color-rim);
+    background-color: var(--color-pane);
+    background-image: linear-gradient(144deg, var(--color-pane-sheen), transparent 66%);
+    box-shadow: var(--shadow-pane);
 }
 
-/* Dotted grid for header backgrounds. */
-@utility bg-grid-dots {
-    background-image: radial-gradient(var(--color-grid-dot) 1px, transparent 1px);
-    background-size: 22px 22px;
+/* The sidebar and the topbar: the same glass, glossier. */
+@utility surface-rail {
+    border: 1px solid var(--color-rim);
+    background-color: var(--color-rail);
+    background-image: linear-gradient(165deg, var(--color-gloss), transparent 32% 73%, var(--color-gloss));
+    box-shadow: var(--shadow-stage);
 }
 
 /*
@@ -398,11 +509,67 @@
     @apply aria-invalid:border-danger aria-invalid:focus:border-danger aria-invalid:focus:ring-danger/25;
 }
 
-/* Light glass — topbar and drawers only. */
+/* The one glass that does blur — whatever content scrolls underneath. */
 @utility surface-glass {
-    background-color: var(--color-glass);
-    border-color: var(--color-glass-line);
-    backdrop-filter: blur(16px) saturate(160%);
+    background-color: var(--color-rail);
+    border-color: var(--color-line);
+    backdrop-filter: blur(16px) saturate(135%);
+}
+
+/*
+|--------------------------------------------------------------------------
+| The featured card (D-094)
+|--------------------------------------------------------------------------
+| Every card is the same glass. One in a group may be the pine one, and
+| that is the figure the group is about — never a decoration, and never two
+| of them side by side.
+|
+| It re-declares the tokens for everything inside it, so a badge or a
+| sparkline dropped into it is legible without being told where it is.
+*/
+@layer components {
+    .pane-featured {
+        color-scheme: dark;
+        color: var(--color-ink);
+        border: 1px solid rgb(196 248 231 / 0.55);
+        background-image: var(--gradient-featured);
+        box-shadow: inset 0 1px 2px rgb(214 252 240 / 0.45), 0 6px 14px rgb(19 78 64 / 0.17);
+
+        --color-surface-sunken: rgb(235 255 247 / 0.16);
+        --color-line: rgb(214 252 240 / 0.25);
+
+        --color-ink: #ffffff;
+        --color-ink-muted: #e4f5ef;
+        --color-ink-subtle: #e4f5ef;
+
+        --color-success-soft: rgb(4 36 31 / 0.45);
+        --color-success-ink: #b8f1dd;
+        --color-danger-soft: rgb(4 36 31 / 0.45);
+        --color-danger-ink: #ffc8b8;
+        --color-ring: #ffffff;
+    }
+
+    /* The small square an icon sits in, at the far end of a card's title. */
+    .pane-knob {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        inline-size: 2rem;
+        block-size: 2rem;
+        border-radius: 11px;
+        background-color: var(--color-surface-sunken);
+        box-shadow: inset 0 1px 0 var(--color-gloss);
+        color: var(--color-ink);
+    }
+
+    /* A chart's own furniture, in the page's colours. */
+    .apexcharts-tooltip.apexcharts-theme-light,
+    .apexcharts-tooltip.apexcharts-theme-dark {
+        border-color: var(--color-line-strong);
+        background: var(--color-surface-raised);
+        color: var(--color-ink);
+    }
 }
 
 /*
@@ -512,8 +679,47 @@
 */
 
 @layer components {
+    /* The panel floats: this is the air between it and the screen's edge,
+       and the content's inset has to count it too. */
+    :root {
+        --shell-gap: 0.875rem;
+    }
+
+    /* A capsule while it is icons, and the same corner when it is not. */
+    .shell-sidebar {
+        border-radius: 2.25rem;
+    }
+
+    .shell-topbar {
+        inset-block-start: calc(var(--shell-gap) - 0.25rem);
+        margin-block-start: var(--shell-gap);
+        margin-inline: var(--spacing-gutter);
+        /* Half of one row: a capsule, until a second row makes it a card. */
+        border-radius: 2rem;
+        backdrop-filter: blur(15px) saturate(135%);
+    }
+
+    /* The sheet the screen's cards are laid on. */
+    .shell-stage {
+        inline-size: calc(100% - var(--spacing-gutter) * 2);
+        margin-block: 0.75rem 1rem;
+        border: 1px solid var(--color-rim);
+        border-radius: var(--radius-stage);
+        background-color: var(--color-stage);
+        background-image: linear-gradient(148deg, var(--color-gloss), transparent 19% 77%, var(--color-gloss));
+        box-shadow: var(--shadow-stage);
+    }
+
     .shell-sidebar {
         inline-size: var(--spacing-sidebar);
+        inset-block: var(--shell-gap);
+        inset-inline-start: var(--shell-gap);
+    }
+
+    /* Twenty-odd destinations are taller than a screen; the list scrolls
+       and its bar stays out of a column this narrow. */
+    .shell-nav {
+        scrollbar-width: none;
     }
 
     :root[data-sidebar='collapsed'] .shell-sidebar {
@@ -521,11 +727,11 @@
     }
 
     .shell-body {
-        padding-inline-start: var(--spacing-sidebar);
+        padding-inline-start: calc(var(--spacing-sidebar) + var(--shell-gap));
     }
 
     :root[data-sidebar='collapsed'] .shell-body {
-        padding-inline-start: var(--spacing-sidebar-collapsed);
+        padding-inline-start: calc(var(--spacing-sidebar-collapsed) + var(--shell-gap));
     }
 
     /* Collapsed, every label goes and the icons centre themselves. */
@@ -578,7 +784,7 @@
 
         .shell-body,
         :root[data-sidebar='collapsed'] .shell-body {
-            padding-inline-start: var(--spacing-sidebar-collapsed);
+            padding-inline-start: calc(var(--spacing-sidebar-collapsed) + var(--shell-gap));
         }
 
         .shell-label {
@@ -591,13 +797,26 @@
     }
 
     @media (width < 48rem) {
+        /* A phone has no room for a sheet with a margin round it. */
+        .shell-stage {
+            inline-size: 100%;
+            margin-block-end: 0;
+            border-inline: 0;
+            border-end-start-radius: 0;
+            border-end-end-radius: 0;
+        }
+
+        .shell-topbar {
+            margin-inline: 0.5rem;
+        }
+
         :root[data-sidebar-drawer='open'] [data-sidebar-backdrop] {
             display: block;
         }
 
         .shell-sidebar {
             inline-size: var(--spacing-sidebar);
-            translate: calc(var(--flow) * -100%);
+            translate: calc(var(--flow) * (-100% - var(--shell-gap) * 2));
             box-shadow: var(--shadow-xl);
             transition: translate var(--duration-base) var(--ease-entrance);
         }
@@ -679,7 +898,7 @@
     }
 
     [role='tablist']:not(:has([data-tabs-indicator][data-tabs-ready])) [role='tab'][aria-selected='true'] {
-        background-color: var(--color-surface-raised);
+        background-color: var(--color-primary);
         box-shadow: var(--shadow-xs);
     }
 

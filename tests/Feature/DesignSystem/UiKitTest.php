@@ -92,7 +92,7 @@ test('every component family is on show', function () {
     $html = $this->get('/ui-kit')->assertOk()->getContent();
 
     $markers = [
-        'buttons' => 'bg-brand-gradient',
+        'buttons' => 'bg-primary',
         'badges' => 'bg-success-soft',
         'stat cards' => '<polyline points=',
         'inputs' => 'field-control',

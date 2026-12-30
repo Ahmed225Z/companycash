@@ -13,6 +13,9 @@
     Hand it a raw figure, not a formatted one: the card abbreviates it so
     the headline can be read at a glance and keeps the full figure a hover
     away. `money` says which formatter the figure wants.
+
+    `featured` makes it the pine card: the one figure its group is about. It
+    says which figure matters, never how the figure did.
 --}}
 @props([
     'label',
@@ -24,6 +27,7 @@
     'invert' => false,
     'money' => false,
     'compact' => true,
+    'featured' => false,
 ])
 
 @php
@@ -51,9 +55,9 @@
     $flat = ! is_null($change) && abs($change) < 0.005;
 
     $tone = match (true) {
-        is_null($change), $flat => 'text-ink-subtle',
-        $rising xor $invert => 'text-success-ink',
-        default => 'text-danger-ink',
+        is_null($change), $flat => 'bg-surface-sunken text-ink-subtle',
+        $rising xor $invert => 'bg-success-soft text-success-ink',
+        default => 'bg-danger-soft text-danger-ink',
     };
 
     $arrow = $flat ? null : ($rising ? 'arrow-up-right' : 'arrow-down-right');
@@ -62,12 +66,12 @@
     $points = count(array_filter($series, 'is_numeric')) > 1;
 @endphp
 
-<div {{ $attributes->class('rounded-card border border-line bg-surface bg-kpi-sheen p-card shadow-sm') }}>
+<div {{ $attributes->class(['flex flex-col rounded-card p-card', $featured ? 'pane-featured' : 'surface-pane']) }}>
     <div class="flex items-start justify-between gap-3">
-        <p class="text-caption text-ink-subtle">{{ $label }}</p>
+        <p class="text-body font-medium text-ink">{{ $label }}</p>
 
         @if ($icon)
-            <span class="flex size-8 items-center justify-center rounded-control bg-brand-soft text-brand-ink">
+            <span class="pane-knob">
                 <x-ui.icon :name="$icon" :size="16" />
             </span>
         @endif
@@ -79,7 +83,7 @@
         count: a card showing a word, or a dash, has nothing to count to
         and says so by not asking.
     --}}
-    <p class="mt-2 text-h1 text-ink"
+    <p class="mt-auto pt-2.5 text-h1 text-ink"
        data-numeric
        @if ($numeric) data-count @endif
        @if ($abbreviated) title="{{ $full }}" @endif>{{ $headline }}</p>
@@ -88,7 +92,7 @@
         <div class="mt-3 flex items-end justify-between gap-3">
             @if (! is_null($change))
                 <div class="min-w-0">
-                    <span class="inline-flex items-center gap-1 text-caption font-medium whitespace-nowrap {{ $tone }}"
+                    <span class="inline-flex items-center gap-1 rounded-lg px-2 text-caption font-medium whitespace-nowrap {{ $tone }}"
                           data-numeric>
                         @if ($arrow)
                             <x-ui.icon :name="$arrow" :size="14" class="rtl:-scale-x-100" />
@@ -104,7 +108,7 @@
             @endif
 
             @if ($points)
-                <x-ui.sparkline :series="$series" class="h-8 w-24 {{ $tone }}" />
+                <x-ui.sparkline :series="$series" class="h-9 w-24 text-ink" />
             @endif
         </div>
     @endif

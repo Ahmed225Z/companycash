@@ -62,7 +62,7 @@
                 @php
                     $numbered = 'flex size-9 items-center justify-center rounded-control text-caption font-medium transition'
                         .($link['active']
-                            ? ' bg-brand-gradient text-white shadow-glow'
+                            ? ' bg-primary text-primary-ink shadow-glow'
                             : ' border border-line text-ink-muted hover:bg-surface-sunken hover:text-ink');
                 @endphp
 

@@ -1,4 +1,5 @@
-<div class="grid grid-cols-1 gap-gutter sm:grid-cols-2 xl:grid-cols-4">
+{{-- One tray, four figures, and the month is the one it is about. --}}
+<div class="grid grid-cols-1 gap-1.5 rounded-modal border border-line-strong bg-surface-sunken p-1.5 sm:grid-cols-2 xl:grid-cols-4">
     @foreach ($cards as $card)
         {{--
             The card is the way into the rows it counts: the period it
@@ -19,7 +20,8 @@
                             :change-label="$card['against']"
                             :series="$card['series']"
                             :icon="$card['icon']"
-                            class="h-full transition group-hover:border-line-strong group-hover:shadow-md" />
+                            :featured="$loop->index === 1"
+                            class="h-full transition group-hover:brightness-110" />
         </a>
     @endforeach
 </div>

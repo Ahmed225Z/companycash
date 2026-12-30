@@ -38,13 +38,13 @@
                         class="mt-2"
                         :options="[
                             'colors' => [
-                                '--color-brand-500',
-                                '--color-accent-500',
-                                '--color-info',
-                                '--color-warning',
-                                '--color-danger',
-                                '--color-brand-300',
-                                '--color-ink-subtle',
+                                '--color-chart-1',
+                                '--color-chart-2',
+                                '--color-chart-3',
+                                '--color-chart-4',
+                                '--color-chart-5',
+                                '--color-chart-6',
+                                '--color-chart-7',
                             ],
                             'plotOptions' => [
                                 'bar' => [

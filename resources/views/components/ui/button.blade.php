@@ -20,10 +20,10 @@
 
 @php
     $variants = [
-        'primary' => 'bg-brand-gradient text-white shadow-glow hover:brightness-110 active:brightness-95',
-        'secondary' => 'border border-line-strong bg-surface text-ink hover:bg-surface-sunken hover:shadow-glow',
+        'primary' => 'bg-primary text-primary-ink shadow-glow hover:brightness-110 active:brightness-95',
+        'secondary' => 'border border-line-strong bg-surface-sunken text-ink hover:bg-surface-sunken hover:shadow-glow',
         'ghost' => 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
-        'danger' => 'bg-danger text-white hover:brightness-110 active:brightness-95',
+        'danger' => 'bg-danger text-ink-inverted hover:brightness-110 active:brightness-95',
     ];
 
     /*
@@ -55,7 +55,7 @@
     $inert = $disabled || $loading;
 
     $classes = collect([
-        'inline-flex select-none items-center justify-center rounded-control font-medium transition',
+        'inline-flex select-none items-center justify-center rounded-pill font-medium transition',
         $variants[$variant] ?? $variants['primary'],
         $sizes[$size] ?? $sizes['md'],
         $inert ? '' : $pressable,

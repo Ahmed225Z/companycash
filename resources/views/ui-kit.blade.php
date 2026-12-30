@@ -309,7 +309,8 @@
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <x-ui.stat-card :label="$demo('kpi_month')"
+            <x-ui.stat-card :featured="true"
+                            :label="$demo('kpi_month')"
                             value="482310.25"
                             :money="true"
                             :change="12.4"
@@ -346,7 +347,7 @@
     <section id="cards" class="scroll-mt-28 space-y-4">
         <h2 class="text-h2">{{ $section('cards') }}</h2>
 
-        <div class="grid gap-4 lg:grid-cols-3">
+        <div class="grid gap-4 lg:grid-cols-2">
             <x-ui.card :title="$demo('card_title')" :subtitle="$demo('card_subtitle')" icon="folder-tree">
                 <x-slot:actions>
                     <x-ui.button size="sm" variant="ghost" icon="pencil">{{ $label('edit') }}</x-ui.button>
@@ -355,10 +356,6 @@
                 <p class="text-body text-ink-muted">{{ $demo('card_body') }}</p>
 
                 <x-slot:footer>{{ $demo('card_footer') }}</x-slot:footer>
-            </x-ui.card>
-
-            <x-ui.card :sheen="true" :title="$demo('card_sheen')" icon="chart-column">
-                <p class="text-body text-ink-muted">{{ $demo('card_sheen_body') }}</p>
             </x-ui.card>
 
             <x-ui.card>

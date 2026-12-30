@@ -50,7 +50,10 @@
             </button>
         </div>
 
-        <div class="min-h-0 flex-1 overflow-y-auto p-card">{{ $slot }}</div>
+        {{-- `relative`, so what is hidden for a screen reader inside a long
+             form is clipped here instead of giving the dialog a second
+             scrollbar. --}}
+        <div class="relative min-h-0 flex-1 overflow-y-auto p-card">{{ $slot }}</div>
 
         @isset($footer)
             <div class="flex flex-wrap items-center justify-end gap-2 border-t border-line p-card">{{ $footer }}</div>

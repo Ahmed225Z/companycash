@@ -29,7 +29,7 @@
                             </span>
                         </div>
 
-                        <div class="h-2 w-full overflow-hidden rounded-pill bg-surface-sunken"
+                        <div class="h-2 w-full overflow-hidden rounded-pill bg-track"
                              role="presentation">
                             <div class="bar-fill h-full rounded-pill bg-brand-500"
                                  style="--bar-value: {{ $row['width'] }}%"></div>

@@ -12,7 +12,7 @@
      @if ($waiting) wire:poll.3s="check" @endif>
     <button type="button"
             data-dialog-open="exports"
-            class="relative inline-flex size-9 items-center justify-center rounded-control text-ink-muted transition hover:bg-surface-sunken hover:text-ink"
+            class="relative inline-flex size-9 items-center justify-center rounded-pill text-ink-muted transition hover:bg-surface-sunken hover:text-ink"
             title="{{ __('exports.tray.title') }}"
             aria-label="{{ __('exports.tray.title') }}">
         @if ($waiting)
@@ -22,7 +22,7 @@
         @endif
 
         @if ($count > 0)
-            <span class="absolute -top-1 -end-1 inline-flex min-w-4 items-center justify-center rounded-pill bg-success px-1 text-[0.625rem] font-semibold leading-4 text-white"
+            <span class="absolute -top-1 -end-1 inline-flex min-w-4 items-center justify-center rounded-pill bg-success px-1 text-[0.625rem] font-semibold leading-4 text-ink-inverted"
                   data-numeric
                   aria-hidden="true">
                 {{ $count }}

@@ -38,7 +38,7 @@
     same question; the header is sticky only from 768px up (P10.3), so the
     box says it for itself.
 --}}
-<div {{ $attributes->class('relative overflow-x-auto rounded-card border border-line bg-surface shadow-sm') }}
+<div {{ $attributes->class('relative overflow-x-auto surface-pane rounded-card') }}
      @if ($cards) data-table-cards @endif>
     <table @class([
         'w-full border-collapse text-start text-body',

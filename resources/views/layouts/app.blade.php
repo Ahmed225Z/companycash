@@ -43,7 +43,7 @@
             screen replaces: every page gets the entrance without saying
             so, and the chrome around it stays put while the page changes.
         --}}
-        <main data-motion="page" class="mx-auto w-full max-w-app flex-1 px-gutter py-section">
+        <main data-motion="page" class="shell-stage mx-auto max-w-app flex-1 px-gutter py-section">
             @yield('content')
         </main>
     </div>

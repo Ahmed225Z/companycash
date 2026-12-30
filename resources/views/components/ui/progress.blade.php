@@ -77,7 +77,7 @@
         </div>
     @endif
 
-    <div class="w-full overflow-hidden rounded-pill bg-surface-sunken {{ $heights[$size] ?? $heights['md'] }}"
+    <div class="w-full overflow-hidden rounded-pill bg-track {{ $heights[$size] ?? $heights['md'] }}"
          role="progressbar"
          aria-valuenow="{{ round($value, 2) }}"
          aria-valuemin="0"

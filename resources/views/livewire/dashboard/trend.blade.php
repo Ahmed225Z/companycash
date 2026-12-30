@@ -20,7 +20,7 @@
                             aria-pressed="{{ $current === $option ? 'true' : 'false' }}"
                             @class([
                                 'shrink-0 rounded-pill px-3 py-1.5 text-caption font-medium whitespace-nowrap transition',
-                                'bg-surface text-ink shadow-xs' => $current === $option,
+                                'bg-primary text-primary-ink shadow-xs' => $current === $option,
                                 'text-ink-muted hover:text-ink' => $current !== $option,
                             ])>
                         {{ $option->label() }}

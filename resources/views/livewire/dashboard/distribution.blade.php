@@ -24,14 +24,14 @@
                             // Eight arcs, eight colours, all of them named
                             // so they are re-read when the theme changes.
                             'colors' => [
-                                '--color-brand-500',
-                                '--color-accent-500',
-                                '--color-info',
-                                '--color-warning',
-                                '--color-danger',
-                                '--color-brand-300',
-                                '--color-accent-700',
-                                '--color-success',
+                                '--color-chart-1',
+                                '--color-chart-2',
+                                '--color-chart-3',
+                                '--color-chart-4',
+                                '--color-chart-5',
+                                '--color-chart-6',
+                                '--color-chart-7',
+                                '--color-chart-8',
                             ],
                         ]" />
 

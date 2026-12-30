@@ -258,7 +258,7 @@ test('a button lifts under the pointer and presses in, and a dead one does neith
     // lift and the brightness to it — and the quiet one borrows the glow
     // itself while it is being pointed at.
     expect($button)
-        ->toContain("'primary' => 'bg-brand-gradient text-white shadow-glow hover:brightness-110")
+        ->toContain("'primary' => 'bg-primary text-primary-ink shadow-glow hover:brightness-110")
         ->toContain('hover:bg-surface-sunken hover:shadow-glow');
 
     // And it is on the component, so it is on every button on the site.

@@ -4,11 +4,11 @@
     put up there (the dashboard puts its period filter), and then the four
     controls that belong to the person rather than to the page.
 
-    Glass, and only here and in the drawers — that is the whole of the
-    brand's licence for it.
+    The only glass in the shell that blurs, because it is the only one
+    with the page's own text passing underneath it (D-094).
 --}}
-<header class="surface-glass sticky top-0 z-20 border-b">
-    <div class="flex h-topbar items-center gap-3 px-gutter">
+<header class="shell-topbar surface-rail sticky z-20">
+    <div class="flex min-h-topbar flex-wrap items-center gap-x-3 gap-y-2 px-3 max-lg:py-2 sm:px-5 lg:flex-nowrap">
         <button type="button"
                 data-sidebar-drawer-toggle
                 aria-controls="sidebar"
@@ -18,25 +18,37 @@
             <x-ui.icon name="menu" :size="20" />
         </button>
 
+        {{-- What this screen hangs in the bar. The dashboard's period
+             filter lives here, and nothing else does yet; every other
+             screen says where it is instead. Below 1024px the filter takes
+             a line of its own: beside the four controls it had the width
+             of half a chip. --}}
+        <div @class([
+            'min-w-0 flex-1',
+            'max-lg:order-last max-lg:basis-full' => View::hasSection('topbar'),
+        ])>
+            @hasSection('topbar')
+                @yield('topbar')
+            @else
+                @include('partials.trail')
+            @endif
+        </div>
+
         {{-- The palette itself is one per page, at the end of the layout.
              This is the handle people actually look for. --}}
         <button type="button"
                 data-dialog-open="command-palette"
-                class="inline-flex h-10 items-center gap-2 rounded-control border border-line-strong bg-surface-sunken px-3 text-ink-subtle transition hover:text-ink">
+                class="inline-flex h-10 items-center gap-2 shrink-0 rounded-pill max-lg:ms-auto border border-line bg-surface-sunken px-3 text-ink-muted transition hover:text-ink">
             <x-ui.icon name="search" :size="16" />
 
-            <span class="hidden text-caption sm:inline">{{ __('common.search_everything') }}</span>
+            <span class="hidden text-caption sm:inline lg:min-w-20 lg:text-start xl:max-2xl:hidden">{{ __('common.search_everything') }}</span>
 
             <kbd class="hidden rounded-control border border-line px-1.5 py-0.5 text-caption lg:inline">
                 {{ __('common.key_command') }}
             </kbd>
         </button>
 
-        {{-- What this screen hangs in the bar. The dashboard's period
-             filter lives here, and nothing else does yet. --}}
-        <div class="min-w-0 flex-1">
-            @yield('topbar')
-        </div>
+        <span aria-hidden="true" class="hidden h-10 border-s border-line-strong md:block"></span>
 
         <div class="flex shrink-0 items-center gap-2">
             {{-- Both of these are the company's money in the corner of
@@ -73,9 +85,9 @@
             <x-ui.dropdown align="end" variant="ghost" size="md">
                 <x-slot:trigger>
                     <span class="flex items-center gap-2">
-                        <x-ui.avatar :name="auth()->user()->name" size="sm" />
+                        <x-ui.avatar :name="auth()->user()->name" class="order-last" />
 
-                        <span class="hidden text-caption font-medium lg:inline">
+                        <span class="hidden text-caption font-medium 2xl:inline">
                             {{ auth()->user()->name }}
                         </span>
                     </span>

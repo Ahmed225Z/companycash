@@ -8,7 +8,7 @@
     --}}
     <div role="group"
          aria-label="{{ __('dashboard.range.label') }}"
-         class="flex min-w-0 items-center gap-1 overflow-x-auto rounded-pill border border-line bg-surface-sunken p-1">
+         class="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] rounded-pill border border-line bg-surface-sunken p-1">
         @foreach ($presets as $preset)
             <button type="button"
                     wire:click="choose('{{ $preset->value }}')"
@@ -16,7 +16,7 @@
                     aria-pressed="{{ $current === $preset ? 'true' : 'false' }}"
                     @class([
                         'shrink-0 rounded-pill px-3 py-1.5 text-caption font-medium whitespace-nowrap transition',
-                        'bg-surface text-ink shadow-xs' => $current === $preset,
+                        'bg-primary text-primary-ink shadow-xs' => $current === $preset,
                         'text-ink-muted hover:text-ink' => $current !== $preset,
                     ])>
                 {{ $preset->label() }}

@@ -15,18 +15,18 @@
 
 @php
     $variants = [
-        'info' => ['surface' => 'bg-info-soft text-info-ink', 'icon' => 'info'],
-        'success' => ['surface' => 'bg-success-soft text-success-ink', 'icon' => 'circle-check'],
-        'warning' => ['surface' => 'bg-warning-soft text-warning-ink', 'icon' => 'alert-triangle'],
-        'danger' => ['surface' => 'bg-danger-soft text-danger-ink', 'icon' => 'circle-alert'],
+        'info' => ['ink' => 'text-info-ink', 'icon' => 'info'],
+        'success' => ['ink' => 'text-success-ink', 'icon' => 'circle-check'],
+        'warning' => ['ink' => 'text-warning-ink', 'icon' => 'alert-triangle'],
+        'danger' => ['ink' => 'text-danger-ink', 'icon' => 'circle-alert'],
     ];
 
     $tone = $variants[$variant] ?? $variants['warning'];
 @endphp
 
-<div {{ $attributes->class(['flex items-start gap-3 rounded-card p-4', $tone['surface']]) }}
+<div {{ $attributes->class('surface-pane flex items-start gap-3 rounded-card p-4 text-ink') }}
      role="{{ in_array($variant, ['danger', 'warning'], true) ? 'alert' : 'status' }}">
-    <x-ui.icon :name="$icon ?? $tone['icon']" :size="18" class="mt-0.5" />
+    <x-ui.icon :name="$icon ?? $tone['icon']" :size="20" @class(['mt-0.5 shrink-0', $tone['ink']]) />
 
     <div class="min-w-0 flex-1">
         @if (filled($title))

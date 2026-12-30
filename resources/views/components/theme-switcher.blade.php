@@ -24,7 +24,7 @@
                 data-theme-choice="{{ $choice }}"
                 aria-pressed="false"
                 title="{{ $option['label'] }}"
-                class="rounded-pill p-1.5 text-ink-subtle transition hover:text-ink aria-pressed:bg-surface-raised aria-pressed:text-brand-ink aria-pressed:shadow-xs">
+                class="rounded-pill p-1.5 text-ink-subtle transition hover:text-ink aria-pressed:bg-primary aria-pressed:text-primary-ink aria-pressed:shadow-xs">
             <span class="sr-only">{{ $option['label'] }}</span>
 
             <x-ui.icon :name="$option['icon']" :size="16" />

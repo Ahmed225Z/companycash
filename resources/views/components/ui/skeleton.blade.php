@@ -22,7 +22,7 @@
 @elseif ($variant === 'circle')
     <div {{ $attributes->class([$base, 'size-9 rounded-pill']) }} aria-hidden="true"></div>
 @elseif ($variant === 'card')
-    <div {{ $attributes->class('rounded-card border border-line bg-surface p-card') }} aria-hidden="true">
+    <div {{ $attributes->class('surface-pane rounded-card p-card') }} aria-hidden="true">
         <div class="{{ $base }} h-3 w-24 rounded-pill"></div>
         <div class="{{ $base }} mt-3 h-7 w-40 rounded-control"></div>
         <div class="{{ $base }} mt-4 h-8 w-full rounded-control"></div>

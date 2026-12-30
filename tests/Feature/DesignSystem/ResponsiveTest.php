@@ -53,13 +53,13 @@ test('every widget on the dashboard is a whole column before it is half of one',
     }
 });
 
-test('the tablet gets two columns and the five full-width widgets stay whole', function () {
+test('the tablet gets two columns and the six full-width widgets stay whole', function () {
     $dashboard = File::get(resource_path('views/dashboard.blade.php'));
 
-    // Five widgets are the width of the screen at every size: the cards and
-    // the short figures,
+    // Six widgets are the width of the screen at every size: the cards and
+    // the short figures, two categories against each other,
     // the warning that needs an answer, the year of days, and the ledger.
-    $whole = ['kpis', 'warnings', 'figures', 'heatmap', 'latest'];
+    $whole = ['kpis', 'warnings', 'figures', 'compare', 'heatmap', 'latest'];
 
     preg_match_all('/class="(col-span-[^"]*)">\s*<livewire:([a-z.\-]+)/', $dashboard, $matches, PREG_SET_ORDER);
 
@@ -83,10 +83,9 @@ test('a widget that can be half a column asks its own width and not the window i
     | A viewport breakpoint is the wrong question inside a widget whose own
     | width changes with the breakpoint: at 768px the movers are half a
     | column — 328px — and `md:grid-cols-2` would read the 768 and split
-    | that 328 in two. These three ask the container instead.
+    | that 328 in two. These two ask the container instead.
     */
     $widgets = [
-        'livewire/dashboard/snapshot.blade.php',
         'livewire/dashboard/movers.blade.php',
         'livewire/dashboard/ranking.blade.php',
     ];
